@@ -270,13 +270,6 @@ export const useSeriesStore = defineStore('series', {
 		},
 
 		/**
-		 * Updates an existing series.
-		 *
-		 * @param {number} id - Series ID
-		 * @param {object} data - Updated series data
-		 * @return {Promise<object | null>} The updated series or null on error
-		 */
-		/**
 		 * Flips the favourite flag of a show in the list (#136). The tile updates right
 		 * away; saves run one at a time per show and end on the last click, and a failed
 		 * save shows the last saved state again (serialFlagSaver). Only the flag is patched
@@ -291,7 +284,52 @@ export const useSeriesStore = defineStore('series', {
 			const item = this.series.find((x) => x.id === id)
 			if (!item) { return Promise.resolve(false) }
 			const current = Boolean(item.isFavorite)
-			return favoriteSaverFor(this).set(id, !current, current, useLibrariesStore().activeLibraryId)
+			return this.setFavorite(id, !current, current)
+		},
+
+		/**
+		 * Sets the favourite flag of a show in the active library, also one that isn't in
+		 * the loaded list (a Dashboard tile). Same ordered saver as the list hearts.
+		 *
+		 * @param {number} id - Show ID
+		 * @param {boolean} wanted - The value clicked
+		 * @param {boolean} current - The value shown before the click
+		 * @return {Promise<boolean>} Whether the show ended on the state clicked last
+		 */
+		setFavorite(id, wanted, current) {
+			return favoriteSaverFor(this).set(id, Boolean(wanted), Boolean(current), useLibrariesStore().activeLibraryId)
+		},
+
+		/**
+		 * Calls the listener with every favourite value shown (click, confirmation, rollback),
+		 * for views that keep their own copies of the items (the Dashboard rows).
+		 *
+		 * @param {(id: number, value: boolean, libraryId: number|null) => void} listener - Gets each value
+		 * @return {() => void} Stops the calls
+		 */
+		onFavoriteApplied(listener) {
+			return favoriteSaverFor(this).subscribe(listener)
+		},
+
+		/**
+		 * A marker to take before loading items elsewhere; pass it to reconcileFavorites().
+		 *
+		 * @return {number}
+		 */
+		favoriteVersion() {
+			return favoriteSaverFor(this).version()
+		},
+
+		/**
+		 * Puts favourites saved (or still saving) since `since` back on freshly loaded items.
+		 *
+		 * @param {Array<object>} items - Items from the server
+		 * @param {number} since - favoriteVersion() taken before the request
+		 * @param {number|null} libraryId - Library of the request
+		 * @return {Array<object>} The items, corrected where needed
+		 */
+		reconcileFavorites(items, since, libraryId) {
+			return favoriteSaverFor(this).reconcile(items, since, libraryId, 'isFavorite')
 		},
 
 		async update(id, data) {

@@ -13,6 +13,8 @@
  * - A list loaded while saves run (or answered after a save that it started before) may
  *   carry the old value; `reconcile` puts the saved or wanted value back on those items,
  *   and every successful save shows the newest wanted value again.
+ * - Other views that show the same items (the Dashboard rows) `subscribe` and get every
+ *   value that `apply` gets, so a click anywhere shows everywhere.
  *
  * @param {object} options - Callbacks
  * @param {(id: number, value: boolean, scope: number|null) => Promise<unknown>} options.save - Sends one value
@@ -22,9 +24,16 @@
  *   set: (id: number, wanted: boolean, current: boolean, scope: number|null) => Promise<boolean>,
  *   version: () => number,
  *   reconcile: (items: Array<{id: number}>, since: number, scope: number|null, field: string) => Array<object>,
+ *   subscribe: (listener: (id: number, value: boolean, scope: number|null) => void) => () => void,
  * }} The saver
  */
-export function createSerialFlagSaver({ save, apply, onError }) {
+export function createSerialFlagSaver({ save, apply: applyOwn, onError }) {
+	/** @type {Set<(id: number, value: boolean, scope: number|null) => void>} */
+	const listeners = new Set()
+	const apply = (id, value, scope) => {
+		applyOwn(id, value, scope)
+		listeners.forEach((listener) => listener(id, value, scope))
+	}
 	/** @type {Map<string, { id: number, scope: number|null, confirmed: boolean, wanted: boolean, running: Promise<boolean> | null }>} */
 	const rounds = new Map()
 	/** @type {Map<string, { value: boolean, seq: number }>} Last value the user wanted or the server confirmed, with when */
@@ -120,5 +129,16 @@ export function createSerialFlagSaver({ save, apply, onError }) {
 		})
 	}
 
-	return { set, version, reconcile }
+	/**
+	 * Calls the listener with every value shown (click, confirmation, rollback).
+	 *
+	 * @param {(id: number, value: boolean, scope: number|null) => void} listener - Gets each shown value
+	 * @return {() => void} Stops the calls
+	 */
+	function subscribe(listener) {
+		listeners.add(listener)
+		return () => listeners.delete(listener)
+	}
+
+	return { set, version, reconcile, subscribe }
 }

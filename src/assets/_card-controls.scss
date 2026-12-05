@@ -40,6 +40,19 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+
+    // Nextcloud core styles every plain button on hover, focus and press with a selector
+    // that beats `all: unset` (#136 feedback: a grey square behind the heart, a box behind
+    // the title). The focus rings are drawn on the card and on .favorite-circle instead.
+    &:hover,
+    &:focus,
+    &:focus-visible,
+    &:active {
+        background: none !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: none !important;
+    }
 }
 
 // 44×44 px target (WCAG 2.5.8) around a 28 px circle like the read-only badge.
@@ -55,6 +68,19 @@
     justify-content: center;
     cursor: pointer;
     z-index: 2;
+
+    // Nextcloud core styles every plain button on hover, focus and press with a selector
+    // that beats `all: unset` (#136 feedback: a grey square behind the heart, a box behind
+    // the title). The focus rings are drawn on the card and on .favorite-circle instead.
+    &:hover,
+    &:focus,
+    &:focus-visible,
+    &:active {
+        background: none !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        outline: none !important;
+    }
 
     .favorite-circle {
         width: 28px;

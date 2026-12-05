@@ -4,6 +4,17 @@ import { defineComponent, ref } from 'vue'
 import { useTmdbExtras } from '@/composables/useTmdbExtras.js'
 import api from '@/services/api.js'
 
+function hostAll(title, language) {
+	let result
+	mount(defineComponent({
+		setup() {
+			result = useTmdbExtras(() => title.value, () => language.value)
+			return () => null
+		},
+	}))
+	return result
+}
+
 function host(title, language) {
 	let result
 	mount(defineComponent({
@@ -74,5 +85,32 @@ describe('useTmdbExtras', () => {
 		await flushPromises()
 
 		expect(api.getTmdbExtras).toHaveBeenLastCalledWith('movie', '1', 'en-US')
+	})
+
+	it('reports loading while a request runs and failure after an error', async () => {
+		let fail
+		vi.spyOn(api, 'getTmdbExtras')
+			.mockImplementationOnce(() => new Promise((resolve, reject) => { fail = reject }))
+			.mockResolvedValueOnce(reply('b'))
+		const title = ref(null)
+		const { loading, failed } = hostAll(title, ref('de-DE'))
+		expect(loading.value).toBe(false)
+
+		title.value = { type: 'movie', tmdbId: 1 }
+		await flushPromises()
+		expect(loading.value).toBe(true)
+		fail(new Error('offline'))
+		await flushPromises()
+		expect(loading.value).toBe(false)
+		expect(failed.value).toBe(true)
+
+		title.value = { type: 'movie', tmdbId: 2 }
+		await flushPromises()
+		expect(loading.value).toBe(false)
+		expect(failed.value).toBe(false)
+
+		title.value = null
+		await flushPromises()
+		expect(loading.value).toBe(false)
 	})
 })

@@ -186,4 +186,21 @@ describe('createSerialFlagSaver and list loads (#150 review P2)', () => {
 		expect(saver.reconcile([{ id: 1, isFavorite: false }], since, LIB, 'isFavorite')).toEqual([{ id: 1, isFavorite: false }])
 		calls[0].resolve()
 	})
+
+	it('subscribers get every shown value, also a rollback, until they stop', async () => {
+		const { save, calls } = controllableSave()
+		const seen = []
+		const saver = createSerialFlagSaver({ save, apply: vi.fn(), onError: vi.fn() })
+		const stop = saver.subscribe((id, value, scope) => seen.push([id, value, scope]))
+
+		const done = saver.set(1, true, false, LIB)
+		calls[0].reject(new Error('offline'))
+		expect(await done).toBe(false)
+		expect(seen).toEqual([[1, true, LIB], [1, false, LIB]])
+
+		stop()
+		saver.set(1, true, false, LIB)
+		expect(seen).toHaveLength(2)
+		calls[1].resolve()
+	})
 })

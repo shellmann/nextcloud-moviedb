@@ -1,6 +1,6 @@
 <template>
-	<section v-if="watch" class="where-to-watch" :aria-labelledby="headingId">
-		<h3 :id="headingId">
+	<section v-if="watch" class="where-to-watch" :aria-labelledby="noHeading ? undefined : headingId">
+		<h3 v-if="!noHeading" :id="headingId">
 			{{ t('moviedb', 'Where to watch') }}
 		</h3>
 		<p v-if="country" class="region-note">
@@ -62,6 +62,8 @@ export default {
 	props: {
 		/** @type {{ region: string, link: ?string, stream: object[], free: object[], rent: object[], buy: object[] }|null} */
 		watch: { type: Object, default: null },
+		/** Off where a surrounding dialog already names the section (the watchlist). */
+		noHeading: { type: Boolean, default: false },
 	},
 
 	data() {

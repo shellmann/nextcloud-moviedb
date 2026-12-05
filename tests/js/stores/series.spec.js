@@ -492,4 +492,15 @@ describe('Series Store toggleFavorite (#136)', () => {
 		expect(store.series[0].isFavorite).toBe(true)
 		expect(showError).toHaveBeenCalled()
 	})
+
+	it('setFavorite saves a show that is not in the loaded list (Dashboard tile) and tells listeners', async () => {
+		api.updateSeries.mockResolvedValue({ data: { series: { id: 7, isFavorite: true } } })
+		const seen = []
+		store.onFavoriteApplied((id, value) => seen.push([id, value]))
+
+		expect(await store.setFavorite(7, true, false)).toBe(true)
+		expect(api.updateSeries).toHaveBeenCalledWith(7, expect.objectContaining({ isFavorite: true }))
+		expect(seen).toEqual([[7, true], [7, true]])
+		expect(store.series).toHaveLength(1)
+	})
 })

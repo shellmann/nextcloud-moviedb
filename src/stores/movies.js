@@ -228,7 +228,52 @@ export const useMoviesStore = defineStore('movies', {
 			const item = this.movies.find((x) => x.id === id)
 			if (!item) { return Promise.resolve(false) }
 			const current = Boolean(item.isFavorite)
-			return favoriteSaverFor(this).set(id, !current, current, useLibrariesStore().activeLibraryId)
+			return this.setFavorite(id, !current, current)
+		},
+
+		/**
+		 * Sets the favourite flag of a movie in the active library, also one that isn't in
+		 * the loaded list (a Dashboard tile). Same ordered saver as the list hearts.
+		 *
+		 * @param {number} id - Movie ID
+		 * @param {boolean} wanted - The value clicked
+		 * @param {boolean} current - The value shown before the click
+		 * @return {Promise<boolean>} Whether the movie ended on the state clicked last
+		 */
+		setFavorite(id, wanted, current) {
+			return favoriteSaverFor(this).set(id, Boolean(wanted), Boolean(current), useLibrariesStore().activeLibraryId)
+		},
+
+		/**
+		 * Calls the listener with every favourite value shown (click, confirmation, rollback),
+		 * for views that keep their own copies of the items (the Dashboard rows).
+		 *
+		 * @param {(id: number, value: boolean, libraryId: number|null) => void} listener - Gets each value
+		 * @return {() => void} Stops the calls
+		 */
+		onFavoriteApplied(listener) {
+			return favoriteSaverFor(this).subscribe(listener)
+		},
+
+		/**
+		 * A marker to take before loading items elsewhere; pass it to reconcileFavorites().
+		 *
+		 * @return {number}
+		 */
+		favoriteVersion() {
+			return favoriteSaverFor(this).version()
+		},
+
+		/**
+		 * Puts favourites saved (or still saving) since `since` back on freshly loaded items.
+		 *
+		 * @param {Array<object>} items - Items from the server
+		 * @param {number} since - favoriteVersion() taken before the request
+		 * @param {number|null} libraryId - Library of the request
+		 * @return {Array<object>} The items, corrected where needed
+		 */
+		reconcileFavorites(items, since, libraryId) {
+			return favoriteSaverFor(this).reconcile(items, since, libraryId, 'isFavorite')
 		},
 
 		async update(id, data) {
