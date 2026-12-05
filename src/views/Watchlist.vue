@@ -245,6 +245,12 @@
 					<NcLoadingIcon :size="20" />
 					{{ t('moviedb', 'Loading streaming offers…') }}
 				</p>
+				<p v-else-if="watchFailed" class="watch-error">
+					{{ t('moviedb', 'The streaming offers could not be loaded. Please try again later.') }}
+				</p>
+				<p v-else-if="watchExtras?.reason === 'no_api_key'" class="watch-error">
+					{{ t('moviedb', 'Add a TMDB API key in the settings to see where to watch.') }}
+				</p>
 				<WhereToWatch v-else-if="watchExtras?.watch" :watch="watchExtras.watch" noHeading />
 				<p v-else>
 					{{ t('moviedb', 'No streaming offers known.') }}
@@ -321,13 +327,13 @@ export default {
 		const librariesStore = useLibrariesStore()
 		// The entry whose streaming offers are open; null loads nothing.
 		const watchItem = ref(null)
-		const { extras: watchExtras, loading: watchLoading } = useTmdbExtras(
+		const { extras: watchExtras, loading: watchLoading, failed: watchFailed } = useTmdbExtras(
 			() => watchItem.value?.tmdbId
 				? { type: (watchItem.value.mediaType || 'movie') === MEDIA_TYPE.SERIES ? 'tv' : 'movie', tmdbId: watchItem.value.tmdbId }
 				: null,
 			() => settingsStore.defaultLanguage || 'en-US',
 		)
-		return { watchlistStore, platformsStore, settingsStore, librariesStore, watchItem, watchExtras, watchLoading }
+		return { watchlistStore, platformsStore, settingsStore, librariesStore, watchItem, watchExtras, watchLoading, watchFailed }
 	},
 
 	data() {

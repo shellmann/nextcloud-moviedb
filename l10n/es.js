@@ -573,6 +573,8 @@ OC.L10N.register(
         "Where to watch: {title}": "Dónde ver: {title}",
         "Loading streaming offers…": "Cargando ofertas de streaming…",
         "The heart on the Dashboard tiles now marks a favorite, too.": "El corazón de las tarjetas del panel ahora también marca un favorito.",
-        "Each watchlist entry shows where you can stream it.": "Cada entrada de la lista de seguimiento muestra dónde puedes verla en streaming."
+        "Each watchlist entry shows where you can stream it.": "Cada entrada de la lista de seguimiento muestra dónde puedes verla en streaming.",
+        "The streaming offers could not be loaded. Please try again later.": "No se pudieron cargar las ofertas de streaming. Inténtalo de nuevo más tarde.",
+        "Add a TMDB API key in the settings to see where to watch.": "Añade una clave de API de TMDB en los ajustes para ver dónde verlo."
     },
 "nplurals=2; plural=(n != 1);");

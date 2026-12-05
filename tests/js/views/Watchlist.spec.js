@@ -419,8 +419,32 @@ describe('Watchlist "Where to watch"', () => {
 		await expectNoAxeViolations(dialog)
 	})
 
-	it('says so when the offers cannot be loaded', async () => {
-		vi.spyOn(api, 'getTmdbExtras').mockRejectedValue(new Error('offline'))
+	it('tells a failed load apart from a title without offers', async () => {
+		vi.spyOn(api, 'getTmdbExtras').mockRejectedValue(new Error('Bad Gateway'))
+		const wrapper = mountView()
+		await flushPromises()
+
+		await watchButton(wrapper, 'Heat 2').trigger('click')
+		await flushPromises()
+		const text = wrapper.find('.nc-dialog').text()
+		expect(text).toContain('The streaming offers could not be loaded. Please try again later.')
+		expect(text).not.toContain('No streaming offers known.')
+	})
+
+	it('asks for a TMDB key when none is set', async () => {
+		vi.spyOn(api, 'getTmdbExtras').mockResolvedValue({ data: { trailer: null, watch: null, reason: 'no_api_key' } })
+		const wrapper = mountView()
+		await flushPromises()
+
+		await watchButton(wrapper, 'Heat 2').trigger('click')
+		await flushPromises()
+		const text = wrapper.find('.nc-dialog').text()
+		expect(text).toContain('Add a TMDB API key in the settings to see where to watch.')
+		expect(text).not.toContain('No streaming offers known.')
+	})
+
+	it('says "no offers" only for a title TMDB knows without offers', async () => {
+		vi.spyOn(api, 'getTmdbExtras').mockResolvedValue({ data: { trailer: null, watch: null } })
 		const wrapper = mountView()
 		await flushPromises()
 
