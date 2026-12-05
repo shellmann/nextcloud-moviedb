@@ -10,10 +10,16 @@ import api from '../services/api.js'
  *
  * @param {() => ({ type: 'movie'|'tv', tmdbId: number }|null)} source - The title to load, null for none
  * @param {() => string} language - The TMDB language, e.g. "de-DE"
- * @return {{ extras: import('vue').Ref<{trailer: object|null, watch: object|null}|null> }}
+ * @return {{
+ *   extras: import('vue').Ref<{trailer: object|null, watch: object|null}|null>,
+ *   loading: import('vue').Ref<boolean>,
+ *   failed: import('vue').Ref<boolean>,
+ * }} The extras, whether a request runs, whether the last one failed
  */
 export function useTmdbExtras(source, language) {
 	const extras = ref(null)
+	const loading = ref(false)
+	const failed = ref(false)
 	let latest = 0
 
 	watch(
@@ -24,6 +30,8 @@ export function useTmdbExtras(source, language) {
 		async (key) => {
 			const request = ++latest
 			extras.value = null
+			failed.value = false
+			loading.value = Boolean(key)
 			if (!key) { return }
 			const [type, tmdbId, lang] = key.split(':')
 			try {
@@ -33,10 +41,17 @@ export function useTmdbExtras(source, language) {
 				}
 			} catch {
 				// Optional extras: no key, TMDB busy or offline all just mean "show nothing".
+				if (request === latest) {
+					failed.value = true
+				}
+			} finally {
+				if (request === latest) {
+					loading.value = false
+				}
 			}
 		},
 		{ immediate: true },
 	)
 
-	return { extras }
+	return { extras, loading, failed }
 }

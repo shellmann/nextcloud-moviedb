@@ -18,6 +18,14 @@ import { translate as t } from '@nextcloud/l10n'
 export function releaseNotes() {
 	return [
 		{
+			version: '1.12.2',
+			rateInAppStore: true,
+			items: [
+				t('moviedb', 'The heart on the Dashboard tiles now marks a favorite, too.'),
+				t('moviedb', 'Each watchlist entry shows where you can stream it.'),
+			],
+		},
+		{
 			version: '1.12.1',
 			rateInAppStore: true,
 			items: [

@@ -568,7 +568,13 @@
 		"This show is still being added. Please try again in a moment.": "Esta serie se está añadiendo todavía. Inténtalo de nuevo en un momento.",
 		"You can mark a movie or TV show as a favorite right from the list with the heart on its tile.": "Con el corazón de la tarjeta puedes marcar una película o serie como favorita directamente desde la lista.",
 		"A new setting lets you leave the watch date empty when you add a title you watched a while ago.": "Un nuevo ajuste permite dejar vacía la fecha de visionado al añadir un título que viste hace tiempo.",
-		"A TV show can no longer be added twice, not even by clicking twice.": "Una serie ya no se puede añadir dos veces, ni siquiera haciendo clic dos veces."
+		"A TV show can no longer be added twice, not even by clicking twice.": "Una serie ya no se puede añadir dos veces, ni siquiera haciendo clic dos veces.",
+		"Where to watch: {title}": "Dónde ver: {title}",
+		"Loading streaming offers…": "Cargando ofertas de streaming…",
+		"The heart on the Dashboard tiles now marks a favorite, too.": "El corazón de las tarjetas del panel ahora también marca un favorito.",
+		"Each watchlist entry shows where you can stream it.": "Cada entrada de la lista de seguimiento muestra dónde puedes verla en streaming.",
+		"The streaming offers could not be loaded. Please try again later.": "No se pudieron cargar las ofertas de streaming. Inténtalo de nuevo más tarde.",
+		"Add a TMDB API key in the settings to see where to watch.": "Añade una clave de API de TMDB en los ajustes para ver dónde verlo."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

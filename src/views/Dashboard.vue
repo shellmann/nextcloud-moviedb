@@ -126,12 +126,16 @@
 							v-if="item._type === 'movie'"
 							:key="'movie-' + item.id"
 							:movie="item"
-							@click="goToMovie(item.id)" />
+							:canEdit="librariesStore.activeCanEdit"
+							@click="goToMovie(item.id)"
+							@toggleFavorite="toggleFavorite(item)" />
 						<SeriesCard
 							v-else
 							:key="'series-' + item.id"
 							:series="item"
-							@click="goToSeries(item.id)" />
+							:canEdit="librariesStore.activeCanEdit"
+							@click="goToSeries(item.id)"
+							@toggleFavorite="toggleFavorite(item)" />
 					</template>
 				</div>
 				<p v-else class="empty-message">
@@ -147,12 +151,16 @@
 							v-if="item._type === 'movie'"
 							:key="'movie-' + item.id"
 							:movie="item"
-							@click="goToMovie(item.id)" />
+							:canEdit="librariesStore.activeCanEdit"
+							@click="goToMovie(item.id)"
+							@toggleFavorite="toggleFavorite(item)" />
 						<SeriesCard
 							v-else
 							:key="'series-' + item.id"
 							:series="item"
-							@click="goToSeries(item.id)" />
+							:canEdit="librariesStore.activeCanEdit"
+							@click="goToSeries(item.id)"
+							@toggleFavorite="toggleFavorite(item)" />
 					</template>
 				</div>
 				<p v-else class="empty-message">
@@ -193,6 +201,7 @@ import SeriesCard from '../components/SeriesCard.vue'
 import YearChart from '../components/YearChart.vue'
 import api from '../services/api.js'
 import { useLibrariesStore } from '../stores/libraries.js'
+import { useMoviesStore } from '../stores/movies.js'
 import { useSeriesStore } from '../stores/series.js'
 import { useSettingsStore } from '../stores/settings.js'
 
@@ -213,8 +222,9 @@ export default {
 	setup() {
 		const settingsStore = useSettingsStore()
 		const librariesStore = useLibrariesStore()
+		const moviesStore = useMoviesStore()
 		const seriesStore = useSeriesStore()
-		return { settingsStore, librariesStore, seriesStore }
+		return { settingsStore, librariesStore, moviesStore, seriesStore }
 	},
 
 	data() {
@@ -282,18 +292,64 @@ export default {
 	},
 
 	async created() {
+		// The tile hearts share the ordered saver of the lists (#136): every value it shows
+		// (click, confirmation, rollback) is put on this page's own copies of the items.
+		this.stopFavoriteSync = [
+			this.moviesStore.onFavoriteApplied((id, value, libraryId) => {
+				this.applyFavorite(['recentMovies', 'topRatedMovies'], id, value, libraryId)
+			}),
+			this.seriesStore.onFavoriteApplied((id, value, libraryId) => {
+				this.applyFavorite(['recentSeries', 'topRatedSeries'], id, value, libraryId)
+			}),
+		]
 		this.selectedChartMediaType = this.chartMediaTypeOptions[0]
 		// Wait for libraries so the active library id is known before fetching.
 		await this.librariesStore.whenReady()
 		await this.loadDashboardData()
 	},
 
+	beforeUnmount() {
+		this.stopFavoriteSync?.forEach((stop) => stop())
+	},
+
 	methods: {
+		/**
+		 * Flips the favourite heart of a Recently Watched / Top Rated tile.
+		 *
+		 * @param {object} item - The tile's movie or show (with `_type`)
+		 */
+		toggleFavorite(item) {
+			const store = item._type === 'movie' ? this.moviesStore : this.seriesStore
+			const current = Boolean(item.isFavorite)
+			store.setFavorite(item.id, !current, current)
+		},
+
+		/**
+		 * Shows a favourite value on every row that holds the item (a movie can be both
+		 * recently watched and top rated), if the rows belong to the library it was set in.
+		 *
+		 * @param {string[]} rows - Data keys of the rows of this type
+		 * @param {number} id - Item ID
+		 * @param {boolean} value - The value to show
+		 * @param {number|null} libraryId - Library the value was set in
+		 */
+		applyFavorite(rows, id, value, libraryId) {
+			if (this.librariesStore.activeLibraryId !== libraryId) { return }
+			for (const row of rows) {
+				if (this[row].some((x) => x.id === id && Boolean(x.isFavorite) !== value)) {
+					this[row] = this[row].map((x) => (x.id === id ? { ...x, isFavorite: value } : x))
+				}
+			}
+		},
+
 		async loadDashboardData() {
 			this.loading = true
 			try {
 				const libraryId = this.librariesStore.activeLibraryId
 				const lid = libraryId !== null ? libraryId : undefined
+				// An answer may predate a heart click saved meanwhile (#136).
+				const moviesSince = this.moviesStore.favoriteVersion()
+				const seriesSince = this.seriesStore.favoriteVersion()
 				const [statsRes, recentRes, topRatedRes] = await Promise.all([
 					api.getStats(lid),
 					api.getRecentMovies(5, lid),
@@ -302,10 +358,12 @@ export default {
 					this.loadComingUp(),
 				])
 				this.stats = statsRes.data
-				this.recentMovies = recentRes.data.movies
-				this.recentSeries = recentRes.data.series || []
-				this.topRatedMovies = topRatedRes.data.movies
-				this.topRatedSeries = topRatedRes.data.series || []
+				const movies = (items) => this.moviesStore.reconcileFavorites(items || [], moviesSince, libraryId)
+				const series = (items) => this.seriesStore.reconcileFavorites(items || [], seriesSince, libraryId)
+				this.recentMovies = movies(recentRes.data.movies)
+				this.recentSeries = series(recentRes.data.series)
+				this.topRatedMovies = movies(topRatedRes.data.movies)
+				this.topRatedSeries = series(topRatedRes.data.series)
 				await this.loadChartData()
 			} catch (error) {
 				console.error('Failed to load dashboard data:', error)

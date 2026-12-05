@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-12-05
+
+### Added
+- **Where to watch on the watchlist**: every watchlist entry has a *Where to watch* button that
+  shows the streaming services for your country, as on the movie and TV show pages. The offers
+  are loaded only when you open them.
+
+### Fixed
+- **Heart on the Dashboard**: the heart on the *Recently Watched* and *Top Rated* tiles now
+  switches the favourite on and off, as in the lists. A click shows on every tile of the title
+  and in the lists. Only with edit rights in the library. (#136)
+- Movie and TV show tiles: no grey square behind the heart and no box behind the title when
+  you point at them. (#136, thanks @drp4positive)
+
+### Security
+- Dependency updates: all open Dependabot updates (vue-router, jsdom, eslint, typescript-eslint,
+  test tooling) and `npm audit fix` (dompurify 3.5.1, which ships in the app, and minimatch).
+
 ## [1.12.1] - 2026-11-27
 
 ### Added

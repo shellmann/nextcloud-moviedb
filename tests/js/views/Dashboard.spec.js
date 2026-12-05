@@ -3,8 +3,10 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Dashboard from '@/views/Dashboard.vue'
+import { expectNoAxeViolations } from '../a11y.js'
 import api from '@/services/api.js'
 import { useLibrariesStore } from '@/stores/libraries.js'
+import { useMoviesStore } from '@/stores/movies.js'
 import { useSeriesStore } from '@/stores/series.js'
 import { useSettingsStore } from '@/stores/settings.js'
 
@@ -26,6 +28,8 @@ vi.mock('@/services/api.js', () => ({
 		getComingUp: vi.fn(),
 		getStatsByYear: vi.fn(),
 		getStatsByPlatform: vi.fn(),
+		updateMovie: vi.fn(),
+		updateSeries: vi.fn(),
 	},
 }))
 
@@ -283,5 +287,152 @@ describe('Dashboard coming up', () => {
 		await wrapper.findComponent(ComingStub).vm.$emit('open')
 
 		expect(wrapper.vm.$router.push).toHaveBeenCalled()
+	})
+})
+
+describe('Dashboard favourite hearts (#136)', () => {
+	let libraries
+	const interpolate = (app, text, vars) => text.replace(/{(\w+)}/g, (m, key) => vars?.[key] ?? m)
+
+	/** A request that resolves or rejects only when the test says so. */
+	function pending() {
+		let resolve, reject
+		const promise = new Promise((res, rej) => { resolve = res; reject = rej })
+		return { promise, resolve, reject }
+	}
+
+	function mountWithCards() {
+		return mount(Dashboard, {
+			attachTo: document.body,
+			global: {
+				stubs: {
+					YearChart: Stub,
+					PlatformChart: Stub,
+					ApiKeyAdminHint: Stub,
+					ContinueWatchingCard: CardStub,
+					ComingUpCard: ComingStub,
+				},
+				mocks: { t: interpolate, $router: { push: vi.fn() } },
+			},
+		})
+	}
+
+	const movie = { id: 5, title: 'Heat', isFavorite: false, lastWatchedAt: '2026-11-01', lastRating: 9 }
+	const show = { id: 8, title: 'Dark', isFavorite: true, lastWatchedAt: '2026-10-01', lastRating: 8 }
+	const hearts = (wrapper, title) => wrapper.findAll(`.favorite-toggle[aria-label="Favorite: ${title}"]`)
+
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		vi.clearAllMocks()
+		libraries = useLibrariesStore()
+		libraries.libraries = [{ id: 1, name: 'Personal', isPersonal: true, role: 'owner', permissionEdit: true }]
+		libraries.activeLibraryId = 1
+		libraries.whenReady = vi.fn().mockResolvedValue()
+		useSettingsStore().hasApiKey = true
+
+		api.getStats.mockResolvedValue({ data: {} })
+		// The movie is both recently watched and top rated.
+		api.getRecentMovies.mockResolvedValue({ data: { movies: [movie], series: [show] } })
+		api.getTopRatedMovies.mockResolvedValue({ data: { movies: [movie], series: [] } })
+		api.getStatsByYear.mockResolvedValue({ data: { years: {} } })
+		api.getStatsByPlatform.mockResolvedValue({ data: { platforms: [] } })
+		api.getContinueWatching.mockResolvedValue({ data: { series: [] } })
+		api.getComingUp.mockResolvedValue({ data: { series: [] } })
+		api.updateMovie.mockResolvedValue({ data: { movie: { ...movie, isFavorite: true } } })
+		api.updateSeries.mockResolvedValue({ data: { series: { ...show, isFavorite: false } } })
+	})
+
+	it('shows a toggle on every tile for members who can edit, without axe violations', async () => {
+		const wrapper = mountWithCards()
+		await flushPromises()
+
+		expect(hearts(wrapper, 'Heat')).toHaveLength(2)
+		expect(hearts(wrapper, 'Dark')).toHaveLength(1)
+		// The tile rows only: the stubbed NcSelect of the charts isn't real markup.
+		for (const row of wrapper.findAll('.movie-row')) {
+			await expectNoAxeViolations(row)
+		}
+		wrapper.unmount()
+	})
+
+	it('shows only the badge to read-only members', async () => {
+		libraries.libraries = [{ id: 1, name: 'Shared', isPersonal: false, role: 'viewer', permissionEdit: false }]
+		const wrapper = mountWithCards()
+		await flushPromises()
+
+		expect(wrapper.findAll('.favorite-toggle')).toHaveLength(0)
+		expect(wrapper.findAll('.favorite-badge')).toHaveLength(1) // Dark is a favourite
+		wrapper.unmount()
+	})
+
+	it('saves a click through the shared saver and shows it on both rows', async () => {
+		const wrapper = mountWithCards()
+		await flushPromises()
+
+		await hearts(wrapper, 'Heat')[0].trigger('click')
+		expect(api.updateMovie).toHaveBeenCalledWith(5, { isFavorite: true, libraryId: 1 })
+		hearts(wrapper, 'Heat').forEach((h) => expect(h.attributes('aria-pressed')).toBe('true'))
+		expect(wrapper.vm.$router.push).not.toHaveBeenCalled()
+
+		await hearts(wrapper, 'Dark')[0].trigger('click')
+		expect(api.updateSeries).toHaveBeenCalledWith(8, { isFavorite: false, libraryId: 1 })
+		await flushPromises()
+		expect(hearts(wrapper, 'Dark')[0].attributes('aria-pressed')).toBe('false')
+		wrapper.unmount()
+	})
+
+	it('shows the saved value again when the save fails', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {})
+		api.updateMovie.mockRejectedValue(new Error('offline'))
+		const wrapper = mountWithCards()
+		await flushPromises()
+
+		await hearts(wrapper, 'Heat')[0].trigger('click')
+		await flushPromises()
+		hearts(wrapper, 'Heat').forEach((h) => expect(h.attributes('aria-pressed')).toBe('false'))
+		wrapper.unmount()
+	})
+
+	it('keeps a click when the dashboard reloads with an answer from before the save', async () => {
+		const save = pending()
+		api.updateMovie.mockReturnValue(save.promise)
+		const wrapper = mountWithCards()
+		await flushPromises()
+
+		await hearts(wrapper, 'Heat')[0].trigger('click')
+		await wrapper.vm.loadDashboardData() // the server still says false
+		hearts(wrapper, 'Heat').forEach((h) => expect(h.attributes('aria-pressed')).toBe('true'))
+
+		// A reload starts before the save is confirmed and answers after it, still with false.
+		const recent = pending()
+		api.getRecentMovies.mockReturnValue(recent.promise)
+		const reload = wrapper.vm.loadDashboardData()
+		save.resolve({ data: { movie: { ...movie, isFavorite: true } } })
+		await flushPromises()
+		recent.resolve({ data: { movies: [movie], series: [show] } })
+		await reload
+		await flushPromises()
+		hearts(wrapper, 'Heat').forEach((h) => expect(h.attributes('aria-pressed')).toBe('true'))
+		wrapper.unmount()
+	})
+
+	it('also shows a heart click made in the movie list', async () => {
+		const wrapper = mountWithCards()
+		await flushPromises()
+
+		await useMoviesStore().setFavorite(5, true, false)
+		await flushPromises()
+		hearts(wrapper, 'Heat').forEach((h) => expect(h.attributes('aria-pressed')).toBe('true'))
+		wrapper.unmount()
+	})
+
+	it('stops listening when it is closed', async () => {
+		const wrapper = mountWithCards()
+		await flushPromises()
+		const spy = vi.spyOn(wrapper.vm, 'applyFavorite')
+		wrapper.unmount()
+
+		await useMoviesStore().setFavorite(5, true, false)
+		expect(spy).not.toHaveBeenCalled()
 	})
 })

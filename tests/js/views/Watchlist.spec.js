@@ -1,8 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { reactive } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { reactive } from 'vue'
 import Watchlist from '@/views/Watchlist.vue'
+import { expectNoAxeViolations } from '../a11y.js'
+import api from '@/services/api.js'
 import { useLibrariesStore } from '@/stores/libraries.js'
 import { useSettingsStore } from '@/stores/settings.js'
 import { useWatchlistStore } from '@/stores/watchlist.js'
@@ -11,7 +13,11 @@ vi.mock('@/components/WatchlistPicker.vue', () => ({ default: { template: '<div 
 
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: { emits: ['click'], template: '<button class="nc-button" @click="$emit(\'click\')"><slot /></button>' },
-	NcDialog: { template: '<div />' },
+	NcDialog: {
+		props: ['open', 'name'],
+		emits: ['update:open'],
+		template: '<div v-if="open" class="nc-dialog" role="dialog" :aria-label="name"><slot /><slot name="actions" /></div>',
+	},
 	NcEmptyContent: { template: '<div />' },
 	NcLoadingIcon: { template: '<span />' },
 	NcModal: { template: '<div />' },
@@ -34,8 +40,9 @@ function mountView(query = {}, route = { path: '/watchlist', query }) {
 				Pencil: IconStub,
 				PlaylistPlay: IconStub,
 				Plus: IconStub,
+				TelevisionPlay: IconStub,
 			},
-			mocks: { t: (app, text) => text, $router: { push: vi.fn(), replace: routerReplace }, $route: route },
+			mocks: { t: (app, text, vars) => text.replace(/{(\w+)}/g, (m, key) => vars?.[key] ?? m), $router: { push: vi.fn(), replace: routerReplace }, $route: route },
 		},
 	})
 }
@@ -355,5 +362,111 @@ describe('Watchlist "Add to TV Shows" double-click (#147)', () => {
 		store.moveToWatched.mockResolvedValueOnce(null)
 		await wrapper.vm.openWatchedModal(item)
 		expect(store.moveToWatched).toHaveBeenCalledTimes(2)
+	})
+})
+
+describe('Watchlist "Where to watch"', () => {
+	let libraries
+	const offers = { region: 'DE', link: 'https://www.themoviedb.org/movie/1/watch', stream: [{ id: 8, name: 'Netflix', logoPath: null }], free: [], rent: [], buy: [] }
+	const watchButton = (wrapper, title) => wrapper.find(`button[aria-label="Where to watch: ${title}"]`)
+
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		vi.restoreAllMocks()
+		libraries = useLibrariesStore()
+		libraries.libraries = [{ id: 1, name: 'Personal', isPersonal: true, role: 'owner', permissionEdit: true }]
+		libraries.activeLibraryId = 1
+		libraries.whenReady = vi.fn().mockResolvedValue()
+		useSettingsStore().defaultLanguage = 'de-DE'
+		const store = useWatchlistStore()
+		store.fetchAll = vi.fn().mockResolvedValue()
+		store.items = [
+			{ id: 1, title: 'Heat 2', mediaType: 'movie', tmdbId: 101, priority: 0 },
+			{ id: 2, title: 'Severance', mediaType: 'series', tmdbId: 95396, priority: 0 },
+			{ id: 3, title: 'Home video', mediaType: 'movie', tmdbId: null, priority: 0 },
+		]
+	})
+
+	it('offers the button only for entries with a TMDB id, also to read-only members', async () => {
+		libraries.libraries = [{ id: 1, name: 'Shared', isPersonal: false, role: 'viewer', permissionEdit: false }]
+		const extras = vi.spyOn(api, 'getTmdbExtras')
+		const wrapper = mountView()
+		await flushPromises()
+
+		expect(watchButton(wrapper, 'Heat 2').exists()).toBe(true)
+		expect(watchButton(wrapper, 'Severance').exists()).toBe(true)
+		expect(watchButton(wrapper, 'Home video').exists()).toBe(false)
+		expect(extras).not.toHaveBeenCalled() // nothing is loaded with the list
+	})
+
+	it('loads the offers of one entry when opened and shows them', async () => {
+		let answer
+		const extras = vi.spyOn(api, 'getTmdbExtras').mockReturnValue(new Promise((resolve) => { answer = resolve }))
+		const wrapper = mountView()
+		await flushPromises()
+
+		await watchButton(wrapper, 'Severance').trigger('click')
+		await flushPromises()
+		expect(wrapper.find('.nc-dialog').text()).toContain('Loading streaming offers…')
+		answer({ data: { trailer: null, watch: offers } })
+		await flushPromises()
+
+		expect(extras).toHaveBeenCalledTimes(1)
+		expect(extras).toHaveBeenCalledWith('tv', '95396', 'de-DE')
+		const dialog = wrapper.find('.nc-dialog')
+		expect(dialog.attributes('aria-label')).toBe('Where to watch: Severance')
+		expect(dialog.text()).toContain('Netflix')
+		await expectNoAxeViolations(dialog)
+	})
+
+	it('tells a failed load apart from a title without offers', async () => {
+		vi.spyOn(api, 'getTmdbExtras').mockRejectedValue(new Error('Bad Gateway'))
+		const wrapper = mountView()
+		await flushPromises()
+
+		await watchButton(wrapper, 'Heat 2').trigger('click')
+		await flushPromises()
+		const text = wrapper.find('.nc-dialog').text()
+		expect(text).toContain('The streaming offers could not be loaded. Please try again later.')
+		expect(text).not.toContain('No streaming offers known.')
+	})
+
+	it('asks for a TMDB key when none is set', async () => {
+		vi.spyOn(api, 'getTmdbExtras').mockResolvedValue({ data: { trailer: null, watch: null, reason: 'no_api_key' } })
+		const wrapper = mountView()
+		await flushPromises()
+
+		await watchButton(wrapper, 'Heat 2').trigger('click')
+		await flushPromises()
+		const text = wrapper.find('.nc-dialog').text()
+		expect(text).toContain('Add a TMDB API key in the settings to see where to watch.')
+		expect(text).not.toContain('No streaming offers known.')
+	})
+
+	it('says "no offers" only for a title TMDB knows without offers', async () => {
+		vi.spyOn(api, 'getTmdbExtras').mockResolvedValue({ data: { trailer: null, watch: null } })
+		const wrapper = mountView()
+		await flushPromises()
+
+		await watchButton(wrapper, 'Heat 2').trigger('click')
+		await flushPromises()
+		expect(wrapper.find('.nc-dialog').text()).toContain('No streaming offers known.')
+	})
+
+	it('closes, loads nothing more, and loads again for the next entry', async () => {
+		const extras = vi.spyOn(api, 'getTmdbExtras').mockResolvedValue({ data: { trailer: null, watch: offers } })
+		const wrapper = mountView()
+		await flushPromises()
+
+		await watchButton(wrapper, 'Heat 2').trigger('click')
+		await flushPromises()
+		wrapper.vm.closeWhereToWatch()
+		await flushPromises()
+		expect(wrapper.find('.nc-dialog').exists()).toBe(false)
+
+		await watchButton(wrapper, 'Heat 2').trigger('click')
+		await flushPromises()
+		expect(extras).toHaveBeenCalledTimes(2)
+		expect(extras).toHaveBeenLastCalledWith('movie', '101', 'de-DE')
 	})
 })

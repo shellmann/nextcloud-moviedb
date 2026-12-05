@@ -569,6 +569,12 @@ OC.L10N.register(
         "This show is still being added. Please try again in a moment.": "Questa serie è ancora in fase di aggiunta. Riprova tra un momento.",
         "You can mark a movie or TV show as a favorite right from the list with the heart on its tile.": "Con il cuore sulla scheda puoi segnare un film o una serie come preferito direttamente dall'elenco.",
         "A new setting lets you leave the watch date empty when you add a title you watched a while ago.": "Una nuova impostazione permette di lasciare vuota la data di visione quando aggiungi un titolo visto tempo fa.",
-        "A TV show can no longer be added twice, not even by clicking twice.": "Una serie non può più essere aggiunta due volte, nemmeno con un doppio clic."
+        "A TV show can no longer be added twice, not even by clicking twice.": "Una serie non può più essere aggiunta due volte, nemmeno con un doppio clic.",
+        "Where to watch: {title}": "Dove guardare: {title}",
+        "Loading streaming offers…": "Caricamento delle offerte di streaming…",
+        "The heart on the Dashboard tiles now marks a favorite, too.": "Il cuore sulle schede del pannello ora segna anche un preferito.",
+        "Each watchlist entry shows where you can stream it.": "Ogni voce della lista da guardare mostra dove puoi vederla in streaming.",
+        "The streaming offers could not be loaded. Please try again later.": "Impossibile caricare le offerte di streaming. Riprova più tardi.",
+        "Add a TMDB API key in the settings to see where to watch.": "Aggiungi una chiave API TMDB nelle impostazioni per vedere dove guardare."
     },
 "nplurals=2; plural=(n != 1);");

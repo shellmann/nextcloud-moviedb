@@ -101,6 +101,15 @@
 							{{ isSeries(item) ? t('moviedb', 'Add to TV Shows') : t('moviedb', 'Mark as Watched') }}
 						</NcButton>
 						<NcButton
+							v-if="item.tmdbId"
+							:aria-label="t('moviedb', 'Where to watch: {title}', { title: item.title })"
+							:title="t('moviedb', 'Where to watch')"
+							@click="openWhereToWatch(item, $event)">
+							<template #icon>
+								<TelevisionPlay :size="20" />
+							</template>
+						</NcButton>
+						<NcButton
 							v-if="activeCanEdit"
 							:aria-label="t('moviedb', 'Edit')"
 							@click="openEditModal(item)">
@@ -225,6 +234,30 @@
 			</div>
 		</NcModal>
 
+		<!-- Streaming offers of one entry, loaded only when opened (TMDB rate limit). -->
+		<NcDialog
+			:open="watchItem !== null"
+			size="normal"
+			:name="watchItem ? t('moviedb', 'Where to watch: {title}', { title: watchItem.title }) : ''"
+			@update:open="!$event && closeWhereToWatch()">
+			<div class="where-to-watch-dialog" :aria-busy="watchLoading ? 'true' : 'false'">
+				<p v-if="watchLoading" class="watch-loading">
+					<NcLoadingIcon :size="20" />
+					{{ t('moviedb', 'Loading streaming offers…') }}
+				</p>
+				<p v-else-if="watchFailed" class="watch-error">
+					{{ t('moviedb', 'The streaming offers could not be loaded. Please try again later.') }}
+				</p>
+				<p v-else-if="watchExtras?.reason === 'no_api_key'" class="watch-error">
+					{{ t('moviedb', 'Add a TMDB API key in the settings to see where to watch.') }}
+				</p>
+				<WhereToWatch v-else-if="watchExtras?.watch" :watch="watchExtras.watch" noHeading />
+				<p v-else>
+					{{ t('moviedb', 'No streaming offers known.') }}
+				</p>
+			</div>
+		</NcDialog>
+
 		<!-- Remove from Watchlist Confirmation Dialog -->
 		<NcDialog
 			:open="showRemoveDialog"
@@ -245,6 +278,7 @@
 
 <script>
 import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcModal, NcSelect, NcTextField } from '@nextcloud/vue'
+import { ref } from 'vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Close from 'vue-material-design-icons/Close.vue'
 import Delete from 'vue-material-design-icons/Delete.vue'
@@ -252,8 +286,11 @@ import FerrisWheel from 'vue-material-design-icons/FerrisWheel.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import PlaylistPlay from 'vue-material-design-icons/PlaylistPlay.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
+import TelevisionPlay from 'vue-material-design-icons/TelevisionPlay.vue'
 import WatchlistPicker from '../components/WatchlistPicker.vue'
+import WhereToWatch from '../components/WhereToWatch.vue'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
+import { useTmdbExtras } from '../composables/useTmdbExtras.js'
 import { getGenreOptions, getPriorityColor, getPriorityLabel, getPriorityOptions, getRatingOptions, LANGUAGE_OPTIONS, MEDIA_TYPE } from '../constants.js'
 import { useLibrariesStore } from '../stores/libraries.js'
 import { usePlatformsStore } from '../stores/platforms.js'
@@ -272,6 +309,8 @@ export default {
 		NcTextField,
 		NcDialog,
 		WatchlistPicker,
+		WhereToWatch,
+		TelevisionPlay,
 		Check,
 		Close,
 		Delete,
@@ -286,7 +325,15 @@ export default {
 		const platformsStore = usePlatformsStore()
 		const settingsStore = useSettingsStore()
 		const librariesStore = useLibrariesStore()
-		return { watchlistStore, platformsStore, settingsStore, librariesStore }
+		// The entry whose streaming offers are open; null loads nothing.
+		const watchItem = ref(null)
+		const { extras: watchExtras, loading: watchLoading, failed: watchFailed } = useTmdbExtras(
+			() => watchItem.value?.tmdbId
+				? { type: (watchItem.value.mediaType || 'movie') === MEDIA_TYPE.SERIES ? 'tv' : 'movie', tmdbId: watchItem.value.tmdbId }
+				: null,
+			() => settingsStore.defaultLanguage || 'en-US',
+		)
+		return { watchlistStore, platformsStore, settingsStore, librariesStore, watchItem, watchExtras, watchLoading, watchFailed }
 	},
 
 	data() {
@@ -411,6 +458,24 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Opens the streaming offers of an entry; they are loaded now, not with the list.
+		 *
+		 * @param {object} item - Watchlist entry with a TMDB id
+		 * @param {Event} event - The click, whose button gets the focus back on close
+		 */
+		openWhereToWatch(item, event) {
+			this.watchOpener = event?.currentTarget ?? null
+			this.watchItem = item
+		},
+
+		closeWhereToWatch() {
+			this.watchItem = null
+			const opener = this.watchOpener
+			this.watchOpener = null
+			this.$nextTick(() => opener?.isConnected && opener.focus())
+		},
+
 		async loadAndReveal() {
 			const token = ++this.revealToken
 			this.selectedSort = this.sortOptions[0]
@@ -787,6 +852,21 @@ export default {
         font-style: italic;
         margin: 0 0 12px;
     }
+}
+
+.where-to-watch-dialog {
+	min-height: 80px;
+	padding-bottom: 16px;
+
+	.watch-loading {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	:deep(.where-to-watch) {
+		margin: 0;
+	}
 }
 
 .item-actions {

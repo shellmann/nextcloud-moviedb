@@ -462,4 +462,28 @@ describe('Movies Store toggleFavorite (#136)', () => {
 		expect(await store.toggleFavorite(99)).toBe(false)
 		expect(api.updateMovie).not.toHaveBeenCalled()
 	})
+
+	it('setFavorite saves a movie that is not in the loaded list (Dashboard tile) and tells listeners', async () => {
+		api.updateMovie.mockResolvedValue({ data: { movie: { id: 9, isFavorite: true } } })
+		const seen = []
+		const stop = store.onFavoriteApplied((id, value) => seen.push([id, value]))
+
+		expect(await store.setFavorite(9, true, false)).toBe(true)
+		expect(api.updateMovie).toHaveBeenCalledWith(9, expect.objectContaining({ isFavorite: true }))
+		expect(seen).toEqual([[9, true], [9, true]]) // click, then confirmation
+		expect(store.movies).toEqual([{ id: 1, title: 'Heat', isFavorite: false, lastRating: 9, lastWatchedAt: '2024-01-01' }])
+
+		stop()
+		await store.setFavorite(9, false, true)
+		expect(seen).toHaveLength(2)
+	})
+
+	it('reconcileFavorites puts a value saved after the load started back on loaded items', async () => {
+		api.updateMovie.mockResolvedValue({ data: { movie: { id: 9, isFavorite: true } } })
+		const since = store.favoriteVersion()
+		await store.setFavorite(9, true, false)
+
+		expect(store.reconcileFavorites([{ id: 9, isFavorite: false }], since, null)).toEqual([{ id: 9, isFavorite: true }])
+		expect(store.reconcileFavorites([{ id: 9, isFavorite: false }], store.favoriteVersion(), null)).toEqual([{ id: 9, isFavorite: false }])
+	})
 })
