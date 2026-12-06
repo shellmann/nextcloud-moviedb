@@ -299,7 +299,7 @@ export default {
 		align-items: center;
 		justify-content: center;
 		background: var(--color-background-darker);
-		color: var(--color-text-lighter);
+		color: var(--color-main-text);
 		font-size: 12px;
 	}
 

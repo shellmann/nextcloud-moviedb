@@ -23,6 +23,7 @@
 <script>
 import { NcLoadingIcon } from '@nextcloud/vue'
 import MovieForm from '../components/MovieForm.vue'
+import { useLibrariesStore } from '../stores/libraries.js'
 import { useMoviesStore } from '../stores/movies.js'
 import { usePlatformsStore } from '../stores/platforms.js'
 
@@ -43,7 +44,8 @@ export default {
 	setup() {
 		const moviesStore = useMoviesStore()
 		const platformsStore = usePlatformsStore()
-		return { moviesStore, platformsStore }
+		const librariesStore = useLibrariesStore()
+		return { moviesStore, platformsStore, librariesStore }
 	},
 
 	data() {
@@ -84,6 +86,9 @@ export default {
 
 	methods: {
 		async loadMovie() {
+			// The active library id is only known once the libraries are loaded; without it
+			// a direct load of this page would ask the personal library.
+			await this.librariesStore.whenReady()
 			await this.moviesStore.fetchOne(this.id)
 		},
 

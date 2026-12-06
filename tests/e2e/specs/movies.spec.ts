@@ -2,7 +2,6 @@
 import { expect, expectNoAxeViolations, openApp, test } from '../helpers/fixtures'
 import { hasTmdbKey } from '../helpers/env'
 import { choose, clearSelect, dashboardRow, pickOption, select } from '../helpers/ui'
-import { MOVIE_FORM_LABELS } from '../helpers/known'
 import { seedBasics } from '../helpers/seed'
 
 test('flow 1: dashboard stats are non-zero', async ({ admin, library }) => {
@@ -72,15 +71,12 @@ test('flow 4: edit form pre-populates the watch data and saves changes', async (
 	await main.getByRole('button', { name: 'Edit' }).click()
 	await expect(review).toHaveValue('Third viewing')
 	await expect(main.getByText(/^7 - /)).toBeVisible()
-	// Known bug: Title, Original Title and Date Watched have no label (KNOWN_BUGS.md #2).
-	await expectNoAxeViolations(page, { known: [MOVIE_FORM_LABELS] })
+	await expectNoAxeViolations(page)
 })
 
-// Known bug (found by these tests, 2026-12-05): EditMovie and EditSeries fetch before the
-// libraries are loaded, so a direct load or reload of the edit page in a non-personal
-// library asks the personal one and shows an empty form (KNOWN_BUGS.md #1). Remove test.fail once fixed.
+// Found by these tests (2026-12-05, fixed in 1.12.3): the edit page fetched before the libraries
+// were loaded and asked the personal library on a direct load or reload.
 test('edit page loads directly in a non-personal library', async ({ admin, library }) => {
-	test.fail(true, 'EditMovie does not wait for librariesStore.whenReady()')
 	const { inception } = await seedBasics(admin.api, library.id)
 	await openApp(admin.page, `/movies/${inception.id}/edit`)
 	await expect(admin.page.getByRole('textbox', { name: 'Write your thoughts about the movie…' })).toHaveValue('Mind-blowing', { timeout: 5000 })

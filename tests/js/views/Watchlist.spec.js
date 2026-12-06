@@ -20,9 +20,11 @@ vi.mock('@nextcloud/vue', () => ({
 	},
 	NcEmptyContent: { template: '<div />' },
 	NcLoadingIcon: { template: '<span />' },
-	NcModal: { template: '<div />' },
-	NcSelect: { template: '<div />' },
-	NcTextField: { template: '<input />' },
+	NcModal: { template: '<div class="nc-modal"><slot /></div>' },
+	// Declares the props so they don't fall through as (invalid aria-*) attributes.
+	NcSelect: { props: ['modelValue', 'options', 'placeholder', 'ariaLabelCombobox', 'clearable', 'multiple', 'label', 'inputLabel'], template: '<div />' },
+	// Like the real NcTextField with label-outside: an input with the given id and no label of its own.
+	NcTextField: { props: ['modelValue', 'id', 'label', 'labelOutside'], template: '<span><input :id="id || \'nc-input\'" :value="modelValue"><label v-if="label && !labelOutside" :for="id || \'nc-input\'">{{ label }}</label></span>' },
 }))
 
 const IconStub = { template: '<span />' }
@@ -330,6 +332,19 @@ describe('Watchlist "Mark as Watched" date (#137)', () => {
 		const wrapper = mountView()
 		await wrapper.vm.openWatchedModal({ id: 1, title: 'Dune', mediaType: 'movie' })
 		expect(wrapper.vm.watchedData.dateWatched).toBe('')
+	})
+
+	// KNOWN_BUGS #4 of the e2e tests: the date field had a <label> that was not tied to it.
+	it('ties the "Date Watched" label to its field', async () => {
+		const wrapper = mountView()
+		await flushPromises()
+		await wrapper.vm.openWatchedModal({ id: 1, title: 'Dune', mediaType: 'movie' })
+		await flushPromises()
+
+		const modal = wrapper.find('.watched-modal')
+		const input = modal.find('input')
+		expect(modal.find(`label[for="${input.attributes('id')}"]`).text()).toBe('Date Watched')
+		await expectNoAxeViolations(modal)
 	})
 })
 

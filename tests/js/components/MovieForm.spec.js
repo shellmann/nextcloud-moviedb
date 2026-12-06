@@ -2,17 +2,26 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import MovieForm from '@/components/MovieForm.vue'
+import { expectNoAxeViolations } from '../a11y.js'
 
 // The real @nextcloud/vue modules pull in CSS that Vitest can't load.
 // The checkbox stub mirrors NcCheckboxRadioSwitch's v-model contract in nc/vue 9
 // (modelValue / update:modelValue).
 vi.mock('@nextcloud/vue', () => ({
-	// Like the real NcTextField, which calls modelValue.toString() while rendering.
+	// Like the real NcTextField, which calls modelValue.toString() while rendering, puts the
+	// id on its input and renders a label of its own only for a label without label-outside.
 	NcTextField: {
-		props: ['modelValue'],
-		render() { return h('input', { value: this.modelValue.toString() }) },
+		props: ['modelValue', 'id', 'label', 'labelOutside'],
+		render() {
+			const id = this.id || 'nc-input'
+			return h('span', [
+				h('input', { id, value: this.modelValue.toString() }),
+				this.label && !this.labelOutside ? h('label', { for: id }, this.label) : null,
+			])
+		},
 	},
-	NcSelect: { template: '<div />' },
+	// Declares the props so they don't fall through as (invalid aria-*) attributes.
+	NcSelect: { props: ['modelValue', 'options', 'placeholder', 'ariaLabelCombobox', 'clearable', 'multiple', 'label', 'inputLabel'], template: '<div />' },
 	NcButton: { template: '<button><slot /></button>' },
 	NcCheckboxRadioSwitch: {
 		props: ['modelValue'],
@@ -80,5 +89,18 @@ describe('MovieForm text fields', () => {
 		const submitted = wrapper.emitted('submit')[0][0]
 		expect(submitted.originalTitle).toBe('Inception')
 		expect(submitted.dateWatched).toBe('2026-10-31')
+	})
+})
+
+// KNOWN_BUGS #2 of the e2e tests: the labels were not tied to their text fields.
+describe('MovieForm labels', () => {
+	it('names Title, Original Title and Date Watched by their labels', async () => {
+		const wrapper = mountForm({ originalTitle: 'Inception', dateWatched: '2024-06-15' })
+
+		for (const name of ['Title', 'Original Title', 'Date Watched']) {
+			const label = wrapper.findAll('label').find((l) => l.text() === name)
+			expect(wrapper.find(`input#${label.attributes('for')}`).exists()).toBe(true)
+		}
+		await expectNoAxeViolations(wrapper)
 	})
 })

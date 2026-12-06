@@ -1,13 +1,10 @@
 // Accessibility sweep (WCAG 2.2 AA is a release requirement): axe on every main view in light and
 // dark mode, plus keyboard checks that the flows don't cover.
 import { expect, expectNoAxeViolations, type KnownViolation, openApp, test } from '../helpers/fixtures'
-import { noPosterContrast } from '../helpers/known'
 import { seedBasics } from '../helpers/seed'
 
 // Rules of open, recorded bugs (KNOWN_BUGS.md); everything else fails.
-const KNOWN: Record<string, KnownViolation[]> = {
-	'/watchlist': [noPosterContrast(1)],
-}
+const KNOWN: Record<string, KnownViolation[]> = {}
 
 for (const scheme of ['light', 'dark'] as const) {
 	test(`axe on every main view (${scheme})`, async ({ admin, library }) => {
