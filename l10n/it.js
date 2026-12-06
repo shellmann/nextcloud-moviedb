@@ -575,6 +575,8 @@ OC.L10N.register(
         "The heart on the Dashboard tiles now marks a favorite, too.": "Il cuore sulle schede del pannello ora segna anche un preferito.",
         "Each watchlist entry shows where you can stream it.": "Ogni voce della lista da guardare mostra dove puoi vederla in streaming.",
         "The streaming offers could not be loaded. Please try again later.": "Impossibile caricare le offerte di streaming. Riprova più tardi.",
-        "Add a TMDB API key in the settings to see where to watch.": "Aggiungi una chiave API TMDB nelle impostazioni per vedere dove guardare."
+        "Add a TMDB API key in the settings to see where to watch.": "Aggiungi una chiave API TMDB nelle impostazioni per vedere dove guardare.",
+        "Opening or reloading the edit page of a movie or TV show now works in every library, not only in Personal.": "Aprire o ricaricare la pagina di modifica di un film o di una serie TV ora funziona in ogni libreria, non solo in «Personale».",
+        "Form fields are named correctly for screen readers, and “No poster” is easier to read.": "I campi dei moduli hanno un'etichetta corretta per gli screen reader e «Nessuna locandina» è più leggibile."
     },
 "nplurals=2; plural=(n != 1);");

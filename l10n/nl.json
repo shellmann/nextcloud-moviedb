@@ -574,7 +574,9 @@
 		"The heart on the Dashboard tiles now marks a favorite, too.": "Het hartje op de tegels van het dashboard markeert nu ook een favoriet.",
 		"Each watchlist entry shows where you can stream it.": "Elk item op de kijklijst laat zien waar je het kunt streamen.",
 		"The streaming offers could not be loaded. Please try again later.": "Het streamingaanbod kon niet worden geladen. Probeer het later opnieuw.",
-		"Add a TMDB API key in the settings to see where to watch.": "Voeg in de instellingen een TMDB-API-sleutel toe om te zien waar je kunt kijken."
+		"Add a TMDB API key in the settings to see where to watch.": "Voeg in de instellingen een TMDB-API-sleutel toe om te zien waar je kunt kijken.",
+		"Opening or reloading the edit page of a movie or TV show now works in every library, not only in Personal.": "De bewerkpagina van een film of serie openen of herladen werkt nu in elke bibliotheek, niet alleen in ‘Persoonlijk’.",
+		"Form fields are named correctly for screen readers, and “No poster” is easier to read.": "Formuliervelden hebben de juiste naam voor schermlezers, en ‘Geen poster’ is beter leesbaar."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

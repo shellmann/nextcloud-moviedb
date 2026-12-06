@@ -18,6 +18,14 @@ import { translate as t } from '@nextcloud/l10n'
 export function releaseNotes() {
 	return [
 		{
+			version: '1.12.3',
+			rateInAppStore: true,
+			items: [
+				t('moviedb', 'Opening or reloading the edit page of a movie or TV show now works in every library, not only in Personal.'),
+				t('moviedb', 'Form fields are named correctly for screen readers, and “No poster” is easier to read.'),
+			],
+		},
+		{
 			version: '1.12.2',
 			rateInAppStore: true,
 			items: [
