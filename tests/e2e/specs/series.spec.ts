@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test'
 import { hasTmdbKey, sql } from '../helpers/env'
 import { type Api, expectNoAxeViolations, openApp, test, useLibrary } from '../helpers/fixtures'
 import { importSeries, INCEPTION, SHOWS } from '../helpers/seed'
-import { choose, dashboardRow, flipSwitch, select } from '../helpers/ui'
+import { choose, dashboardRow, escapeRegExp, flipSwitch, select } from '../helpers/ui'
 
 test.skip(!hasTmdbKey(), 'needs TMDB_API_KEY in .env.local')
 test.setTimeout(120_000) // imports fetch every season from TMDB
@@ -17,7 +17,7 @@ async function episodes(api: Api, libraryId: number, seriesId: number): Promise<
 
 /** Expects the detail page's progress line, e.g. "Progress 1 / 26 (4%)". */
 const expectProgress = (page: Page, value: string | RegExp) =>
-	expect(page.getByRole('main')).toContainText(typeof value === 'string' ? new RegExp(`Progress\\s*${value.replace(/\//g, '\\/')}`) : value)
+	expect(page.getByRole('main')).toContainText(typeof value === 'string' ? new RegExp(`Progress\\s*${escapeRegExp(value)}`) : value)
 
 test('flow 19: add a show through the search, tick off an episode and a season', async ({ admin, library }) => {
 	const { page } = admin

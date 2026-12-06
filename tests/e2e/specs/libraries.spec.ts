@@ -4,12 +4,12 @@ import { basicAuth, createUser, sql } from '../helpers/env'
 import { Api, expectNoAxeViolations, openApp, test, useLibrary } from '../helpers/fixtures'
 import { login } from '../helpers/login'
 import { INCEPTION } from '../helpers/seed'
-import { choose, select } from '../helpers/ui'
+import { choose, escapeRegExp, select } from '../helpers/ui'
 
 /** The row of a library on the Libraries page (rows have no role, hence the classes). */
 function libraryRow(page: Page, name: string) {
 	return page.getByRole('main').locator('.library-item')
-		.filter({ has: page.locator('.library-name', { hasText: new RegExp(`^\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }) })
+		.filter({ has: page.locator('.library-name', { hasText: new RegExp(`^\\s*${escapeRegExp(name)}\\s*$`) }) })
 }
 
 test('flow 9 + 10: create a library, actions appear at once; Personal is protected', async ({ admin }) => {

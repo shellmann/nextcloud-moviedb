@@ -1,5 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
+/** Escapes every character that has a meaning in a regular expression. */
+export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+
 let tagCounter = 0
 
 /**
@@ -19,7 +22,7 @@ export async function select(scope: Locator | Page, name: string): Promise<Locat
  * option name in two for the middle ellipsis, so its accessible name gains a space.
  */
 function looseName(text: string): RegExp {
-	const chars = [...text.replace(/\s+/g, '')].map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+	const chars = [...text.replace(/\s+/g, '')].map(escapeRegExp)
 	return new RegExp(`^\\s*${chars.join('\\s*')}\\s*$`)
 }
 
