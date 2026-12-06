@@ -6,8 +6,9 @@
 | PHP unit tests | `composer test` | PHP 8.3+, Composer | every PR and push to `main` (`ci.yml`) |
 | Upgrade check + API smoke test | `tests/upgrade/check-upgrade.sh latest pgsql` | Docker, jq | every PR and push to `main` (`upgrade-check.yml`) |
 | Lint, translations, build | `npm run lint`, `npm run check:translations`, `npm run build` | Node.js | every PR and push to `main` (`ci.yml`) |
+| Browser tests (Playwright) on Nextcloud 33, 34 and 35 | `npm run test:e2e:up`, `npm run test:e2e` | Docker, jq, Node.js; optional TMDB key in `.env.local` | no, local only |
 
-None of them needs a Nextcloud installation on your machine.
+Only the browser tests need Nextcloud: they start their own throwaway instances in Docker.
 
 ---
 
@@ -240,9 +241,46 @@ pass `--database=pgsql --database-host=<container> --database-name=nextcloud
 
 ---
 
+## Browser tests (Playwright)
+
+`tests/e2e/` drives the real UI in Chromium against one throwaway instance per supported
+Nextcloud version, each on another database (`tests/e2e/instances.json`):
+
+| Project | Nextcloud | Database | URL |
+|---------|-----------|----------|-----|
+| `nc35` | 35 | MariaDB 11 | http://localhost:8090 |
+| `nc34` | 34 | PostgreSQL 16 | http://localhost:8091 |
+| `nc33` | 33 | SQLite | http://localhost:8092 |
+
+```bash
+colima start --cpu 4 --memory 8        # all three instances need about this much
+npm run build                          # the repository is mounted read-only into the containers
+npx playwright install chromium        # once
+npm run test:e2e:up                    # or: npm run test:e2e:up -- nc35
+npm run test:e2e                       # all three, one after the other
+npm run test:e2e -- --project=nc35     # one version
+npm run test:e2e -- specs/watchlist    # one file
+npx playwright show-report             # HTML report; traces of failed tests open from there
+npm run test:e2e:down                  # remove containers and volumes (Colima keeps running)
+```
+
+- Users: `admin` / `admin_test_pw`, `alice`, `bob`, `carol` with `<name>_test_pw`.
+- With `TMDB_API_KEY=…` in `.env.local` the stack gives admin and alice that key; without it
+  the tests that search or import from TMDB are skipped.
+- Code changes show up without a restart (`npm run build` for frontend changes).
+  `tests/e2e/stack.sh reset` deletes all MovieDB data and keeps users and settings.
+- Every test creates its own library and deletes it afterwards, so tests don't depend on
+  each other or on the order. Server effects are checked through the API or in the database
+  (`sql()` and `occ()` in `tests/e2e/helpers/env.ts`).
+- Every main view gets an axe scan (WCAG 2.2 AA). Open app bugs the tests found are listed in
+  `tests/e2e/KNOWN_BUGS.md` and marked in the tests (`test.fail` or a `known` axe rule).
+- The scenarios behind the specs are described in the project wiki ("User flow test
+  scenarios", flows 1–38); each spec names the flows it covers.
+
 ## Manual UI check before a release
 
-The automated tests do not click through the UI. Before a release, on a test
+The browser tests cover the flows above; check by hand what they cannot: real devices,
+screen readers (VoiceOver), touch. Before a release, on a test
 instance with a few movies, shows and watchlist entries:
 
 | # | Area | Check |

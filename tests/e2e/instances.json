@@ -1,0 +1,5 @@
+{
+	"nc35": { "image": "nextcloud:35", "db": "mysql", "port": 8090 },
+	"nc34": { "image": "nextcloud:34", "db": "pgsql", "port": 8091 },
+	"nc33": { "image": "nextcloud:33", "db": "sqlite", "port": 8092 }
+}
