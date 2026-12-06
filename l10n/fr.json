@@ -574,7 +574,9 @@
 		"The heart on the Dashboard tiles now marks a favorite, too.": "Le cœur sur les vignettes du tableau de bord marque désormais aussi un favori.",
 		"Each watchlist entry shows where you can stream it.": "Chaque entrée de la liste « À voir » indique où la regarder en streaming.",
 		"The streaming offers could not be loaded. Please try again later.": "Impossible de charger les offres de streaming. Veuillez réessayer plus tard.",
-		"Add a TMDB API key in the settings to see where to watch.": "Ajoutez une clé API TMDB dans les paramètres pour voir où regarder."
+		"Add a TMDB API key in the settings to see where to watch.": "Ajoutez une clé API TMDB dans les paramètres pour voir où regarder.",
+		"Opening or reloading the edit page of a movie or TV show now works in every library, not only in Personal.": "Ouvrir ou recharger la page de modification d'un film ou d'une série fonctionne désormais dans toutes les bibliothèques, pas seulement dans « Personnel ».",
+		"Form fields are named correctly for screen readers, and “No poster” is easier to read.": "Les champs des formulaires sont correctement nommés pour les lecteurs d'écran, et « Pas d'affiche » est plus lisible."
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }

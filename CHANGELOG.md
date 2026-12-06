@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.3] - 2026-12-06
+
+### Fixed
+- **Edit pages in other libraries**: opening or reloading the edit page of a movie or TV show
+  directly (bookmark, reload) in a library other than *Personal* showed an empty form and
+  "Failed to load movie details." The page now waits for the libraries before it loads.
+- **Screen readers**: the *Title*, *Original Title* and *Date Watched* fields of the movie form,
+  the *Edit TV Show* and *Add TV Show* forms and the *Mark as Watched* dialog are now named by
+  their labels.
+- **"No poster" placeholder**: the text is readable in light and dark mode (it failed the
+  colour contrast check).
+
+### Tests
+- The new Playwright browser tests (Nextcloud 33, 34 and 35) found these bugs; they now run
+  without known exceptions.
+
 ## [1.12.2] - 2026-12-05
 
 ### Added

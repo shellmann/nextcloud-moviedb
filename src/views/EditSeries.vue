@@ -10,8 +10,12 @@
 
 		<div v-else-if="formData" class="series-form-section">
 			<div class="form-group">
-				<label>{{ t('moviedb', 'Title') }}</label>
-				<NcTextField v-model="formData.title" required />
+				<label for="moviedb-series-title">{{ t('moviedb', 'Title') }}</label>
+				<NcTextField
+					id="moviedb-series-title"
+					v-model="formData.title"
+					labelOutside
+					required />
 			</div>
 
 			<div class="form-row-inline">
@@ -35,8 +39,12 @@
 
 			<div class="form-row-inline">
 				<div class="form-group">
-					<label>{{ t('moviedb', 'Date Watched') }}</label>
-					<NcTextField v-model="formData.watchedAt" type="date" />
+					<label for="moviedb-series-date-watched">{{ t('moviedb', 'Date Watched') }}</label>
+					<NcTextField
+						id="moviedb-series-date-watched"
+						v-model="formData.watchedAt"
+						type="date"
+						labelOutside />
 				</div>
 				<div class="form-group">
 					<label>{{ t('moviedb', 'Rating') }}</label>
@@ -69,6 +77,7 @@
 <script>
 import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcSelect, NcTextField } from '@nextcloud/vue'
 import { getRatingOptions, LANGUAGE_OPTIONS } from '../constants.js'
+import { useLibrariesStore } from '../stores/libraries.js'
 import { usePlatformsStore } from '../stores/platforms.js'
 import { useSeriesStore } from '../stores/series.js'
 
@@ -92,7 +101,8 @@ export default {
 	setup() {
 		const seriesStore = useSeriesStore()
 		const platformsStore = usePlatformsStore()
-		return { seriesStore, platformsStore }
+		const librariesStore = useLibrariesStore()
+		return { seriesStore, platformsStore, librariesStore }
 	},
 
 	data() {
@@ -147,10 +157,17 @@ export default {
 
 	created() {
 		this.platformsStore.fetchAll()
-		this.seriesStore.fetchOne(this.id)
+		this.loadSeries()
 	},
 
 	methods: {
+		async loadSeries() {
+			// The active library id is only known once the libraries are loaded; without it
+			// a direct load of this page would ask the personal library.
+			await this.librariesStore.whenReady()
+			await this.seriesStore.fetchOne(this.id)
+		},
+
 		async saveSeries() {
 			this.saving = true
 			const series = await this.seriesStore.update(this.id, {

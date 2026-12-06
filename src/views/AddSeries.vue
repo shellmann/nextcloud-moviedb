@@ -75,8 +75,12 @@
 						</div>
 						<div class="watch-meta-row">
 							<div class="watch-meta-field">
-								<label>{{ t('moviedb', 'Date Watched') }}</label>
-								<NcTextField v-model="dateWatched" type="date" />
+								<label for="moviedb-add-series-date-watched">{{ t('moviedb', 'Date Watched') }}</label>
+								<NcTextField
+									id="moviedb-add-series-date-watched"
+									v-model="dateWatched"
+									type="date"
+									labelOutside />
 							</div>
 							<div class="watch-meta-field">
 								<label>{{ t('moviedb', 'Rating') }}</label>

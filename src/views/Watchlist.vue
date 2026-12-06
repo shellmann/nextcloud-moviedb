@@ -182,8 +182,12 @@
 						:aria-label-combobox="t('moviedb', 'Select language')" />
 				</div>
 				<div class="form-group">
-					<label>{{ t('moviedb', 'Date Watched') }}</label>
-					<NcTextField v-model="watchedData.dateWatched" type="date" />
+					<label for="moviedb-mark-watched-date">{{ t('moviedb', 'Date Watched') }}</label>
+					<NcTextField
+						id="moviedb-mark-watched-date"
+						v-model="watchedData.dateWatched"
+						type="date"
+						labelOutside />
 				</div>
 				<div class="form-group">
 					<label>{{ t('moviedb', 'Rating') }}</label>
@@ -773,7 +777,7 @@ export default {
         align-items: center;
         justify-content: center;
         font-size: 12px;
-        color: var(--color-text-lighter);
+        color: var(--color-main-text);
     }
 }
 

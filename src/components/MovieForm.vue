@@ -6,13 +6,21 @@
 			</div>
 			<div class="form-fields">
 				<div class="form-group">
-					<label>{{ t('moviedb', 'Title') }}</label>
-					<NcTextField v-model="formData.title" required />
+					<label for="moviedb-movie-title">{{ t('moviedb', 'Title') }}</label>
+					<NcTextField
+						id="moviedb-movie-title"
+						v-model="formData.title"
+						labelOutside
+						required />
 				</div>
 
 				<div class="form-group">
-					<label>{{ t('moviedb', 'Original Title') }}</label>
-					<NcTextField v-model="formData.originalTitle" :disabled="true" />
+					<label for="moviedb-movie-original-title">{{ t('moviedb', 'Original Title') }}</label>
+					<NcTextField
+						id="moviedb-movie-original-title"
+						v-model="formData.originalTitle"
+						labelOutside
+						:disabled="true" />
 				</div>
 
 				<div class="form-row-inline">
@@ -37,8 +45,12 @@
 
 				<div class="form-row-inline">
 					<div class="form-group">
-						<label>{{ t('moviedb', 'Date Watched') }}</label>
-						<NcTextField v-model="formData.dateWatched" type="date" />
+						<label for="moviedb-movie-date-watched">{{ t('moviedb', 'Date Watched') }}</label>
+						<NcTextField
+							id="moviedb-movie-date-watched"
+							v-model="formData.dateWatched"
+							type="date"
+							labelOutside />
 					</div>
 					<div class="form-group">
 						<label>{{ t('moviedb', 'Rating') }}</label>

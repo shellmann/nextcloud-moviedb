@@ -19,6 +19,18 @@ async function episodes(api: Api, libraryId: number, seriesId: number): Promise<
 const expectProgress = (page: Page, value: string | RegExp) =>
 	expect(page.getByRole('main')).toContainText(typeof value === 'string' ? new RegExp(`Progress\\s*${escapeRegExp(value)}`) : value)
 
+// The edit page used to fetch before the libraries were loaded (KNOWN_BUGS #1, fixed in 1.12.3);
+// its Title and Date Watched labels were not tied to their fields (same pattern as #2).
+test('edit TV show page loads directly in a non-personal library', async ({ admin, library }) => {
+	const show = await importSeries(admin.api, library.id, SHOWS.chernobyl, { watchedAt: '2024-06-15' })
+	const { page } = admin
+	await openApp(page, `/tv/${show.id}/edit`)
+	const main = page.getByRole('main')
+	await expect(main.getByRole('textbox', { name: 'Title' })).toHaveValue('Chernobyl', { timeout: 5000 })
+	await expect(main.getByLabel('Date Watched')).toHaveValue('2024-06-15')
+	await expectNoAxeViolations(page)
+})
+
 test('flow 19: add a show through the search, tick off an episode and a season', async ({ admin, library }) => {
 	const { page } = admin
 	await openApp(page, '/tv/add')
@@ -27,6 +39,8 @@ test('flow 19: add a show through the search, tick off an episode and a season',
 	await main.getByRole('spinbutton', { name: 'Year (optional)' }).fill('2017')
 	await main.getByRole('button', { name: 'Search' }).click()
 	await main.getByText('Dark', { exact: true }).first().click()
+	await expect(main.getByLabel('Date Watched')).toBeVisible()
+	await expectNoAxeViolations(page)
 	await main.getByRole('button', { name: 'Add TV Show' }).last().click()
 	await expect(page.getByRole('heading', { name: 'Dark', level: 2 })).toBeVisible({ timeout: 60_000 })
 	await expectProgress(page, '0 / 26')
