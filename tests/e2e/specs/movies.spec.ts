@@ -2,6 +2,7 @@
 import { expect, expectNoAxeViolations, openApp, test } from '../helpers/fixtures'
 import { hasTmdbKey } from '../helpers/env'
 import { choose, clearSelect, dashboardRow, pickOption, select } from '../helpers/ui'
+import { MOVIE_FORM_LABELS } from '../helpers/known'
 import { seedBasics } from '../helpers/seed'
 
 test('flow 1: dashboard stats are non-zero', async ({ admin, library }) => {
@@ -72,7 +73,7 @@ test('flow 4: edit form pre-populates the watch data and saves changes', async (
 	await expect(review).toHaveValue('Third viewing')
 	await expect(main.getByText(/^7 - /)).toBeVisible()
 	// Known bug: Title, Original Title and Date Watched have no label (KNOWN_BUGS.md #2).
-	await expectNoAxeViolations(page, { known: ['label'] })
+	await expectNoAxeViolations(page, { known: [MOVIE_FORM_LABELS] })
 })
 
 // Known bug (found by these tests, 2026-12-05): EditMovie and EditSeries fetch before the

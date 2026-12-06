@@ -266,14 +266,16 @@ npm run test:e2e:down                  # remove containers and volumes (Colima k
 
 - Users: `admin` / `admin_test_pw`, `alice`, `bob`, `carol` with `<name>_test_pw`.
 - With `TMDB_API_KEY=…` in `.env.local` the stack gives admin and alice that key; without it
-  the tests that search or import from TMDB are skipped.
+  the tests that search or import from TMDB are skipped. `up` applies the key and the
+  settings again on instances that already exist, so a key added later only needs another `up`.
 - Code changes show up without a restart (`npm run build` for frontend changes).
   `tests/e2e/stack.sh reset` deletes all MovieDB data and keeps users and settings.
 - Every test creates its own library and deletes it afterwards, so tests don't depend on
   each other or on the order. Server effects are checked through the API or in the database
   (`sql()` and `occ()` in `tests/e2e/helpers/env.ts`).
 - Every main view gets an axe scan (WCAG 2.2 AA). Open app bugs the tests found are listed in
-  `tests/e2e/KNOWN_BUGS.md` and marked in the tests (`test.fail` or a `known` axe rule).
+  `tests/e2e/KNOWN_BUGS.md` and marked in the tests (`test.fail`, or an axe exception in `tests/e2e/helpers/known.ts`
+  limited to the affected elements and their number).
 - The scenarios behind the specs are described in the project wiki ("User flow test
   scenarios", flows 1–38); each spec names the flows it covers.
 

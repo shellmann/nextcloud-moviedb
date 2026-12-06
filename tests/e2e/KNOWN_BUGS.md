@@ -1,8 +1,8 @@
 # Known bugs found by the e2e tests
 
-Open app bugs the tests found. Each test that hits one is marked (`test.fail`, or a
-`known` rule in `expectNoAxeViolations`) with the number below. Fix the bug, remove the
-marker, delete the entry.
+Open app bugs the tests found. Each test that hits one is marked with the number below:
+`test.fail`, or an axe exception in `tests/e2e/helpers/known.ts` that names the rule, the
+elements and how many of them. Fix the bug, remove the marker, delete the entry.
 
 1. **Edit pages load before the libraries.** `EditMovie.vue` and `EditSeries.vue` call
    `fetchOne` in `created()` without `await librariesStore.whenReady()`. A direct load or

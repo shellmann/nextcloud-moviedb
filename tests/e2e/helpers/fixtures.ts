@@ -8,7 +8,7 @@
 //   for every page opened afterwards, and deletes it after the test. Tests do
 //   not depend on each other or on the order they run in.
 import AxeBuilder from '@axe-core/playwright'
-import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
+import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test'
 import { authFile, basicAuth, type UserName } from './env'
 
 const APP = '/index.php/apps/moviedb'
@@ -98,23 +98,39 @@ export async function openApp(page: Page, route = '/', { reload = false } = {}):
 	await expect(page.getByRole('link', { name: 'Dashboard' }).first()).toBeVisible()
 }
 
-/** Makes `libraryId` the active library for every later page load in this page's context. */
+const LIBRARY_COOKIE = 'e2e_library'
+const withLibraryScript = new WeakSet<BrowserContext>()
+
+/**
+ * Makes `libraryId` the active library for every later page load in this page's context.
+ * One init script per context reads the choice from a cookie, so later calls replace the
+ * earlier choice instead of adding scripts that run in no defined order.
+ */
 export async function useLibrary(page: Page, libraryId: number | null): Promise<void> {
-	await page.context().addInitScript(([key, id]) => {
-		if (id === null) {
-			window.localStorage.removeItem(key as string)
-		} else {
-			window.localStorage.setItem(key as string, String(id))
-		}
-	}, [LIBRARY_KEY, libraryId])
+	const context = page.context()
+	if (!withLibraryScript.has(context)) {
+		withLibraryScript.add(context)
+		await context.addInitScript(([key, cookie]) => {
+			const value = document.cookie.match(new RegExp(`(?:^|; )${cookie}=([^;]*)`))?.[1]
+			if (value === 'none') window.localStorage.removeItem(key)
+			else if (value) window.localStorage.setItem(key, value)
+		}, [LIBRARY_KEY, LIBRARY_COOKIE])
+	}
+	await context.addCookies([{ name: LIBRARY_COOKIE, value: libraryId === null ? 'none' : String(libraryId), domain: 'localhost', path: '/' }])
 }
 
 /**
- * WCAG 2.2 AA scan of the app content (the Nextcloud shell is not ours to fix).
- * `known` lists rule ids of open, recorded bugs (see KNOWN_BUGS.md in tests/e2e); every
- * other violation fails the test.
+ * An open, recorded axe violation (KNOWN_BUGS.md): one rule, on exactly `count` elements that
+ * match `selector`. A different count fails too, so a new case or a fix is never missed.
  */
-export async function expectNoAxeViolations(page: Page, { include = '#content-vue', known = [] as string[] } = {}): Promise<void> {
+export type KnownViolation = { bug: number; rule: string; selector: string; count: number }
+
+/**
+ * WCAG 2.2 AA scan of the app content (the Nextcloud shell is not ours to fix).
+ * `known` lists open, recorded bugs (see KNOWN_BUGS.md in tests/e2e), each limited to the
+ * nodes it names; every other violation, also of the same rule elsewhere, fails the test.
+ */
+export async function expectNoAxeViolations(page: Page, { include = '#content-vue', known = [] as KnownViolation[] } = {}): Promise<void> {
 	// Dialogs fade in: colours measured mid-animation give false contrast failures.
 	// Only finite animations (a loading spinner runs forever), and never longer than 2 s.
 	await page.evaluate(() => Promise.race([
@@ -128,9 +144,26 @@ export async function expectNoAxeViolations(page: Page, { include = '#content-vu
 		.include(include)
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 		.analyze()
-	const summary = results.violations
-		.filter((v) => !known.includes(v.id))
-		.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
+	const summary: string[] = []
+	const matched = new Map<KnownViolation, number>(known.map((k) => [k, 0]))
+	for (const v of results.violations) {
+		const open: string[] = []
+		for (const node of v.nodes) {
+			const target = node.target.join(' ')
+			const rule = known.filter((k) => k.rule === v.id)
+			const hits = rule.length === 0 ? [] : await page.evaluate(([css, selectors]) => {
+				const el = document.querySelector(css)
+				return selectors.map((sel) => !!el && (el.matches(sel) || !!el.closest(sel)))
+			}, [String(node.target[node.target.length - 1]), rule.map((k) => k.selector)] as const)
+			const k = rule.find((_, i) => hits[i])
+			if (k) matched.set(k, matched.get(k)! + 1)
+			else open.push(target)
+		}
+		if (open.length) summary.push(`${v.id} (${v.impact}): ${open.join(', ')}`)
+	}
+	for (const [k, n] of matched) {
+		if (n !== k.count) summary.push(`known bug #${k.bug} (${k.rule} on ${k.selector}): expected ${k.count}, found ${n}`)
+	}
 	expect(summary, 'axe violations').toEqual([])
 }
 
@@ -175,7 +208,8 @@ export const test = base.extend<Fixtures>({
 		const id = await admin.api.createLibrary(name)
 		await useLibrary(admin.page, id)
 		await use({ id, name })
-		await admin.api.call('DELETE', `/libraries/${id}`).catch(() => undefined)
+		// A test may delete its library itself (404); anything else would leave data behind.
+		expect([200, 404], `delete library ${id}`).toContain(await admin.api.status('DELETE', `/libraries/${id}`))
 	},
 })
 

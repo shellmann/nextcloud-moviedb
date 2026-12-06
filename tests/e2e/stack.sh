@@ -70,12 +70,52 @@ wait_for() { # usage: wait_for <seconds> <description> <command...>
 	fail "$what was not ready after ${secs} s"
 }
 
+# Settings, users and the TMDB key. Runs on every "up", so a key added to .env.local later
+# or a changed setting reaches instances that already exist. Every step is idempotent.
+configure() {
+	local p=$1 nc
+	nc=$(nc_name "$p")
+	occ() { docker exec -u www-data "$nc" php occ "$@"; }
+	# Nothing may cover the app on the first visit; weak test passwords must be accepted.
+	for app in firstrunwizard password_policy nextcloud_announcements recommendations support; do
+		occ app:disable "$app" >/dev/null 2>&1 || true
+	done
+	occ app:enable moviedb
+	# Every run logs four users in again: Nextcloud's brute-force and rate-limit protection would
+	# slow the logins down to minutes. Throwaway instances only.
+	occ config:system:set auth.bruteforce.protection.enabled --value=false --type=boolean >/dev/null
+	occ config:system:set ratelimit.protection.enabled --value=false --type=boolean >/dev/null
+	# No cron container: background jobs only run when a test forces one (flow 33). With "ajax"
+	# every page load would run jobs, e.g. TMDB refreshes of all imported shows.
+	occ background:cron >/dev/null
+	for u in "${USERS[@]}"; do
+		occ user:info "$u" >/dev/null 2>&1 && continue
+		docker exec -u www-data -e "OC_PASS=${u}_test_pw" "$nc" php occ user:add --password-from-env "$u" >/dev/null
+	done
+	# The "What's new" dialog would cover the app: mark every release as seen.
+	# Through the app's API: occ would store the value with another type than the app reads.
+	for u in admin "${USERS[@]}"; do
+		local pw=$ADMIN_PASSWORD
+		[ "$u" = admin ] || pw="${u}_test_pw"
+		docker exec "$nc" curl -fsS -o /dev/null -X PUT -u "$u:$pw" -H 'OCS-APIRequest: true' \
+			-H 'Content-Type: application/json' -d '{"lastSeenVersion":"999.0.0"}' \
+			http://localhost/index.php/apps/moviedb/api/settings
+	done
+	if [ -n "$TMDB_API_KEY" ]; then
+		for u in admin alice; do occ user:setting "$u" moviedb tmdb_api_key "$TMDB_API_KEY"; done
+	else
+		echo "   no TMDB_API_KEY in .env.local: the TMDB tests will be skipped"
+	fi
+}
+
 up() {
 	local p=$1 nc db image port occ
 	nc=$(nc_name "$p"); db=$(field "$p" db); image=$(field "$p" image); port=$(field "$p" port)
 	if docker inspect "$nc" >/dev/null 2>&1; then
 		docker start "$nc" "$(db_name "$p")" >/dev/null 2>&1 || true
 		echo "== $p: already set up, started on http://localhost:$port"
+		wait_for 120 "Nextcloud ($p)" sh -c "docker exec -u www-data $nc php occ status 2>/dev/null | grep -q 'installed: true'"
+		configure "$p"
 		return
 	fi
 	echo "== $p: $image on $db, http://localhost:$port"
@@ -108,35 +148,7 @@ up() {
 	# "installed" shows up while the entrypoint may still write to the database (SQLite: "database is locked").
 	sleep 10
 
-	# Nothing may cover the app on the first visit; weak test passwords must be accepted.
-	for app in firstrunwizard password_policy nextcloud_announcements recommendations support; do
-		occ app:disable "$app" >/dev/null 2>&1 || true
-	done
-	occ app:enable moviedb
-	# Every run logs four users in again: Nextcloud's brute-force and rate-limit protection would
-	# slow the logins down to minutes. Throwaway instances only.
-	occ config:system:set auth.bruteforce.protection.enabled --value=false --type=boolean >/dev/null
-	occ config:system:set ratelimit.protection.enabled --value=false --type=boolean >/dev/null
-	# No cron container: background jobs only run when a test forces one (flow 33). With "ajax"
-	# every page load would run jobs, e.g. TMDB refreshes of all imported shows.
-	occ background:cron >/dev/null
-	for u in "${USERS[@]}"; do
-		docker exec -u www-data -e "OC_PASS=${u}_test_pw" "$nc" php occ user:add --password-from-env "$u" >/dev/null
-	done
-	# The "What's new" dialog would cover the app: mark every release as seen.
-	# Through the app's API: occ would store the value with another type than the app reads.
-	for u in admin "${USERS[@]}"; do
-		local pw=$ADMIN_PASSWORD
-		[ "$u" = admin ] || pw="${u}_test_pw"
-		docker exec "$nc" curl -fsS -o /dev/null -X PUT -u "$u:$pw" -H 'OCS-APIRequest: true' \
-			-H 'Content-Type: application/json' -d '{"lastSeenVersion":"999.0.0"}' \
-			http://localhost/index.php/apps/moviedb/api/settings
-	done
-	if [ -n "$TMDB_API_KEY" ]; then
-		for u in admin alice; do occ user:setting "$u" moviedb tmdb_api_key "$TMDB_API_KEY"; done
-	else
-		echo "   no TMDB_API_KEY in .env.local: the TMDB tests will be skipped"
-	fi
+	configure "$p"
 	echo "   ready: admin/$ADMIN_PASSWORD, ${USERS[*]} with <name>_test_pw"
 }
 

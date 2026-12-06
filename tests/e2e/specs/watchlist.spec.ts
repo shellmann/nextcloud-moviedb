@@ -1,6 +1,7 @@
 // Flows 6, 8, 24 and the "Where to watch" dialog of 1.12.2 (wiki: nextcloud-moviedb-test-flows.md).
 import { expect, expectNoAxeViolations, openApp, test, useLibrary } from '../helpers/fixtures'
 import { hasTmdbKey } from '../helpers/env'
+import { MARK_WATCHED_DATE_LABEL, noPosterContrast } from '../helpers/known'
 import { DUNE_TWO, INCEPTION, seedBasics } from '../helpers/seed'
 import { choose, pickOption, select } from '../helpers/ui'
 
@@ -11,13 +12,13 @@ test('flow 6: a watchlist entry moves to the watched movies', async ({ admin, li
 	const main = page.getByRole('main')
 	await expect(main.getByRole('heading', { name: DUNE_TWO.title, level: 3 })).toBeVisible()
 	// Known bug: "No poster" placeholder text fails the contrast check (KNOWN_BUGS.md #3).
-	await expectNoAxeViolations(page, { known: ['color-contrast'] })
+	await expectNoAxeViolations(page, { known: [noPosterContrast(1)] })
 
 	await main.getByRole('button', { name: 'Mark as Watched' }).click()
 	const dialog = page.getByRole('dialog')
 	await pickOption(page, 'Select rating', /^8\b/, dialog)
 	// Known bug: the date field has no label (KNOWN_BUGS.md #4).
-	await expectNoAxeViolations(page, { include: '[role="dialog"]', known: ['label'] })
+	await expectNoAxeViolations(page, { include: '[role="dialog"]', known: [MARK_WATCHED_DATE_LABEL] })
 	await dialog.getByRole('button', { name: 'Save' }).click()
 	await expect(main.getByRole('heading', { name: DUNE_TWO.title, level: 3 })).toHaveCount(0)
 

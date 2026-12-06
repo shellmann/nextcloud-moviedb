@@ -1,6 +1,6 @@
 // Flows 9–17 and 34 (wiki: nextcloud-moviedb-test-flows.md): shared libraries with several users.
 import { expect, type Page } from '@playwright/test'
-import { basicAuth, createUser, sql } from '../helpers/env'
+import { basicAuth, createUser, occ, sql } from '../helpers/env'
 import { Api, expectNoAxeViolations, openApp, test, useLibrary } from '../helpers/fixtures'
 import { login } from '../helpers/login'
 import { INCEPTION } from '../helpers/seed'
@@ -135,10 +135,10 @@ test('flow 15: deleting a shared library removes it for all members and all its 
 test('flow 16: no duplicate Personal library on a concurrent first load', async ({ browser, playwright, baseURL, instance }) => {
 	const user = await createUser(instance, 'fresh')
 	const context = await browser.newContext({ baseURL })
+	const request = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { Authorization: basicAuth(user) } })
 	try {
 		const page = await context.newPage()
 		await login(page, user, `${user}_test_pw`)
-		const request = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { Authorization: basicAuth(user) } })
 		const api = new Api(request, true)
 		await Promise.all(['/libraries', '/movies', '/watchlist', '/series', '/settings'].map((p) => api.get(p)))
 		await openApp(page, '/libraries')
@@ -147,6 +147,8 @@ test('flow 16: no duplicate Personal library on a concurrent first load', async 
 		expect(Number(rows[0].n)).toBe(1)
 	} finally {
 		await context.close()
+		await request.dispose()
+		occ(instance, ['user:delete', user]) // also removes the user's Personal library
 	}
 })
 
