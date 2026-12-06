@@ -47,3 +47,8 @@ docker-compose.yml
 # package-lock.json is committed for reproducible CI builds (npm ci).
 # It is excluded from the deploy tarball, so deploys are unaffected.
 composer.lock
+
+# Playwright (tests/e2e)
+/test-results/
+/playwright-report/
+/tests/e2e/.auth/
