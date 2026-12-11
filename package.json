@@ -44,7 +44,7 @@
         "@typescript-eslint/parser": "^8.74.0",
         "@vitejs/plugin-vue": "^6.0.11",
         "@vitest/coverage-v8": "^5.1.1",
-        "@vue/compiler-sfc": "^3.5.46",
+        "@vue/compiler-sfc": "^3.5.47",
         "@vue/test-utils": "^2.6.0",
         "axe-core": "^4.14.1",
         "eslint": "^10.15.0",
