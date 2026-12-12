@@ -589,7 +589,7 @@ OC.L10N.register(
         "Already there: {titles}": "Al aanwezig: {titles}",
         "The titles were added to the library \"{name}\", not to the one you switched to.": "De titels zijn toegevoegd aan de bibliotheek \"{name}\", niet aan die waar je naartoe bent gegaan.",
         "Click a cover to select several titles, or a title to add it on its own": "Klik op een cover om meerdere titels te selecteren, of op een titel om die apart toe te voegen",
-        "Add several movies or TV shows at once: click their covers in the search results, then “Add selected”.": "Voeg meerdere films of series tegelijk toe: klik op hun covers in de zoekresultaten en dan op „Selectie toevoegen”.",
+        "Add several movies or TV shows at once: click their covers in the search results, then “Add selected”.": "Voeg meerdere films of series tegelijk toe: klik op hun covers in de zoekresultaten en dan op “Selectie toevoegen”.",
         "The same works on the watchlist, for movies and TV shows together.": "Dat werkt ook op de kijklijst, voor films en series samen."
     },
 "nplurals=2; plural=(n != 1);");
