@@ -167,10 +167,12 @@ export default {
 				onProgress: (done, total) => { this.batchProgress = { done, total } },
 			})
 			this.batchProgress = null
-			reportBatchResult(result)
+			// The library was switched while the requests ran: the titles are in the old one
+			const switched = libraryId !== this.librariesStore.activeLibraryId
+			reportBatchResult(result, switched ? this.librariesStore.libraries.find((l) => l.id === libraryId)?.name ?? '' : null)
 			if (this.leaving) { return }
 			this.selection.clear()
-			if (result.added.length) {
+			if (result.added.length && !switched) {
 				this.$router.push({ name: 'movies' })
 			}
 		},

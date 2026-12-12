@@ -1,4 +1,5 @@
 import { showError, showSuccess, showWarning } from '@nextcloud/dialogs'
+import { translate as t } from '@nextcloud/l10n'
 import { LANGUAGE_OPTIONS, MEDIA_TYPE } from '../constants.js'
 import api from '../services/api.js'
 import { moviePayloadFromDetails, seriesPayloadFromDetails } from '../utils/tmdbPayload.js'
@@ -130,10 +131,14 @@ async function runBatch(entries, { onProgress, shouldStop }, handler) {
  * One toast per outcome instead of one per title.
  *
  * @param {{added: string[], duplicates: string[], failed: string[]}} result from addSelected
+ * @param {string | null} [otherLibraryName] set when the active library was switched while the batch ran: the name of the library the titles went to
  */
-export function reportBatchResult(result) {
+export function reportBatchResult(result, otherLibraryName = null) {
 	if (result.added.length) {
 		showSuccess(t('moviedb', '{count} added.', { count: result.added.length }))
+	}
+	if (result.added.length && otherLibraryName !== null) {
+		showWarning(t('moviedb', 'The titles were added to the library "{name}", not to the one you switched to.', { name: otherLibraryName }))
 	}
 	if (result.duplicates.length) {
 		showWarning(t('moviedb', 'Already there: {titles}', { titles: result.duplicates.join(', ') }))

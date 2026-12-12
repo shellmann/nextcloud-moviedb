@@ -586,6 +586,7 @@ OC.L10N.register(
         "Adding {done} of {total}…": "Ajout de {done} sur {total}…",
         "Could not add: {titles}": "Impossible d'ajouter : {titles}",
         "{count} added.": "{count} ajoutés.",
-        "Already there: {titles}": "Déjà présents : {titles}"
+        "Already there: {titles}": "Déjà présents : {titles}",
+        "The titles were added to the library \"{name}\", not to the one you switched to.": "Les titres ont été ajoutés à la bibliothèque « {name} », pas à celle que tu as ouverte entre-temps."
     },
 "nplurals=2; plural=(n > 1);");

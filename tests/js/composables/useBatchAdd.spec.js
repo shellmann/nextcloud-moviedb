@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { addSelected, addSelectedToWatchlist, BATCH_CONCURRENCY } from '@/composables/useBatchAdd.js'
+import { showWarning } from '@nextcloud/dialogs'
+import { addSelected, addSelectedToWatchlist, BATCH_CONCURRENCY, reportBatchResult } from '@/composables/useBatchAdd.js'
 
 vi.mock('@nextcloud/dialogs', () => ({
 	showError: vi.fn(),
@@ -126,5 +127,19 @@ describe('addSelectedToWatchlist', () => {
 		const result = await addSelectedToWatchlist([movie(1, 'A'), movie(2, 'B')], { language: 'en-US', create })
 		expect(result.duplicates).toEqual(['A'])
 		expect(result.failed).toEqual(['B'])
+	})
+})
+
+describe('reportBatchResult', () => {
+	beforeEach(() => vi.clearAllMocks())
+
+	it('says where the titles went when the library was switched meanwhile', () => {
+		reportBatchResult({ added: ['A'], duplicates: [], failed: [] }, 'Family')
+		expect(showWarning).toHaveBeenCalledWith(expect.stringContaining('Family'))
+	})
+
+	it('stays quiet about the library when it was not switched', () => {
+		reportBatchResult({ added: ['A'], duplicates: [], failed: [] })
+		expect(showWarning).not.toHaveBeenCalled()
 	})
 })

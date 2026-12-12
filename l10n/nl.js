@@ -586,6 +586,7 @@ OC.L10N.register(
         "Adding {done} of {total}…": "{done} van {total} toevoegen…",
         "Could not add: {titles}": "Kon niet worden toegevoegd: {titles}",
         "{count} added.": "{count} toegevoegd.",
-        "Already there: {titles}": "Al aanwezig: {titles}"
+        "Already there: {titles}": "Al aanwezig: {titles}",
+        "The titles were added to the library \"{name}\", not to the one you switched to.": "De titels zijn toegevoegd aan de bibliotheek \"{name}\", niet aan die waar je naartoe bent gegaan."
     },
 "nplurals=2; plural=(n != 1);");
