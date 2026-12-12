@@ -616,6 +616,8 @@ OC.L10N.register(
         "The file has {total} titles, only the first {max} are used.": "El archivo tiene {total} títulos; solo se usan los primeros {max}.",
         "{count} not found.": "{count} no encontrados.",
         "{count} of {total} selected.": "{count} de {total} seleccionados.",
-        "The titles are added to the library “{name}”.": "Los títulos se añaden a la biblioteca «{name}»."
+        "The titles are added to the library “{name}”.": "Los títulos se añaden a la biblioteca «{name}».",
+        "Import a list of titles from a CSV or text file: MovieDB finds each one on TMDB and you choose which to add.": "Importa una lista de títulos desde un archivo CSV o de texto: MovieDB busca cada uno en TMDB y tú eliges cuáles añadir.",
+        "Find it under Settings → Import / Export, or follow the link on the add pages.": "Lo encontrarás en Configuración → Importar / Exportar, o en el enlace de las páginas para añadir."
     },
 "nplurals=2; plural=(n != 1);");
