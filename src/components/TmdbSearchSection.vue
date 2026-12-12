@@ -57,7 +57,8 @@
 				<div
 					v-for="item in searchResults"
 					:key="item.id"
-					class="result-cell">
+					class="result-cell"
+					:class="{ selected: multiSelect && selection.has(mediaType, item.id) }">
 					<label v-if="multiSelect" class="result-select">
 						<input
 							type="checkbox"
@@ -357,21 +358,47 @@ export default {
 	position: relative;
 }
 
+.result-cell.selected {
+	border-radius: 8px;
+	outline: 3px solid var(--color-primary-element);
+	outline-offset: 2px;
+}
+
+// Round tick on the poster, like the file and photo grids: a dark disc while empty (readable on any poster),
+// the instance's primary colour with a white tick once selected. Still a real checkbox for keyboard and screen readers.
 .result-select {
 	position: absolute;
-	top: 6px;
-	inset-inline-start: 6px;
+	top: 8px;
+	inset-inline-start: 8px;
 	z-index: 1;
 	display: flex;
-	padding: 4px;
-	border-radius: 6px;
-	background: var(--color-main-background);
 
 	input {
-		width: 20px;
-		height: 20px;
+		appearance: none;
+		width: 26px;
+		height: 26px;
 		margin: 0;
+		border: 2px solid #fff;
+		border-radius: 50%;
+		background: rgba(0, 0, 0, 0.45);
 		cursor: pointer;
+		transition: background-color 0.15s;
+
+		&:checked {
+			border-color: #fff;
+			background: var(--color-primary-element) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 16px no-repeat;
+		}
+
+		&:focus-visible {
+			outline: 2px solid #fff;
+			outline-offset: 0;
+			box-shadow: 0 0 0 4px #000;
+		}
+
+		&:disabled {
+			opacity: 0.5;
+			cursor: default;
+		}
 	}
 }
 
