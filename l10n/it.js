@@ -577,6 +577,15 @@ OC.L10N.register(
         "The streaming offers could not be loaded. Please try again later.": "Impossibile caricare le offerte di streaming. Riprova più tardi.",
         "Add a TMDB API key in the settings to see where to watch.": "Aggiungi una chiave API TMDB nelle impostazioni per vedere dove guardare.",
         "Opening or reloading the edit page of a movie or TV show now works in every library, not only in Personal.": "Aprire o ricaricare la pagina di modifica di un film o di una serie TV ora funziona in ogni libreria, non solo in «Personale».",
-        "Form fields are named correctly for screen readers, and “No poster” is easier to read.": "I campi dei moduli hanno un'etichetta corretta per gli screen reader e «Nessuna locandina» è più leggibile."
+        "Form fields are named correctly for screen readers, and “No poster” is easier to read.": "I campi dei moduli hanno un'etichetta corretta per gli screen reader e «Nessuna locandina» è più leggibile.",
+        "Select {title}": "Seleziona {title}",
+        "{count} selected": "{count} selezionati",
+        "Leave the watch date empty": "Lascia vuota la data di visione",
+        "Add selected": "Aggiungi selezionati",
+        "Clear selection": "Cancella selezione",
+        "Adding {done} of {total}…": "Aggiunta di {done} su {total}…",
+        "{count} added to your library.": "{count} aggiunti alla tua libreria.",
+        "Already in your library: {titles}": "Già nella tua libreria: {titles}",
+        "Could not add: {titles}": "Impossibile aggiungere: {titles}"
     },
 "nplurals=2; plural=(n != 1);");

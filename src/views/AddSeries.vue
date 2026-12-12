@@ -116,7 +116,11 @@
 		<TmdbSearchSection
 			v-else
 			initialMediaType="series"
-			@select="selectSeries" />
+			multiSelect
+			:batchBusy="batchProgress !== null"
+			:batchProgress="batchProgress"
+			@select="selectSeries"
+			@addSelected="addSelectedTitles" />
 
 		<!-- Duplicate Dialog -->
 		<NcDialog
@@ -145,13 +149,18 @@ import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard, N
 import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
 import ApiKeyAdminHint from '../components/ApiKeyAdminHint.vue'
 import TmdbSearchSection from '../components/TmdbSearchSection.vue'
+import { addSelected, reportBatchResult } from '../composables/useBatchAdd.js'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
+import { useSearchSelection } from '../composables/useSearchSelection.js'
 import { getRatingOptions, LANGUAGE_OPTIONS } from '../constants.js'
 import api from '../services/api.js'
 import { useLibrariesStore } from '../stores/libraries.js'
+import { useMoviesStore } from '../stores/movies.js'
 import { usePlatformsStore } from '../stores/platforms.js'
 import { useSeriesStore } from '../stores/series.js'
 import { useSettingsStore } from '../stores/settings.js'
+import { todayLocal } from '../utils/formatters.js'
+import { seriesPayloadFromDetails } from '../utils/tmdbPayload.js'
 
 export default {
 	name: 'AddSeries',
@@ -173,7 +182,9 @@ export default {
 		const settingsStore = useSettingsStore()
 		const platformsStore = usePlatformsStore()
 		const librariesStore = useLibrariesStore()
-		return { seriesStore, settingsStore, platformsStore, librariesStore }
+		const moviesStore = useMoviesStore()
+		const selection = useSearchSelection()
+		return { seriesStore, moviesStore, settingsStore, platformsStore, librariesStore, selection }
 	},
 
 	data() {
@@ -181,6 +192,7 @@ export default {
 			selectedSeries: null,
 			isFavorite: false,
 			saving: false,
+			batchProgress: null,
 			showDuplicateDialog: false,
 			duplicateExistingId: null,
 			selectedPlatform: null,
@@ -218,34 +230,35 @@ export default {
 		this.platformsStore.fetchAll()
 	},
 
+	beforeUnmount() {
+		if (this.batchProgress === null) { this.selection.clear() }
+	},
+
 	methods: {
+		async addSelectedTitles({ entries, emptyDate }) {
+			if (this.batchProgress !== null || !entries.length) { return }
+			this.batchProgress = { done: 0, total: entries.length }
+			const result = await addSelected(entries, {
+				language: this.tmdbLanguage,
+				dateWatched: emptyDate ? '' : todayLocal(),
+				createMovie: (data) => this.moviesStore.create(data, { silent: true }),
+				createSeries: (data) => this.seriesStore.create(data, { silent: true }),
+				onProgress: (done, total) => { this.batchProgress = { done, total } },
+			})
+			this.batchProgress = null
+			this.selection.clear()
+			reportBatchResult(result)
+			if (result.added.length) {
+				this.$router.push({ name: 'series' })
+			}
+		},
+
 		async selectSeries(item) {
 			try {
 				const response = await api.getTmdbSeriesDetails(item.id, this.tmdbLanguage)
 				const details = response.data.series
 
-				this.selectedSeries = {
-					tmdbId: details.id,
-					title: details.name,
-					originalTitle: details.original_name,
-					posterPath: details.poster_path,
-					backdropPath: details.backdrop_path,
-					overview: details.overview,
-					genreIds: details.genres?.map((g) => g.id) || [],
-					firstAirDate: details.first_air_date,
-					numberOfSeasons: details.number_of_seasons,
-					numberOfEpisodes: details.number_of_episodes,
-					status: details.status,
-					castData: details.cast,
-					director: details.director,
-					// '' (not null) when TMDB has no type: null means "not fetched yet" and is re-fetched daily
-					seriesType: details.type ?? '',
-					networks: (details.networks || []).map((n) => ({ name: n.name, logoPath: n.logo_path })),
-					tmdbRating: details.vote_count > 0 && Number.isFinite(details.vote_average) ? Math.round(details.vote_average * 10) : null,
-					tmdbVoteCount: details.vote_count ?? null,
-					// TMDB season list drives per-season episode fetch server-side.
-					seasons: details.seasons || [],
-				}
+				this.selectedSeries = seriesPayloadFromDetails(details)
 				this.isFavorite = false
 				this.selectedPlatform = null
 				this.selectedLanguage = this.languageOptions.find((l) => l.id === this.tmdbLanguage) || null

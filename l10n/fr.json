@@ -576,7 +576,16 @@
 		"The streaming offers could not be loaded. Please try again later.": "Impossible de charger les offres de streaming. Veuillez réessayer plus tard.",
 		"Add a TMDB API key in the settings to see where to watch.": "Ajoutez une clé API TMDB dans les paramètres pour voir où regarder.",
 		"Opening or reloading the edit page of a movie or TV show now works in every library, not only in Personal.": "Ouvrir ou recharger la page de modification d'un film ou d'une série fonctionne désormais dans toutes les bibliothèques, pas seulement dans « Personnel ».",
-		"Form fields are named correctly for screen readers, and “No poster” is easier to read.": "Les champs des formulaires sont correctement nommés pour les lecteurs d'écran, et « Pas d'affiche » est plus lisible."
+		"Form fields are named correctly for screen readers, and “No poster” is easier to read.": "Les champs des formulaires sont correctement nommés pour les lecteurs d'écran, et « Pas d'affiche » est plus lisible.",
+		"Select {title}": "Sélectionner {title}",
+		"{count} selected": "{count} sélectionnés",
+		"Leave the watch date empty": "Laisser la date de visionnage vide",
+		"Add selected": "Ajouter la sélection",
+		"Clear selection": "Effacer la sélection",
+		"Adding {done} of {total}…": "Ajout de {done} sur {total}…",
+		"{count} added to your library.": "{count} ajoutés à ta bibliothèque.",
+		"Already in your library: {titles}": "Déjà dans ta bibliothèque : {titles}",
+		"Could not add: {titles}": "Impossible d'ajouter : {titles}"
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }

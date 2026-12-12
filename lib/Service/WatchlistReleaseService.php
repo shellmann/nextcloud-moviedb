@@ -36,10 +36,10 @@ class WatchlistReleaseService {
         }
 
         if ($item->getMediaType() === 'series') {
-            $details = $this->tmdbService->getSeriesDetails($tmdbId, $keyUserId, $language);
+            $details = $this->tmdbService->getSeriesDetails($tmdbId, $keyUserId, $language, true);
             $raw = $details['first_air_date'] ?? null;
         } else {
-            $details = $this->tmdbService->getMovieDetails($tmdbId, $keyUserId, $language);
+            $details = $this->tmdbService->getMovieDetails($tmdbId, $keyUserId, $language, true);
             $raw = $details['release_date'] ?? null;
         }
 

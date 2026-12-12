@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TmdbSearchSection from '@/components/TmdbSearchSection.vue'
+import { expectNoAxeViolations } from '../a11y.js'
 
 // The component imports Nc* components from @nextcloud/vue, whose real modules
 // pull in CSS that Vitest's Node resolver can't load. Mock them with stubs.
@@ -116,5 +117,62 @@ describe('TmdbSearchSection', () => {
 		wrapper.vm.searchQuery = ''
 		await wrapper.vm.search()
 		expect(api.searchTmdb).not.toHaveBeenCalled()
+	})
+})
+
+describe('TmdbSearchSection multi-select (#138)', () => {
+	beforeEach(async () => {
+		setActivePinia(createPinia())
+		vi.clearAllMocks()
+		const { useSearchSelection } = await import('@/composables/useSearchSelection.js')
+		useSearchSelection().clear()
+	})
+
+	const results = [
+		{ id: 1, title: 'The Matrix', release_date: '1999-03-31' },
+		{ id: 2, title: 'The Matrix Reloaded', release_date: '2003-05-15' },
+	]
+
+	it('shows no checkboxes without multiSelect', async () => {
+		const wrapper = mountComponent()
+		await wrapper.setData({ searchResults: results })
+		expect(wrapper.findAll('.result-select').length).toBe(0)
+	})
+
+	it('keeps ticked titles across searches and emits them with "Add selected"', async () => {
+		const wrapper = mountComponent({ multiSelect: true })
+		await wrapper.setData({ searchResults: results })
+		const boxes = wrapper.findAll('.result-select input')
+		expect(boxes.length).toBe(2)
+
+		await boxes[0].setValue(true)
+		// A new search replaces the results, the selection stays
+		await wrapper.setData({ searchResults: [{ id: 3, title: 'Alien' }] })
+		await wrapper.find('.result-select input').setValue(true)
+
+		expect(wrapper.find('.selection-bar').exists()).toBe(true)
+		const buttons = wrapper.findAll('.selection-bar button')
+		await buttons[0].trigger('click')
+
+		const [payload] = wrapper.emitted('addSelected')[0]
+		expect(payload.entries.map((e) => e.item.id)).toEqual([1, 3])
+		expect(payload.emptyDate).toBe(true)
+	})
+
+	it('unticks a title and hides the bar when nothing is selected', async () => {
+		const wrapper = mountComponent({ multiSelect: true })
+		await wrapper.setData({ searchResults: results })
+		const box = wrapper.find('.result-select input')
+		await box.setValue(true)
+		expect(wrapper.find('.selection-bar').exists()).toBe(true)
+		await box.setValue(false)
+		expect(wrapper.find('.selection-bar').exists()).toBe(false)
+	})
+
+	it('has no axe violations with checkboxes and the selection bar', async () => {
+		const wrapper = mountComponent({ multiSelect: true })
+		await wrapper.setData({ searchResults: results })
+		await wrapper.find('.result-select input').setValue(true)
+		await expectNoAxeViolations(wrapper)
 	})
 })

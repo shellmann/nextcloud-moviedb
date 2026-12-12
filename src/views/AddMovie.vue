@@ -46,7 +46,13 @@
 		</div>
 
 		<!-- Search Section (shown when no movie is selected) -->
-		<TmdbSearchSection v-else @select="selectMovie" />
+		<TmdbSearchSection
+			v-else
+			multiSelect
+			:batchBusy="batchProgress !== null"
+			:batchProgress="batchProgress"
+			@select="selectMovie"
+			@addSelected="addSelectedTitles" />
 
 		<!-- Duplicate Movie Dialog -->
 		<NcDialog
@@ -77,11 +83,16 @@ import Cog from 'vue-material-design-icons/Cog.vue'
 import ApiKeyAdminHint from '../components/ApiKeyAdminHint.vue'
 import MovieForm from '../components/MovieForm.vue'
 import TmdbSearchSection from '../components/TmdbSearchSection.vue'
+import { addSelected, reportBatchResult } from '../composables/useBatchAdd.js'
+import { useSearchSelection } from '../composables/useSearchSelection.js'
 import api from '../services/api.js'
 import { useLibrariesStore } from '../stores/libraries.js'
 import { useMoviesStore } from '../stores/movies.js'
 import { usePlatformsStore } from '../stores/platforms.js'
+import { useSeriesStore } from '../stores/series.js'
 import { useSettingsStore } from '../stores/settings.js'
+import { todayLocal } from '../utils/formatters.js'
+import { moviePayloadFromDetails } from '../utils/tmdbPayload.js'
 
 export default {
 	name: 'AddMovie',
@@ -101,7 +112,9 @@ export default {
 		const platformsStore = usePlatformsStore()
 		const settingsStore = useSettingsStore()
 		const librariesStore = useLibrariesStore()
-		return { moviesStore, platformsStore, settingsStore, librariesStore }
+		const seriesStore = useSeriesStore()
+		const selection = useSearchSelection()
+		return { moviesStore, seriesStore, platformsStore, settingsStore, librariesStore, selection }
 	},
 
 	data() {
@@ -110,6 +123,7 @@ export default {
 			saving: false,
 			showDuplicateDialog: false,
 			duplicateExistingId: null,
+			batchProgress: null,
 		}
 	},
 
@@ -131,32 +145,36 @@ export default {
 		},
 	},
 
+	beforeUnmount() {
+		if (this.batchProgress === null) { this.selection.clear() }
+	},
+
 	methods: {
+		async addSelectedTitles({ entries, emptyDate }) {
+			if (this.batchProgress !== null || !entries.length) { return }
+			this.batchProgress = { done: 0, total: entries.length }
+			const result = await addSelected(entries, {
+				language: this.tmdbLanguage,
+				dateWatched: emptyDate ? '' : todayLocal(),
+				createMovie: (data) => this.moviesStore.create(data, { silent: true }),
+				createSeries: (data) => this.seriesStore.create(data, { silent: true }),
+				onProgress: (done, total) => { this.batchProgress = { done, total } },
+			})
+			this.batchProgress = null
+			this.selection.clear()
+			reportBatchResult(result)
+			if (result.added.length) {
+				this.$router.push({ name: 'movies' })
+			}
+		},
+
 		async selectMovie(movie) {
 			// Fetch full details from TMDB
 			try {
 				const response = await api.getTmdbMovieDetails(movie.id, this.tmdbLanguage)
 				const details = response.data.movie
 
-				this.selectedMovie = {
-					tmdbId: details.id,
-					title: details.title,
-					originalTitle: details.original_title,
-					posterPath: details.poster_path,
-					backdropPath: details.backdrop_path,
-					overview: details.overview,
-					genreIds: details.genres?.map((g) => g.id) || [],
-					releaseDate: details.release_date,
-					runtime: details.runtime,
-					castData: details.cast,
-					director: details.director,
-					// User input fields
-					platformId: null,
-					languageWatched: '',
-					dateWatched: this.settingsStore.defaultWatchDate(),
-					rating: null,
-					review: '',
-				}
+				this.selectedMovie = moviePayloadFromDetails(details, this.settingsStore.defaultWatchDate())
 
 				// Scroll to top to show the form
 				window.scrollTo({ top: 0, behavior: 'smooth' })

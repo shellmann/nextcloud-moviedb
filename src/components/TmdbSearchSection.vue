@@ -57,23 +57,33 @@
 				<div
 					v-for="item in searchResults"
 					:key="item.id"
-					class="result-item"
-					role="button"
-					tabindex="0"
-					:aria-label="getResultTitle(item)"
-					@click="$emit('select', item, mediaType)"
-					@keydown.enter="$emit('select', item, mediaType)"
-					@keydown.space.prevent="$emit('select', item, mediaType)">
-					<img
-						v-if="item.poster_path"
-						:src="getImageUrl(item.poster_path)"
-						:alt="getResultTitle(item)">
-					<div v-else class="no-poster">
-						{{ t('moviedb', 'No poster') }}
-					</div>
-					<div class="result-info">
-						<strong>{{ getResultTitle(item) }}</strong>
-						<span v-if="getResultYear(item)">{{ getResultYear(item) }}</span>
+					class="result-cell">
+					<label v-if="multiSelect" class="result-select">
+						<input
+							type="checkbox"
+							:checked="selection.has(mediaType, item.id)"
+							:aria-label="t('moviedb', 'Select {title}', { title: getResultTitle(item) })"
+							@change="selection.toggle(mediaType, item)">
+					</label>
+					<div
+						class="result-item"
+						role="button"
+						tabindex="0"
+						:aria-label="getResultTitle(item)"
+						@click="$emit('select', item, mediaType)"
+						@keydown.enter="$emit('select', item, mediaType)"
+						@keydown.space.prevent="$emit('select', item, mediaType)">
+						<img
+							v-if="item.poster_path"
+							:src="getImageUrl(item.poster_path)"
+							:alt="getResultTitle(item)">
+						<div v-else class="no-poster">
+							{{ t('moviedb', 'No poster') }}
+						</div>
+						<div class="result-info">
+							<strong>{{ getResultTitle(item) }}</strong>
+							<span v-if="getResultYear(item)">{{ getResultYear(item) }}</span>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -87,6 +97,27 @@
 				{{ t('moviedb', 'No movies found. Try a different search term.') }}
 			</p>
 		</div>
+
+		<div v-if="multiSelect && selection.count.value" class="selection-bar">
+			<strong aria-live="polite">
+				{{ t('moviedb', '{count} selected', { count: selection.count.value }) }}
+			</strong>
+			<NcCheckboxRadioSwitch v-model="emptyDate" :disabled="batchBusy">
+				{{ t('moviedb', 'Leave the watch date empty') }}
+			</NcCheckboxRadioSwitch>
+			<NcButton
+				variant="primary"
+				:disabled="batchBusy"
+				@click="$emit('addSelected', { entries: selection.items.value, emptyDate })">
+				{{ t('moviedb', 'Add selected') }}
+			</NcButton>
+			<NcButton :disabled="batchBusy" @click="selection.clear()">
+				{{ t('moviedb', 'Clear selection') }}
+			</NcButton>
+			<span v-if="batchProgress" role="status">
+				{{ t('moviedb', 'Adding {done} of {total}…', batchProgress) }}
+			</span>
+		</div>
 	</div>
 </template>
 
@@ -95,6 +126,7 @@ import { showError } from '@nextcloud/dialogs'
 import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
+import { useSearchSelection } from '../composables/useSearchSelection.js'
 import { MEDIA_TYPE } from '../constants.js'
 import api from '../services/api.js'
 import { useSettingsStore } from '../stores/settings.js'
@@ -130,6 +162,26 @@ export default {
 			type: String,
 			default: MEDIA_TYPE.MOVIE,
 		},
+
+		/**
+		 * Lets the user tick several results and add them together (#138).
+		 */
+		multiSelect: {
+			type: Boolean,
+			default: false,
+		},
+
+		/** A batch add is running: the selection bar is locked. */
+		batchBusy: {
+			type: Boolean,
+			default: false,
+		},
+
+		/** {done, total} while a batch add is running, else null. */
+		batchProgress: {
+			type: Object,
+			default: null,
+		},
 	},
 
 	emits: [
@@ -140,11 +192,19 @@ export default {
 		 * @param {string} mediaType - 'movie' or 'series'
 		 */
 		'select',
+
+		/**
+		 * Emitted by "Add selected"
+		 *
+		 * @param {{entries: Array<{mediaType: string, item: object}>, emptyDate: boolean}} payload the ticked results
+		 */
+		'addSelected',
 	],
 
 	setup() {
 		const settingsStore = useSettingsStore()
-		return { settingsStore }
+		const selection = useSearchSelection()
+		return { settingsStore, selection }
 	},
 
 	data() {
@@ -155,6 +215,7 @@ export default {
 			searchResults: [],
 			searching: false,
 			searched: false,
+			emptyDate: true,
 		}
 	},
 
@@ -273,6 +334,42 @@ export default {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
 	gap: 16px;
+}
+
+.result-cell {
+	position: relative;
+}
+
+.result-select {
+	position: absolute;
+	top: 6px;
+	inset-inline-start: 6px;
+	z-index: 1;
+	display: flex;
+	padding: 4px;
+	border-radius: 6px;
+	background: var(--color-main-background);
+
+	input {
+		width: 20px;
+		height: 20px;
+		margin: 0;
+		cursor: pointer;
+	}
+}
+
+.selection-bar {
+	position: sticky;
+	bottom: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin-top: 16px;
+	padding: 12px;
+	border-radius: 8px;
+	background: var(--color-main-background);
+	border: 1px solid var(--color-border);
 }
 
 .result-item {

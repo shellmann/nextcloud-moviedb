@@ -11,6 +11,8 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
+use OCP\ICache;
+use OCP\ICacheFactory;
 
 /**
  * Which TMDB key is used, and how the instance-wide key is stored and checked.
@@ -20,6 +22,7 @@ class TmdbServiceApiKeyTest extends TestCase {
     private IClient $client;
     private IUserConfig $userConfig;
     private IAppConfig $appConfig;
+    private ICacheFactory $cacheFactory;
     private ?TmdbService $service = null;
 
     protected function setUp(): void {
@@ -30,10 +33,12 @@ class TmdbServiceApiKeyTest extends TestCase {
         $this->clientService->method('newClient')->willReturnCallback(fn () => $this->client);
         $this->userConfig = $this->createStub(IUserConfig::class);
         $this->appConfig = $this->createStub(IAppConfig::class);
+        $this->cacheFactory = $this->createStub(ICacheFactory::class);
+        $this->cacheFactory->method('createDistributed')->willReturn($this->createStub(ICache::class));
     }
 
     private function service(): TmdbService {
-        return $this->service ??= new TmdbService($this->clientService, $this->userConfig, $this->appConfig);
+        return $this->service ??= new TmdbService($this->clientService, $this->userConfig, $this->appConfig, $this->cacheFactory);
     }
 
     private function givenKeys(string $userKey, string $instanceKey): void {
