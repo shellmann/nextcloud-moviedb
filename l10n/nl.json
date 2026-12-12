@@ -615,7 +615,9 @@
 		"The file has {total} titles, only the first {max} are used.": "Het bestand bevat {total} titels, alleen de eerste {max} worden gebruikt.",
 		"{count} not found.": "{count} niet gevonden.",
 		"{count} of {total} selected.": "{count} van {total} geselecteerd.",
-		"The titles are added to the library “{name}”.": "De titels worden toegevoegd aan de bibliotheek “{name}”."
+		"The titles are added to the library “{name}”.": "De titels worden toegevoegd aan de bibliotheek “{name}”.",
+		"Import a list of titles from a CSV or text file: MovieDB finds each one on TMDB and you choose which to add.": "Importeer een lijst met titels uit een CSV- of tekstbestand: MovieDB zoekt elke titel op TMDB en jij kiest welke je toevoegt.",
+		"Find it under Settings → Import / Export, or follow the link on the add pages.": "Je vindt het onder Instellingen → Importeren / Exporteren, of via de link op de pagina’s om toe te voegen."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

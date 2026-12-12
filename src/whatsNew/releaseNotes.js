@@ -18,6 +18,14 @@ import { translate as t } from '@nextcloud/l10n'
 export function releaseNotes() {
 	return [
 		{
+			version: '1.14.0',
+			rateInAppStore: true,
+			items: [
+				t('moviedb', 'Import a list of titles from a CSV or text file: MovieDB finds each one on TMDB and you choose which to add.'),
+				t('moviedb', 'Find it under Settings → Import / Export, or follow the link on the add pages.'),
+			],
+		},
+		{
 			version: '1.13.0',
 			rateInAppStore: true,
 			items: [

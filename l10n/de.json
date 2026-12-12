@@ -615,7 +615,9 @@
 		"The file has {total} titles, only the first {max} are used.": "Die Datei enthält {total} Titel, nur die ersten {max} werden verwendet.",
 		"{count} not found.": "{count} nicht gefunden.",
 		"{count} of {total} selected.": "{count} von {total} ausgewählt.",
-		"The titles are added to the library “{name}”.": "Die Titel werden der Bibliothek „{name}“ hinzugefügt."
+		"The titles are added to the library “{name}”.": "Die Titel werden der Bibliothek „{name}“ hinzugefügt.",
+		"Import a list of titles from a CSV or text file: MovieDB finds each one on TMDB and you choose which to add.": "Importiere eine Titelliste aus einer CSV- oder Textdatei: MovieDB sucht jeden Titel bei TMDB, und du wählst aus, welche hinzugefügt werden.",
+		"Find it under Settings → Import / Export, or follow the link on the add pages.": "Du findest das unter Einstellungen → Import / Export oder über den Link auf den Seiten zum Hinzufügen."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

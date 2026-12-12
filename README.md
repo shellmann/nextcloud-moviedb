@@ -23,6 +23,7 @@ Track all the movies and TV shows you've watched with rich metadata from TMDB.
 - **Movie Tracking**: Log movies with platform (Netflix, Disney+, etc.), language, and date watched
 - **TV Show Tracking**: Track series at the episode level — season progress, "up next" card, and bulk-mark seasons as watched
 - **Add several at once**: Click the covers of several search results and add them together, on the movie, TV show and watchlist pages
+- **Import a list of titles**: Turn a CSV or text file of titles into watched movies and shows or watchlist entries; every title is matched on TMDB and you pick which ones to add
 - **Continue Watching**: The dashboard lists the shows you are in the middle of with the next episode; stop watching a show you gave up on, and filter the TV list by in progress, finished and stopped
 - **Release dates stay current**: Watchlist titles without a release date (or with one still ahead) get it from TMDB by themselves, and a "New date" badge shows when a date was set or moved
 - **Coming up & always up to date**: The dashboard lists the shows you are up to date on whose next episode airs soon; new seasons and episodes come in from TMDB by themselves, or with "Update from TMDB" on the show page
@@ -163,6 +164,12 @@ A second background job runs once a day and asks TMDB for every watchlist title 
 An hourly background job (`ReleaseNotificationJob`) sends a Nextcloud notification when an episode of a show airs or a watchlist title is released, to the owner and every member of the library. It looks back two days, sends one notification per show and day, and never notifies about episodes that aired before the show was added or about stopped shows. Each user can turn it off under **Settings → Notifications and calendar**. Delivery (the bell, browser notifications, email, push to the Nextcloud apps) is up to the Nextcloud **Notifications** app, which must be enabled; use **Cron** for background jobs, as above. Notifications disappear when the show or watchlist entry is deleted or the user leaves the library.
 
 The same page lets users switch the read-only **MovieDB – Upcoming** calendar on or off. It lists the episodes of the last 30 and next 180 days and the release dates of watchlist titles across every library the user can access, and appears in the Calendar app (no separate app is needed besides Calendar itself) and on every device that syncs the user's calendars over CalDAV. It cannot be edited from there; use MovieDB for that.
+
+### Importing a list of titles
+
+To start a library from a list you already have, choose **Settings → Import / Export → Import a list of titles** (or the link on the add pages). Pick a CSV file with the columns `title`, `year`, `type` (`movie` or `tv`) and `watched` (a date), or a text file with one title per line, such as `Matrix (1999)`. The page has an example file to download.
+
+Every title is looked up on TMDB. Sure matches are ticked, doubtful ones are marked and can be switched to another search result, and titles TMDB doesn't know are listed so you can copy them. Then add the ticked titles to your watched movies and shows (with the date from the file, or none) or to the watchlist. The file is read in the browser and never uploaded; up to 500 titles at a time. Titles already in the library are skipped. You need a TMDB API key and edit permission for the library.
 
 ### Moving a library to another instance
 

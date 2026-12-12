@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-12
+
 ### Added
-- **Import a list of titles** (#123): under *Settings → Import / Export* (and from the add pages) choose a CSV file
+- **Import a list of titles** (#123, thanks @NYR10146 and @drp4positive): under *Settings → Import / Export* (and from the add pages) choose a CSV file
   (columns `title`, `year`, `type`, `watched`) or a text file with one title per line. Every title is looked up on
   TMDB, sure matches are ticked, doubtful ones are marked and can be switched to another result, and titles TMDB
   does not know are listed so you can copy them. Add the ticked titles to your watched list (with the date from
