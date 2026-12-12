@@ -114,7 +114,8 @@
 
 		<!-- Search Section (shown when no series is selected) -->
 		<TmdbSearchSection
-			v-else
+			v-if="activeCanEdit && hasApiKey"
+			v-show="!selectedSeries"
 			initialMediaType="series"
 			multiSelect
 			:batchBusy="batchProgress !== null"

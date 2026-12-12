@@ -108,3 +108,20 @@ test('flow 42: a title that is already in the library is reported, the others ar
 	expect(movies.filter((m: any) => m.tmdbId === INCEPTION.tmdbId)).toHaveLength(1)
 	expect(movies.map((m: any) => m.tmdbId)).toContain(MATRIX)
 })
+
+test('flow 43: Back to Search keeps the query, the results and the ticks', async ({ admin }) => {
+	const { page } = admin
+	await openApp(page, '/movies/add')
+	const main = page.getByRole('main')
+
+	await search(page, 'Movie title', 'Matrix Reloaded')
+	await tick(page, 'Matrix Reloaded', '2003').check()
+	// Open the details of another result, then go back
+	await main.locator('.result-info').filter({ hasText: 'Matrix Reloaded' }).first().click()
+	await expect(main.getByRole('button', { name: 'Back to Search' })).toBeVisible()
+	await main.getByRole('button', { name: 'Back to Search' }).click()
+
+	await expect(main.getByRole('textbox', { name: 'Movie title' })).toHaveValue('Matrix Reloaded')
+	await expect(tick(page, 'Matrix Reloaded', '2003')).toBeChecked()
+	await expect(main.getByText('1 selected')).toBeVisible()
+})

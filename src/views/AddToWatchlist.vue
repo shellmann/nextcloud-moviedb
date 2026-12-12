@@ -90,9 +90,10 @@
 			</div>
 		</div>
 
-		<!-- Search Section (shown when no movie is selected) -->
+		<!-- Search Section (stays mounted while a title is open, so query, results and ticks survive "Back to Search") -->
 		<TmdbSearchSection
-			v-else
+			v-if="activeCanEdit && hasApiKey"
+			v-show="!selectedMovie"
 			:allowTypeToggle="true"
 			multiSelect
 			:showDateOption="false"

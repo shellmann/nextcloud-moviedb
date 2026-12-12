@@ -45,9 +45,10 @@
 				@cancel="selectedMovie = null" />
 		</div>
 
-		<!-- Search Section (shown when no movie is selected) -->
+		<!-- Search Section (stays mounted while a title is open, so query, results and ticks survive "Back to Search") -->
 		<TmdbSearchSection
-			v-else
+			v-if="activeCanEdit && hasApiKey"
+			v-show="!selectedMovie"
 			multiSelect
 			:batchBusy="batchProgress !== null"
 			:batchProgress="batchProgress"
