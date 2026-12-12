@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-12
+
+### Added
+- **Add several titles at once** (#138, thanks @drp4positive): on *Add Movie*, *Add TV Show*
+  and *Add to Watchlist*, click the covers of several search results and add them with
+  *Add selected*. A selected cover is greyed with a big tick; clicking a title still opens the
+  single form. The selection stays when you search again or come back from a title's details,
+  and movies can be added without a watch date. Titles that are already in the library are
+  listed and skipped, the others are added, at most three at a time.
+
+### Changed
+- Movie and TV show details and seasons from TMDB are kept for an hour, so picking a title
+  twice or adding several at once calls TMDB less often. *Update from TMDB* and the background
+  jobs still fetch fresh data.
+
+### Dependencies
+- Updated ESLint, Vitest, webpack, Vue, typescript-eslint and the Vite plugin; PHP tests run on
+  PHPUnit 12.5 or 13.5.
+
 ## [1.12.3] - 2026-12-06
 
 ### Fixed

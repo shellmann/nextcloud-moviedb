@@ -587,7 +587,9 @@
 		"{count} added.": "{count} ajoutés.",
 		"Already there: {titles}": "Déjà présents : {titles}",
 		"The titles were added to the library \"{name}\", not to the one you switched to.": "Les titres ont été ajoutés à la bibliothèque « {name} », pas à celle que tu as ouverte entre-temps.",
-		"Click a cover to select several titles, or a title to add it on its own": "Clique sur une jaquette pour sélectionner plusieurs titres, ou sur un titre pour l'ajouter seul"
+		"Click a cover to select several titles, or a title to add it on its own": "Clique sur une jaquette pour sélectionner plusieurs titres, ou sur un titre pour l'ajouter seul",
+		"Add several movies or TV shows at once: click their covers in the search results, then “Add selected”.": "Ajoute plusieurs films ou séries à la fois : clique sur leurs jaquettes dans les résultats de recherche, puis sur « Ajouter la sélection ».",
+		"The same works on the watchlist, for movies and TV shows together.": "Cela fonctionne aussi dans la liste « À voir », pour les films et les séries ensemble."
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }

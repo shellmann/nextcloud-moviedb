@@ -588,6 +588,8 @@ OC.L10N.register(
         "{count} added.": "{count} aggiunti.",
         "Already there: {titles}": "Già presenti: {titles}",
         "The titles were added to the library \"{name}\", not to the one you switched to.": "I titoli sono stati aggiunti alla libreria «{name}», non a quella a cui sei passato.",
-        "Click a cover to select several titles, or a title to add it on its own": "Clicca su una copertina per selezionare più titoli, o su un titolo per aggiungerlo da solo"
+        "Click a cover to select several titles, or a title to add it on its own": "Clicca su una copertina per selezionare più titoli, o su un titolo per aggiungerlo da solo",
+        "Add several movies or TV shows at once: click their covers in the search results, then “Add selected”.": "Aggiungi più film o serie TV in una volta: clicca sulle loro copertine nei risultati di ricerca, poi su «Aggiungi selezionati».",
+        "The same works on the watchlist, for movies and TV shows together.": "Lo stesso funziona nella lista da vedere, per film e serie TV insieme."
     },
 "nplurals=2; plural=(n != 1);");

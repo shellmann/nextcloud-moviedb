@@ -18,6 +18,14 @@ import { translate as t } from '@nextcloud/l10n'
 export function releaseNotes() {
 	return [
 		{
+			version: '1.13.0',
+			rateInAppStore: true,
+			items: [
+				t('moviedb', 'Add several movies or TV shows at once: click their covers in the search results, then “Add selected”.'),
+				t('moviedb', 'The same works on the watchlist, for movies and TV shows together.'),
+			],
+		},
+		{
 			version: '1.12.3',
 			rateInAppStore: true,
 			items: [
