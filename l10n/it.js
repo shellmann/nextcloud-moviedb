@@ -577,6 +577,17 @@ OC.L10N.register(
         "The streaming offers could not be loaded. Please try again later.": "Impossibile caricare le offerte di streaming. Riprova più tardi.",
         "Add a TMDB API key in the settings to see where to watch.": "Aggiungi una chiave API TMDB nelle impostazioni per vedere dove guardare.",
         "Opening or reloading the edit page of a movie or TV show now works in every library, not only in Personal.": "Aprire o ricaricare la pagina di modifica di un film o di una serie TV ora funziona in ogni libreria, non solo in «Personale».",
-        "Form fields are named correctly for screen readers, and “No poster” is easier to read.": "I campi dei moduli hanno un'etichetta corretta per gli screen reader e «Nessuna locandina» è più leggibile."
+        "Form fields are named correctly for screen readers, and “No poster” is easier to read.": "I campi dei moduli hanno un'etichetta corretta per gli screen reader e «Nessuna locandina» è più leggibile.",
+        "Select {title}": "Seleziona {title}",
+        "{count} selected": "{count} selezionati",
+        "Leave the watch date empty": "Lascia vuota la data di visione",
+        "Add selected": "Aggiungi selezionati",
+        "Clear selection": "Cancella selezione",
+        "Adding {done} of {total}…": "Aggiunta di {done} su {total}…",
+        "Could not add: {titles}": "Impossibile aggiungere: {titles}",
+        "{count} added.": "{count} aggiunti.",
+        "Already there: {titles}": "Già presenti: {titles}",
+        "The titles were added to the library \"{name}\", not to the one you switched to.": "I titoli sono stati aggiunti alla libreria «{name}», non a quella a cui sei passato.",
+        "Click a cover to select several titles, or a title to add it on its own": "Clicca su una copertina per selezionare più titoli, o su un titolo per aggiungerlo da solo"
     },
 "nplurals=2; plural=(n != 1);");

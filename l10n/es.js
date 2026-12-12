@@ -577,6 +577,17 @@ OC.L10N.register(
         "The streaming offers could not be loaded. Please try again later.": "No se pudieron cargar las ofertas de streaming. Inténtalo de nuevo más tarde.",
         "Add a TMDB API key in the settings to see where to watch.": "Añade una clave de API de TMDB en los ajustes para ver dónde verlo.",
         "Opening or reloading the edit page of a movie or TV show now works in every library, not only in Personal.": "Abrir o recargar la página de edición de una película o serie ahora funciona en todas las bibliotecas, no solo en «Personal».",
-        "Form fields are named correctly for screen readers, and “No poster” is easier to read.": "Los campos de los formularios están bien etiquetados para lectores de pantalla y «Sin póster» se lee mejor."
+        "Form fields are named correctly for screen readers, and “No poster” is easier to read.": "Los campos de los formularios están bien etiquetados para lectores de pantalla y «Sin póster» se lee mejor.",
+        "Select {title}": "Seleccionar {title}",
+        "{count} selected": "{count} seleccionados",
+        "Leave the watch date empty": "Dejar vacía la fecha de visionado",
+        "Add selected": "Añadir seleccionados",
+        "Clear selection": "Borrar selección",
+        "Adding {done} of {total}…": "Añadiendo {done} de {total}…",
+        "Could not add: {titles}": "No se pudo añadir: {titles}",
+        "{count} added.": "{count} añadidos.",
+        "Already there: {titles}": "Ya existen: {titles}",
+        "The titles were added to the library \"{name}\", not to the one you switched to.": "Los títulos se añadieron a la biblioteca «{name}», no a la que has cambiado.",
+        "Click a cover to select several titles, or a title to add it on its own": "Haz clic en una portada para seleccionar varios títulos, o en un título para añadirlo solo"
     },
 "nplurals=2; plural=(n != 1);");

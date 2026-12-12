@@ -180,16 +180,19 @@ export const useMoviesStore = defineStore('movies', {
 		 * Creates a new movie entry.
 		 *
 		 * @param {object} movieData - Movie data to create
+		 * @param {{silent?: boolean, libraryId?: number | null}} [options] silent: no toasts (the caller reports a summary); libraryId: the library to add to (default: the active one, read when the call starts)
 		 * @return {Promise<object | null>} The created movie or null on error
 		 */
-		async create(movieData) {
+		async create(movieData, { silent = false, libraryId = useLibrariesStore().activeLibraryId } = {}) {
 			try {
-				const libraryId = useLibrariesStore().activeLibraryId
 				const payload = libraryId !== null ? { ...movieData, libraryId } : movieData
 				const response = await api.createMovie(payload)
-				this.movies.unshift(response.data.movie)
-				this.total++
-				showSuccess(t('moviedb', 'Movie added successfully.'))
+				// A batch started in another library must not show up in this list
+				if (libraryId === useLibrariesStore().activeLibraryId) {
+					this.movies.unshift(response.data.movie)
+					this.total++
+				}
+				if (!silent) { showSuccess(t('moviedb', 'Movie added successfully.')) }
 				return response.data.movie
 			} catch (error) {
 				if (error.response?.status === 409) {
@@ -201,7 +204,7 @@ export const useMoviesStore = defineStore('movies', {
 					}
 				}
 				console.error('Failed to create movie:', error)
-				showError(t('moviedb', 'Failed to add movie. Please try again.'))
+				if (!silent) { showError(t('moviedb', 'Failed to add movie. Please try again.')) }
 				return null
 			}
 		},

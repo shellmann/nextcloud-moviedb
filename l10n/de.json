@@ -576,7 +576,18 @@
 		"The streaming offers could not be loaded. Please try again later.": "Die Streaming-Angebote konnten nicht geladen werden. Bitte versuche es später noch einmal.",
 		"Add a TMDB API key in the settings to see where to watch.": "Hinterlege in den Einstellungen einen TMDB-API-Schlüssel, um zu sehen, wo du es sehen kannst.",
 		"Opening or reloading the edit page of a movie or TV show now works in every library, not only in Personal.": "Die Bearbeiten-Seite eines Films oder einer Serie lässt sich jetzt in jeder Bibliothek direkt öffnen und neu laden, nicht nur in „Persönlich“.",
-		"Form fields are named correctly for screen readers, and “No poster” is easier to read.": "Formularfelder sind für Screenreader richtig beschriftet, und „Kein Poster“ ist besser lesbar."
+		"Form fields are named correctly for screen readers, and “No poster” is easier to read.": "Formularfelder sind für Screenreader richtig beschriftet, und „Kein Poster“ ist besser lesbar.",
+		"Select {title}": "Auswählen: {title}",
+		"{count} selected": "{count} ausgewählt",
+		"Leave the watch date empty": "Sehdatum leer lassen",
+		"Add selected": "Auswahl hinzufügen",
+		"Clear selection": "Auswahl aufheben",
+		"Adding {done} of {total}…": "{done} von {total} werden hinzugefügt…",
+		"Could not add: {titles}": "Konnte nicht hinzugefügt werden: {titles}",
+		"{count} added.": "{count} hinzugefügt.",
+		"Already there: {titles}": "Schon vorhanden: {titles}",
+		"The titles were added to the library \"{name}\", not to the one you switched to.": "Die Titel wurden der Bibliothek „{name}“ hinzugefügt, nicht der, zu der du gewechselt hast.",
+		"Click a cover to select several titles, or a title to add it on its own": "Klicke auf ein Cover, um mehrere Titel auszuwählen, oder auf einen Titel, um ihn einzeln hinzuzufügen"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

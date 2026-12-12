@@ -577,6 +577,17 @@ OC.L10N.register(
         "The streaming offers could not be loaded. Please try again later.": "Het streamingaanbod kon niet worden geladen. Probeer het later opnieuw.",
         "Add a TMDB API key in the settings to see where to watch.": "Voeg in de instellingen een TMDB-API-sleutel toe om te zien waar je kunt kijken.",
         "Opening or reloading the edit page of a movie or TV show now works in every library, not only in Personal.": "De bewerkpagina van een film of serie openen of herladen werkt nu in elke bibliotheek, niet alleen in ‘Persoonlijk’.",
-        "Form fields are named correctly for screen readers, and “No poster” is easier to read.": "Formuliervelden hebben de juiste naam voor schermlezers, en ‘Geen poster’ is beter leesbaar."
+        "Form fields are named correctly for screen readers, and “No poster” is easier to read.": "Formuliervelden hebben de juiste naam voor schermlezers, en ‘Geen poster’ is beter leesbaar.",
+        "Select {title}": "Selecteer {title}",
+        "{count} selected": "{count} geselecteerd",
+        "Leave the watch date empty": "Kijkdatum leeg laten",
+        "Add selected": "Selectie toevoegen",
+        "Clear selection": "Selectie wissen",
+        "Adding {done} of {total}…": "{done} van {total} toevoegen…",
+        "Could not add: {titles}": "Kon niet worden toegevoegd: {titles}",
+        "{count} added.": "{count} toegevoegd.",
+        "Already there: {titles}": "Al aanwezig: {titles}",
+        "The titles were added to the library \"{name}\", not to the one you switched to.": "De titels zijn toegevoegd aan de bibliotheek \"{name}\", niet aan die waar je naartoe bent gegaan.",
+        "Click a cover to select several titles, or a title to add it on its own": "Klik op een cover om meerdere titels te selecteren, of op een titel om die apart toe te voegen"
     },
 "nplurals=2; plural=(n != 1);");

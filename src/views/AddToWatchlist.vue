@@ -90,8 +90,17 @@
 			</div>
 		</div>
 
-		<!-- Search Section (shown when no movie is selected) -->
-		<TmdbSearchSection v-else :allowTypeToggle="true" @select="selectItem" />
+		<!-- Search Section (stays mounted while a title is open, so query, results and ticks survive "Back to Search") -->
+		<TmdbSearchSection
+			v-if="activeCanEdit && hasApiKey"
+			v-show="!selectedMovie"
+			:allowTypeToggle="true"
+			multiSelect
+			:showDateOption="false"
+			:batchBusy="batchProgress !== null"
+			:batchProgress="batchProgress"
+			@select="selectItem"
+			@addSelected="addSelectedTitles" />
 	</div>
 </template>
 
@@ -102,7 +111,9 @@ import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
 import PlaylistPlus from 'vue-material-design-icons/PlaylistPlus.vue'
 import ApiKeyAdminHint from '../components/ApiKeyAdminHint.vue'
 import TmdbSearchSection from '../components/TmdbSearchSection.vue'
+import { addSelectedToWatchlist, reportBatchResult } from '../composables/useBatchAdd.js'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
+import { useSearchSelection } from '../composables/useSearchSelection.js'
 import { getPriorityOptions, MEDIA_TYPE } from '../constants.js'
 import api from '../services/api.js'
 import { useLibrariesStore } from '../stores/libraries.js'
@@ -127,7 +138,8 @@ export default {
 		const settingsStore = useSettingsStore()
 		const moviesStore = useMoviesStore()
 		const librariesStore = useLibrariesStore()
-		return { watchlistStore, settingsStore, moviesStore, librariesStore }
+		const selection = useSearchSelection()
+		return { watchlistStore, settingsStore, moviesStore, librariesStore, selection }
 	},
 
 	data() {
@@ -139,6 +151,8 @@ export default {
 			selectedPriority: null,
 			priorityOptions: getPriorityOptions(),
 			saving: false,
+			batchProgress: null,
+			leaving: false,
 		}
 	},
 
@@ -160,8 +174,49 @@ export default {
 		},
 	},
 
+	watch: {
+		// The search section is only hidden while a title is open: put the focus where the user is
+		// (the "Back to Search" button, then the search field again), not on the hidden result
+		selectedMovie(value) {
+			this.$nextTick(() => {
+				const target = value
+					? this.$el?.querySelector('.form-header button')
+					: this.$el?.querySelector('input[type="text"]')
+				target?.focus()
+			})
+		},
+	},
+
+	beforeUnmount() {
+		// A running batch stops starting new titles and leaves the shared selection and the router alone
+		this.leaving = true
+		this.selection.clear()
+	},
+
 	methods: {
 		getPosterUrl,
+		async addSelectedTitles({ entries }) {
+			if (this.batchProgress !== null || !entries.length) { return }
+			// The library is fixed now: switching it while the requests run must not split the batch
+			const libraryId = this.librariesStore.activeLibraryId
+			this.batchProgress = { done: 0, total: entries.length }
+			const result = await addSelectedToWatchlist(entries, {
+				language: this.tmdbLanguage,
+				create: (data) => this.watchlistStore.create(data, { silent: true, libraryId }),
+				shouldStop: () => this.leaving,
+				onProgress: (done, total) => { this.batchProgress = { done, total } },
+			})
+			this.batchProgress = null
+			// The library was switched while the requests ran: the titles are in the old one
+			const switched = libraryId !== this.librariesStore.activeLibraryId
+			reportBatchResult(result, switched ? this.librariesStore.libraries.find((l) => l.id === libraryId)?.name ?? '' : null)
+			if (this.leaving) { return }
+			this.selection.clear()
+			if (result.added.length && !switched) {
+				this.$router.push({ name: 'watchlist' })
+			}
+		},
+
 		async selectItem(item, mediaType) {
 			this.mediaType = mediaType || MEDIA_TYPE.MOVIE
 			if (this.mediaType === MEDIA_TYPE.SERIES) {

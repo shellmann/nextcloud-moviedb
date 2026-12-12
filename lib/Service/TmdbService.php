@@ -8,6 +8,8 @@ use OCA\MovieDB\AppInfo\Application;
 use OCA\MovieDB\Util\TmdbExtras;
 use OCP\Config\IUserConfig;
 use OCP\Http\Client\IClientService;
+use OCP\ICache;
+use OCP\ICacheFactory;
 use OCP\IAppConfig;
 
 class TmdbService {
@@ -17,15 +19,56 @@ class TmdbService {
     private IClientService $clientService;
     private IUserConfig $userConfig;
     private IAppConfig $appConfig;
+    private ICacheFactory $cacheFactory;
+    private ?ICache $cache = null;
+
+    /**
+     * Details and seasons are cached for an hour, so picking the same title twice
+     * (or adding many titles at once, #138) does not repeat the TMDB calls. The
+     * background refreshes pass $fresh = true: they exist to see new data.
+     */
+    public const DETAILS_TTL = 3600;
 
     public function __construct(
         IClientService $clientService,
         IUserConfig $userConfig,
-        IAppConfig $appConfig
+        IAppConfig $appConfig,
+        ICacheFactory $cacheFactory
     ) {
         $this->clientService = $clientService;
         $this->userConfig = $userConfig;
         $this->appConfig = $appConfig;
+        $this->cacheFactory = $cacheFactory;
+    }
+
+    private function cache(): ICache {
+        return $this->cache ??= $this->cacheFactory->createDistributed('moviedb-tmdb-details');
+    }
+
+    /**
+     * @param callable(): array $load
+     */
+    private function remember(string $key, bool $fresh, callable $load): array {
+        if (!$fresh) {
+            $cached = $this->cache()->get($key);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+        $data = $load();
+        $this->cache()->set($key, $data, self::DETAILS_TTL);
+        return $data;
+    }
+
+    /**
+     * A cached answer must not let a user without a key through.
+     *
+     * @throws \Exception
+     */
+    private function assertApiKey(?string $userId): void {
+        if (empty($this->getApiKey($userId))) {
+            throw new \Exception('TMDB API key not configured. Please set your API key in settings.');
+        }
     }
 
     private function getApiKey(?string $userId = null): string {
@@ -167,35 +210,39 @@ class TmdbService {
     /**
      * @throws \Exception
      */
-    public function getMovieDetails(int $tmdbId, ?string $userId = null, string $language = 'en-US'): array {
-        $apiKey = $this->getApiKey($userId);
-        if (empty($apiKey)) {
-            throw new \Exception('TMDB API key not configured. Please set your API key in settings.');
-        }
+    public function getMovieDetails(int $tmdbId, ?string $userId = null, string $language = 'en-US', bool $fresh = false): array {
+        $this->assertApiKey($userId);
 
-        $client = $this->clientService->newClient();
+        return $this->remember('movie:' . $tmdbId . ':' . $language, $fresh, function () use ($tmdbId, $userId, $language) {
+            $apiKey = $this->getApiKey($userId);
+            if (empty($apiKey)) {
+                throw new \Exception('TMDB API key not configured. Please set your API key in settings.');
+            }
 
-        $response = $client->get(self::BASE_URL . '/movie/' . $tmdbId, [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Accept' => 'application/json',
-            ],
-            'query' => [
-                'append_to_response' => 'credits',
-                'language' => $language,
-            ],
-        ]);
+            $client = $this->clientService->newClient();
 
-        $data = json_decode($response->getBody(), true);
+            $response = $client->get(self::BASE_URL . '/movie/' . $tmdbId, [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $apiKey,
+                    'Accept' => 'application/json',
+                ],
+                'query' => [
+                    'append_to_response' => 'credits',
+                    'language' => $language,
+                ],
+            ]);
 
-        // Extract director and main cast
-        $data['director'] = $this->extractDirector($data['credits']['crew'] ?? []);
-        $data['cast'] = $this->extractMainCast($data['credits']['cast'] ?? [], 10);
+            $data = json_decode($response->getBody(), true);
 
-        // Clean up credits to reduce response size
-        unset($data['credits']);
+            // Extract director and main cast
+            $data['director'] = $this->extractDirector($data['credits']['crew'] ?? []);
+            $data['cast'] = $this->extractMainCast($data['credits']['cast'] ?? [], 10);
 
-        return $data;
+            // Clean up credits to reduce response size
+            unset($data['credits']);
+
+            return $data;
+        });
     }
 
     /**
@@ -258,39 +305,43 @@ class TmdbService {
     /**
      * @throws \Exception
      */
-    public function getSeriesDetails(int $tmdbId, ?string $userId = null, string $language = 'en-US'): array {
-        $apiKey = $this->getApiKey($userId);
-        if (empty($apiKey)) {
-            throw new \Exception('TMDB API key not configured. Please set your API key in settings.');
-        }
+    public function getSeriesDetails(int $tmdbId, ?string $userId = null, string $language = 'en-US', bool $fresh = false): array {
+        $this->assertApiKey($userId);
 
-        $client = $this->clientService->newClient();
+        return $this->remember('series:' . $tmdbId . ':' . $language, $fresh, function () use ($tmdbId, $userId, $language) {
+            $apiKey = $this->getApiKey($userId);
+            if (empty($apiKey)) {
+                throw new \Exception('TMDB API key not configured. Please set your API key in settings.');
+            }
 
-        $response = $client->get(self::BASE_URL . '/tv/' . $tmdbId, [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Accept' => 'application/json',
-            ],
-            'query' => [
-                'append_to_response' => 'credits',
-                'language' => $language,
-            ],
-        ]);
+            $client = $this->clientService->newClient();
 
-        $data = json_decode($response->getBody(), true);
+            $response = $client->get(self::BASE_URL . '/tv/' . $tmdbId, [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $apiKey,
+                    'Accept' => 'application/json',
+                ],
+                'query' => [
+                    'append_to_response' => 'credits',
+                    'language' => $language,
+                ],
+            ]);
 
-        // Extract creators and main cast (reuses extractMainCast, mirrors movie path)
-        $creators = array_map(function ($creator) {
-            return $creator['name'];
-        }, $data['created_by'] ?? []);
-        $data['creators'] = array_values(array_filter($creators));
-        $data['cast'] = $this->extractMainCast($data['credits']['cast'] ?? [], 10);
-        $data['director'] = implode(', ', $data['creators']);
+            $data = json_decode($response->getBody(), true);
 
-        // Clean up credits to reduce response size
-        unset($data['credits']);
+            // Extract creators and main cast (reuses extractMainCast, mirrors movie path)
+            $creators = array_map(function ($creator) {
+                return $creator['name'];
+            }, $data['created_by'] ?? []);
+            $data['creators'] = array_values(array_filter($creators));
+            $data['cast'] = $this->extractMainCast($data['credits']['cast'] ?? [], 10);
+            $data['director'] = implode(', ', $data['creators']);
 
-        return $data;
+            // Clean up credits to reduce response size
+            unset($data['credits']);
+
+            return $data;
+        });
     }
 
     /**
@@ -322,25 +373,29 @@ class TmdbService {
      *
      * @throws \Exception
      */
-    public function getSeasonDetails(int $tmdbId, int $seasonNumber, ?string $userId = null, string $language = 'en-US'): array {
-        $apiKey = $this->getApiKey($userId);
-        if (empty($apiKey)) {
-            throw new \Exception('TMDB API key not configured. Please set your API key in settings.');
-        }
+    public function getSeasonDetails(int $tmdbId, int $seasonNumber, ?string $userId = null, string $language = 'en-US', bool $fresh = false): array {
+        $this->assertApiKey($userId);
 
-        $client = $this->clientService->newClient();
+        return $this->remember('season:' . $tmdbId . ':' . $seasonNumber . ':' . $language, $fresh, function () use ($tmdbId, $userId, $language, $seasonNumber) {
+            $apiKey = $this->getApiKey($userId);
+            if (empty($apiKey)) {
+                throw new \Exception('TMDB API key not configured. Please set your API key in settings.');
+            }
 
-        $response = $client->get(self::BASE_URL . '/tv/' . $tmdbId . '/season/' . $seasonNumber, [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Accept' => 'application/json',
-            ],
-            'query' => [
-                'language' => $language,
-            ],
-        ]);
+            $client = $this->clientService->newClient();
 
-        return json_decode($response->getBody(), true);
+            $response = $client->get(self::BASE_URL . '/tv/' . $tmdbId . '/season/' . $seasonNumber, [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $apiKey,
+                    'Accept' => 'application/json',
+                ],
+                'query' => [
+                    'language' => $language,
+                ],
+            ]);
+
+            return json_decode($response->getBody(), true);
+        });
     }
 
     public static function getPosterUrl(?string $posterPath, string $size = 'w500'): ?string {

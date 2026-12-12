@@ -59,13 +59,13 @@ class SeriesRefreshService {
             throw new \InvalidArgumentException('Series has no TMDB id.');
         }
 
-        $details = $this->tmdbService->getSeriesDetails($tmdbId, $keyUserId, $language);
+        $details = $this->tmdbService->getSeriesDetails($tmdbId, $keyUserId, $language, true);
         $stored = $this->episodeMapper->findBySeries($series->getId());
 
         $seasonsToFetch = $this->seasonsToFetch($details, $stored, $full);
         $payloads = [];
         foreach ($seasonsToFetch as $seasonNumber) {
-            $payloads[$seasonNumber] = $this->tmdbService->getSeasonDetails($tmdbId, $seasonNumber, $keyUserId, $language);
+            $payloads[$seasonNumber] = $this->tmdbService->getSeasonDetails($tmdbId, $seasonNumber, $keyUserId, $language, true);
         }
 
         $knownSeasons = [];

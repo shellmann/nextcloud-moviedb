@@ -114,9 +114,14 @@
 
 		<!-- Search Section (shown when no series is selected) -->
 		<TmdbSearchSection
-			v-else
+			v-if="activeCanEdit && hasApiKey"
+			v-show="!selectedSeries"
 			initialMediaType="series"
-			@select="selectSeries" />
+			multiSelect
+			:batchBusy="batchProgress !== null"
+			:batchProgress="batchProgress"
+			@select="selectSeries"
+			@addSelected="addSelectedTitles" />
 
 		<!-- Duplicate Dialog -->
 		<NcDialog
@@ -145,13 +150,18 @@ import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard, N
 import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
 import ApiKeyAdminHint from '../components/ApiKeyAdminHint.vue'
 import TmdbSearchSection from '../components/TmdbSearchSection.vue'
+import { addSelected, reportBatchResult } from '../composables/useBatchAdd.js'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
+import { useSearchSelection } from '../composables/useSearchSelection.js'
 import { getRatingOptions, LANGUAGE_OPTIONS } from '../constants.js'
 import api from '../services/api.js'
 import { useLibrariesStore } from '../stores/libraries.js'
+import { useMoviesStore } from '../stores/movies.js'
 import { usePlatformsStore } from '../stores/platforms.js'
 import { useSeriesStore } from '../stores/series.js'
 import { useSettingsStore } from '../stores/settings.js'
+import { todayLocal } from '../utils/formatters.js'
+import { seriesPayloadFromDetails } from '../utils/tmdbPayload.js'
 
 export default {
 	name: 'AddSeries',
@@ -173,7 +183,9 @@ export default {
 		const settingsStore = useSettingsStore()
 		const platformsStore = usePlatformsStore()
 		const librariesStore = useLibrariesStore()
-		return { seriesStore, settingsStore, platformsStore, librariesStore }
+		const moviesStore = useMoviesStore()
+		const selection = useSearchSelection()
+		return { seriesStore, moviesStore, settingsStore, platformsStore, librariesStore, selection }
 	},
 
 	data() {
@@ -181,6 +193,8 @@ export default {
 			selectedSeries: null,
 			isFavorite: false,
 			saving: false,
+			batchProgress: null,
+			leaving: false,
 			showDuplicateDialog: false,
 			duplicateExistingId: null,
 			selectedPlatform: null,
@@ -214,38 +228,60 @@ export default {
 		},
 	},
 
+	watch: {
+		// The search section is only hidden while a title is open: put the focus where the user is
+		// (the "Back to Search" button, then the search field again), not on the hidden result
+		selectedSeries(value) {
+			this.$nextTick(() => {
+				const target = value
+					? this.$el?.querySelector('.form-header button')
+					: this.$el?.querySelector('input[type="text"]')
+				target?.focus()
+			})
+		},
+	},
+
 	created() {
 		this.platformsStore.fetchAll()
 	},
 
+	beforeUnmount() {
+		// A running batch stops starting new titles and leaves the shared selection and the router alone
+		this.leaving = true
+		this.selection.clear()
+	},
+
 	methods: {
+		async addSelectedTitles({ entries, emptyDate }) {
+			if (this.batchProgress !== null || !entries.length) { return }
+			// The library is fixed now: switching it while the requests run must not split the batch
+			const libraryId = this.librariesStore.activeLibraryId
+			this.batchProgress = { done: 0, total: entries.length }
+			const result = await addSelected(entries, {
+				language: this.tmdbLanguage,
+				dateWatched: emptyDate ? '' : todayLocal(),
+				createMovie: (data) => this.moviesStore.create(data, { silent: true, libraryId }),
+				createSeries: (data) => this.seriesStore.create(data, { silent: true, libraryId }),
+				shouldStop: () => this.leaving,
+				onProgress: (done, total) => { this.batchProgress = { done, total } },
+			})
+			this.batchProgress = null
+			// The library was switched while the requests ran: the titles are in the old one
+			const switched = libraryId !== this.librariesStore.activeLibraryId
+			reportBatchResult(result, switched ? this.librariesStore.libraries.find((l) => l.id === libraryId)?.name ?? '' : null)
+			if (this.leaving) { return }
+			this.selection.clear()
+			if (result.added.length && !switched) {
+				this.$router.push({ name: 'series' })
+			}
+		},
+
 		async selectSeries(item) {
 			try {
 				const response = await api.getTmdbSeriesDetails(item.id, this.tmdbLanguage)
 				const details = response.data.series
 
-				this.selectedSeries = {
-					tmdbId: details.id,
-					title: details.name,
-					originalTitle: details.original_name,
-					posterPath: details.poster_path,
-					backdropPath: details.backdrop_path,
-					overview: details.overview,
-					genreIds: details.genres?.map((g) => g.id) || [],
-					firstAirDate: details.first_air_date,
-					numberOfSeasons: details.number_of_seasons,
-					numberOfEpisodes: details.number_of_episodes,
-					status: details.status,
-					castData: details.cast,
-					director: details.director,
-					// '' (not null) when TMDB has no type: null means "not fetched yet" and is re-fetched daily
-					seriesType: details.type ?? '',
-					networks: (details.networks || []).map((n) => ({ name: n.name, logoPath: n.logo_path })),
-					tmdbRating: details.vote_count > 0 && Number.isFinite(details.vote_average) ? Math.round(details.vote_average * 10) : null,
-					tmdbVoteCount: details.vote_count ?? null,
-					// TMDB season list drives per-season episode fetch server-side.
-					seasons: details.seasons || [],
-				}
+				this.selectedSeries = seriesPayloadFromDetails(details)
 				this.isFavorite = false
 				this.selectedPlatform = null
 				this.selectedLanguage = this.languageOptions.find((l) => l.id === this.tmdbLanguage) || null

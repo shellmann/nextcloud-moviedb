@@ -240,16 +240,18 @@ export const useSeriesStore = defineStore('series', {
 		 * Creates a new series entry from TMDB data (fetches episodes server-side).
 		 *
 		 * @param {object} seriesData - Series data to create
+		 * @param {{silent?: boolean, libraryId?: number | null}} [options] silent: no toasts (the caller reports a summary); libraryId: the library to add to (default: the active one, read when the call starts)
 		 * @return {Promise<object | null>} The created series, a duplicate marker, or null
 		 */
-		async create(seriesData) {
+		async create(seriesData, { silent = false, libraryId = useLibrariesStore().activeLibraryId } = {}) {
 			try {
-				const libraryId = useLibrariesStore().activeLibraryId
 				const payload = libraryId !== null ? { ...seriesData, libraryId } : seriesData
 				const response = await api.createSeries(payload)
-				this.series.unshift(response.data.series)
-				this.total++
-				showSuccess(t('moviedb', 'Series added successfully.'))
+				if (libraryId === useLibrariesStore().activeLibraryId) {
+					this.series.unshift(response.data.series)
+					this.total++
+				}
+				if (!silent) { showSuccess(t('moviedb', 'Series added successfully.')) }
 				return response.data.series
 			} catch (error) {
 				if (error.response?.status === 409 && error.response.data?.existingId) {
@@ -260,11 +262,11 @@ export const useSeriesStore = defineStore('series', {
 				}
 				if (error.response?.status === 409) {
 					// Another request (a second tab) is still importing this show (#147).
-					showError(t('moviedb', 'This show is still being added. Please try again in a moment.'))
+					if (!silent) { showError(t('moviedb', 'This show is still being added. Please try again in a moment.')) }
 					return null
 				}
 				console.error('Failed to create series:', error)
-				showError(t('moviedb', 'Failed to add series. Please try again.'))
+				if (!silent) { showError(t('moviedb', 'Failed to add series. Please try again.')) }
 				return null
 			}
 		},
