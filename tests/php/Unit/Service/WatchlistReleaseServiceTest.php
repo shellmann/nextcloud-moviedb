@@ -41,7 +41,7 @@ class WatchlistReleaseServiceTest extends TestCase {
         $this->tmdb = $this->createMock(TmdbService::class);
         $this->mapper = $this->createMock(WatchlistMapper::class);
         $item = $this->item(null);
-        $this->tmdb->method('getMovieDetails')->with(42, 'owner', 'de-DE')->willReturn(['release_date' => '2027-03-12']);
+        $this->tmdb->expects($this->atLeastOnce())->method('getMovieDetails')->with(42, 'owner', 'de-DE')->willReturn(['release_date' => '2027-03-12']);
         $this->mapper->expects($this->once())->method('updateReleaseDate')->with((int)$item->getId(), '2027-03-12', $this->anything());
 
         $this->assertTrue($this->service()->refresh($item, 'owner', 'de-DE'));
@@ -94,7 +94,7 @@ class WatchlistReleaseServiceTest extends TestCase {
         $this->mapper = $this->createMock(WatchlistMapper::class);
         $item = $this->item(null, 'series');
         $this->tmdb->expects($this->never())->method('getMovieDetails');
-        $this->tmdb->method('getSeriesDetails')->with(42, 'owner', 'de-DE')->willReturn(['first_air_date' => '2027-01-15']);
+        $this->tmdb->expects($this->atLeastOnce())->method('getSeriesDetails')->with(42, 'owner', 'de-DE')->willReturn(['first_air_date' => '2027-01-15']);
         $this->mapper->expects($this->once())->method('updateReleaseDate');
 
         $this->assertTrue($this->service()->refresh($item, 'owner', 'de-DE'));

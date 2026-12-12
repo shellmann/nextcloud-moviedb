@@ -129,9 +129,9 @@ class QuizResultServiceTest extends TestCase {
         $this->mapper->method('insert')->willReturnArgument(0);
         $newest = $this->round(2, ['release_year' => ['points' => 10, 'max' => 10], 'rating' => ['points' => 0, 'max' => 10]]);
         $oldest = $this->round(1, ['release_year' => ['points' => 0, 'max' => 10]]);
-        $this->mapper->method('findRecent')->with('alice', 7, 30)->willReturn([$newest, $oldest]);
-        $this->mapper->method('findBest')->with('alice', 7)->willReturn($newest);
-        $this->mapper->method('countByUserAndLibrary')->with('alice', 7)->willReturn(58);
+        $this->mapper->expects($this->atLeastOnce())->method('findRecent')->with('alice', 7, 30)->willReturn([$newest, $oldest]);
+        $this->mapper->expects($this->atLeastOnce())->method('findBest')->with('alice', 7)->willReturn($newest);
+        $this->mapper->expects($this->atLeastOnce())->method('countByUserAndLibrary')->with('alice', 7)->willReturn(58);
 
         $data = $this->service()->list('alice', 7);
 

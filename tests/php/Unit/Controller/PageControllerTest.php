@@ -23,11 +23,11 @@ class PageControllerTest extends TestCase {
 
         $settings = ['hasApiKey' => true, 'hasUserApiKey' => false, 'hasInstanceApiKey' => true];
         $settingsService = $this->createMock(SettingsService::class);
-        $settingsService->method('getUserSettings')->with('alice')->willReturn($settings);
+        $settingsService->expects($this->atLeastOnce())->method('getUserSettings')->with('alice')->willReturn($settings);
 
         $whatsNew = ['currentVersion' => '1.9.0', 'lastSeenVersion' => '1.8.0'];
         $whatsNewService = $this->createMock(WhatsNewService::class);
-        $whatsNewService->method('state')->with('alice')->willReturn($whatsNew);
+        $whatsNewService->expects($this->atLeastOnce())->method('state')->with('alice')->willReturn($whatsNew);
 
         $provided = [];
         $initialState = $this->createMock(IInitialState::class);

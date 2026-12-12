@@ -95,9 +95,9 @@ class RefreshSeriesJobTest extends TestCase {
         $this->refreshService = $this->createMock(SeriesRefreshService::class);
         $this->libraryMapper = $this->createMock(LibraryMapper::class);
         $this->seriesMapper->method('findDueForRefresh')->willReturn([$this->series(1, 9)]);
-        $this->libraryMapper->method('find')->with(9)->willReturn($this->library('owner'));
-        $this->tmdb->method('hasApiKey')->with('owner')->willReturn(true);
-        $this->userConfig->method('getValueString')->with('owner', 'moviedb', 'default_language', 'de-DE')->willReturn('fr-FR');
+        $this->libraryMapper->expects($this->atLeastOnce())->method('find')->with(9)->willReturn($this->library('owner'));
+        $this->tmdb->expects($this->atLeastOnce())->method('hasApiKey')->with('owner')->willReturn(true);
+        $this->userConfig->expects($this->atLeastOnce())->method('getValueString')->with('owner', 'moviedb', 'default_language', 'de-DE')->willReturn('fr-FR');
         $this->refreshService->expects($this->once())->method('refresh')
             ->with($this->isInstanceOf(Series::class), 'owner', 'fr-FR')
             ->willReturn(['newEpisodes' => 0, 'updatedEpisodes' => 0, 'newSeasons' => 0]);
@@ -121,7 +121,7 @@ class RefreshSeriesJobTest extends TestCase {
         $this->refreshService = $this->createMock(SeriesRefreshService::class);
         $this->seriesMapper->method('findDueForRefresh')->willReturn([$this->series(1, 9)]);
         $this->libraryMapper->method('find')->willThrowException(new DoesNotExistException('x'));
-        $this->tmdb->method('hasApiKey')->with('creator')->willReturn(true);
+        $this->tmdb->expects($this->atLeastOnce())->method('hasApiKey')->with('creator')->willReturn(true);
         $this->refreshService->expects($this->once())->method('refresh')->with($this->anything(), 'creator', $this->anything());
 
         $this->job()->runNow();

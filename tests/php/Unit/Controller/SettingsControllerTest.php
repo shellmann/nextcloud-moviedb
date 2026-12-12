@@ -51,7 +51,7 @@ class SettingsControllerTest extends TestCase {
     public function testGetReturnsSettingsFromService(): void {
         $this->settingsService = $this->createMock(SettingsService::class);
         $settings = ['hasApiKey' => true, 'hasUserApiKey' => false, 'hasInstanceApiKey' => true];
-        $this->settingsService->method('getUserSettings')->with('alice')->willReturn($settings);
+        $this->settingsService->expects($this->atLeastOnce())->method('getUserSettings')->with('alice')->willReturn($settings);
 
         $response = $this->controller()->get();
 
@@ -63,7 +63,7 @@ class SettingsControllerTest extends TestCase {
         $this->tmdbService = $this->createMock(TmdbService::class);
         $this->userConfig = $this->createMock(IUserConfig::class);
         $this->request->method('getParams')->willReturn(['tmdbApiKey' => 'new-key']);
-        $this->tmdbService->method('verifyApiKey')->with('new-key')->willReturn(true);
+        $this->tmdbService->expects($this->atLeastOnce())->method('verifyApiKey')->with('new-key')->willReturn(true);
 
         $this->userConfig->expects($this->once())
             ->method('setValueString')

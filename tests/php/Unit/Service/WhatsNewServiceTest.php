@@ -33,7 +33,7 @@ class WhatsNewServiceTest extends TestCase {
     }
 
     private function givenStored(string $version): void {
-        $this->userConfig->method('getValueString')
+        $this->userConfig->expects($this->atLeastOnce())->method('getValueString')
             ->with('alice', 'moviedb', 'last_seen_version', '')
             ->willReturn($version);
     }
@@ -52,7 +52,7 @@ class WhatsNewServiceTest extends TestCase {
         $this->libraryMapper = $this->createMock(LibraryMapper::class);
         $this->userConfig = $this->createMock(IUserConfig::class);
         $this->givenStored('');
-        $this->libraryMapper->method('findAccessible')->with('alice')->willReturn([new Library()]);
+        $this->libraryMapper->expects($this->atLeastOnce())->method('findAccessible')->with('alice')->willReturn([new Library()]);
         // Stored right away, so the library lookup does not repeat on every visit until the dialog is closed.
         $this->userConfig->expects($this->once())->method('setValueString')
             ->with('alice', 'moviedb', 'last_seen_version', WhatsNewService::BASELINE_VERSION);

@@ -107,8 +107,8 @@ class SeriesServiceTest extends TestCase {
             $this->makeEpisode(13, $seriesId, 1, 3, '2999-01-01', false), // unaired
         ];
 
-        $this->mapper->method('find')->with($seriesId, self::LIBRARY_ID)->willReturn($series);
-        $this->episodeMapper->method('findBySeries')->with($seriesId)->willReturn($episodes);
+        $this->mapper->expects($this->atLeastOnce())->method('find')->with($seriesId, self::LIBRARY_ID)->willReturn($series);
+        $this->episodeMapper->expects($this->atLeastOnce())->method('findBySeries')->with($seriesId)->willReturn($episodes);
 
         $result = $this->service()->findWithProgress($seriesId, self::LIBRARY_ID);
 
@@ -135,7 +135,7 @@ class SeriesServiceTest extends TestCase {
         $platform = new \OCA\MovieDB\Db\Platform();
         $platform->setId(7);
         $platform->setName('Netflix');
-        $this->platformMapper->method('find')->with(7)->willReturn($platform);
+        $this->platformMapper->expects($this->atLeastOnce())->method('find')->with(7)->willReturn($platform);
 
         $result = $this->service()->findWithProgress($seriesId, self::LIBRARY_ID);
 
@@ -206,8 +206,8 @@ class SeriesServiceTest extends TestCase {
             $this->makeEpisode(13, $seriesId, 1, 3, '2999-01-01', false), // unaired → skip
         ];
 
-        $this->mapper->method('find')->with($seriesId, self::LIBRARY_ID)->willReturn($this->makeSeries($seriesId));
-        $this->episodeMapper->method('findBySeriesAndSeason')
+        $this->mapper->expects($this->atLeastOnce())->method('find')->with($seriesId, self::LIBRARY_ID)->willReturn($this->makeSeries($seriesId));
+        $this->episodeMapper->expects($this->atLeastOnce())->method('findBySeriesAndSeason')
             ->with($seriesId, $season)
             ->willReturn($episodes);
 
@@ -295,7 +295,7 @@ class SeriesServiceTest extends TestCase {
         $episode = $this->makeEpisode(11, $seriesId, 1, 1, '2000-01-02', false);
 
         $this->mapper->method('find')->willReturn($this->makeSeries($seriesId));
-        $this->episodeMapper->method('find')->with(11)->willReturn($episode);
+        $this->episodeMapper->expects($this->atLeastOnce())->method('find')->with(11)->willReturn($episode);
 
         $this->episodeMapper->expects($this->once())
             ->method('update')
@@ -357,7 +357,7 @@ class SeriesServiceTest extends TestCase {
         $seriesId = 1;
         $userId = 'testuser';
 
-        $this->watchMapper->method('findSeriesWatch')->with($seriesId, self::LIBRARY_ID)->willReturn(null);
+        $this->watchMapper->expects($this->atLeastOnce())->method('findSeriesWatch')->with($seriesId, self::LIBRARY_ID)->willReturn(null);
         $this->watchMapper->expects($this->once())
             ->method('insert')
             ->with($this->callback(function (MovieWatch $w) use ($seriesId, $userId) {
@@ -464,7 +464,7 @@ class SeriesServiceTest extends TestCase {
     public function testSetStoppedWatchingUpdatesTheSeries(): void {
         $this->mapper = $this->createMock(SeriesMapper::class);
         $series = $this->makeSeries(1);
-        $this->mapper->method('find')->with(1, self::LIBRARY_ID)->willReturn($series);
+        $this->mapper->expects($this->atLeastOnce())->method('find')->with(1, self::LIBRARY_ID)->willReturn($series);
         $this->mapper->expects($this->once())->method('update')
             ->with($this->callback(fn (Series $s) => $s->getStoppedWatching() === true && $s->getUpdatedAt() !== null));
 
@@ -501,7 +501,7 @@ class SeriesServiceTest extends TestCase {
         $seriesId = 1;
         $series = $this->makeSeries($seriesId);
 
-        $this->mapper->method('find')->with($seriesId, self::LIBRARY_ID)->willReturn($series);
+        $this->mapper->expects($this->atLeastOnce())->method('find')->with($seriesId, self::LIBRARY_ID)->willReturn($series);
 
         $this->db->expects($this->once())->method('beginTransaction');
         $this->watchMapper->expects($this->once())->method('deleteBySeries')->with($seriesId, self::LIBRARY_ID);
@@ -652,7 +652,7 @@ class SeriesServiceTest extends TestCase {
             ['id' => 501, 'season_number' => 1, 'episode_number' => 1, 'name' => 'Pilot'],
         ]]);
         // Episode 501 already stored → skip insert.
-        $this->episodeMapper->method('findByTmdbIdAndSeries')->with(501)->willReturn($this->makeEpisode(77, 1, 1, 1, '2000-01-01', false));
+        $this->episodeMapper->expects($this->atLeastOnce())->method('findByTmdbIdAndSeries')->with(501)->willReturn($this->makeEpisode(77, 1, 1, 1, '2000-01-01', false));
         $this->episodeMapper->expects($this->never())->method('insert');
 
         $this->db->method('beginTransaction');

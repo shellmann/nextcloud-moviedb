@@ -133,7 +133,7 @@ class SeriesControllerTest extends TestCase {
         $this->params([]);
         $this->libraryService->method('resolveLibraryId')->willReturn(self::LIB);
         $this->libraryService->method('canEdit')->willReturn(true);
-        $this->refreshService->method('hasApiKey')->with('alice')->willReturn(false);
+        $this->refreshService->expects($this->atLeastOnce())->method('hasApiKey')->with('alice')->willReturn(false);
         $this->refreshService->expects($this->never())->method('refresh');
 
         $response = $this->controller()->refresh(1);
@@ -148,7 +148,7 @@ class SeriesControllerTest extends TestCase {
         $this->params(['language' => 'en-US']);
         $this->libraryService->method('resolveLibraryId')->willReturn(self::LIB);
         $this->libraryService->method('canEdit')->willReturn(true);
-        $this->libraryService->method('getOwner')->with(self::LIB)->willReturn('anna');
+        $this->libraryService->expects($this->atLeastOnce())->method('getOwner')->with(self::LIB)->willReturn('anna');
         $this->refreshService->method('hasApiKey')->willReturnCallback(fn (?string $u) => $u === 'anna');
         $series = new \OCA\MovieDB\Db\Series();
         $this->service->method('find')->willReturn($series);
@@ -206,8 +206,8 @@ class SeriesControllerTest extends TestCase {
         $this->libraryService->method('canEdit')->willReturn(true);
         $this->refreshService->method('hasApiKey')->willReturn(true);
         $series = new \OCA\MovieDB\Db\Series();
-        $this->service->method('find')->with(1, self::LIB)->willReturn($series);
-        $this->service->method('findWithProgress')->with(1, self::LIB)->willReturn(['id' => 1]);
+        $this->service->expects($this->atLeastOnce())->method('find')->with(1, self::LIB)->willReturn($series);
+        $this->service->expects($this->atLeastOnce())->method('findWithProgress')->with(1, self::LIB)->willReturn(['id' => 1]);
         $result = ['newEpisodes' => 2, 'updatedEpisodes' => 0, 'newSeasons' => 1];
         $this->refreshService->expects($this->once())->method('refresh')->with($series, 'alice', 'de-DE', true)->willReturn($result);
 
@@ -276,7 +276,7 @@ class SeriesControllerTest extends TestCase {
         $this->libraryService->method('resolveLibraryId')->willReturn(self::LIB);
         $this->libraryService->method('canEdit')->willReturn(true);
         $this->service->expects($this->once())->method('setStoppedWatching')->with(1, self::LIB, $stopped);
-        $this->service->method('findWithProgress')->with(1, self::LIB)->willReturn(['id' => 1]);
+        $this->service->expects($this->atLeastOnce())->method('findWithProgress')->with(1, self::LIB)->willReturn(['id' => 1]);
 
         $response = $this->controller()->stopped(1);
 

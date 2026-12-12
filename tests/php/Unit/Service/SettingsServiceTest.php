@@ -141,7 +141,7 @@ class SettingsServiceTest extends TestCase {
     public function testIsAdmin(): void {
         $this->groupManager = $this->createMock(IGroupManager::class);
         $this->givenUserKey('');
-        $this->groupManager->method('isAdmin')->with('alice')->willReturn(true);
+        $this->groupManager->expects($this->atLeastOnce())->method('isAdmin')->with('alice')->willReturn(true);
 
         $this->assertTrue($this->service()->getUserSettings('alice')['isAdmin']);
     }

@@ -93,7 +93,7 @@ class UserDataCleanupServiceTest extends TestCase {
         $this->libraryMapper->method('findByOwner')->willReturn([$library]);
         $viewer = $this->member(10, 'viewer', false, '2026-01-01 00:00:00');
         $editor = $this->member(11, 'editor', true, '2026-02-01 00:00:00');
-        $this->memberMapper->method('findByLibrary')->with(2)->willReturn([$viewer, $editor]);
+        $this->memberMapper->expects($this->atLeastOnce())->method('findByLibrary')->with(2)->willReturn([$viewer, $editor]);
 
         $this->libraryService->expects($this->never())->method('purgeLibrary');
         $this->libraryMapper->expects($this->once())->method('update')
@@ -148,7 +148,7 @@ class UserDataCleanupServiceTest extends TestCase {
         $this->platformMapper = $this->createMock(PlatformMapper::class);
         $this->memberMapper = $this->createMock(LibraryMemberMapper::class);
         $this->libraryMapper->method('findByOwner')->willReturn([]);
-        $this->platformMapper->method('findCustomIdsByUser')->with('alice')->willReturn([5, 6]);
+        $this->platformMapper->expects($this->atLeastOnce())->method('findCustomIdsByUser')->with('alice')->willReturn([5, 6]);
 
         $this->memberMapper->expects($this->once())->method('deleteByUser')->with('alice');
         $this->watchMapper->expects($this->once())->method('clearPlatforms')->with([5, 6]);

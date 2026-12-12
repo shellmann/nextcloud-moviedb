@@ -70,7 +70,7 @@ class LibraryServiceTest extends TestCase {
         $this->libraryMapper = $this->createMock(LibraryMapper::class);
         $library = new Library();
         $library->setOwner('anna');
-        $this->libraryMapper->method('find')->with(4)->willReturn($library);
+        $this->libraryMapper->expects($this->atLeastOnce())->method('find')->with(4)->willReturn($library);
 
         $this->assertSame('anna', $this->service()->getOwner(4));
     }
@@ -319,7 +319,7 @@ class LibraryServiceTest extends TestCase {
         $this->memberMapper->method('findMembership')->willReturn(null);
         $this->memberMapper->expects($this->never())->method('delete');
         $notifications = $this->createMock(\OCA\MovieDB\Service\ReleaseNotificationService::class);
-        $notifications->method('isCleanupPending')->with(5, 'bob')->willReturn(true);
+        $notifications->expects($this->atLeastOnce())->method('isCleanupPending')->with(5, 'bob')->willReturn(true);
         $jobs = $this->createMock(\OCP\BackgroundJob\IJobList::class);
         $jobs->expects($this->once())->method('add')
             ->with(\OCA\MovieDB\BackgroundJob\DismissLibraryNotificationsJob::class, ['libraryId' => 5, 'userId' => 'bob']); // stable arguments: Nextcloud adds the same job only once

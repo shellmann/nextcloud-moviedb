@@ -89,9 +89,9 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
         $this->releaseService = $this->createMock(WatchlistReleaseService::class);
         $this->libraryMapper = $this->createMock(LibraryMapper::class);
         $this->mapper->method('findDueForReleaseCheck')->willReturn([$this->item(1, 9)]);
-        $this->libraryMapper->method('find')->with(9)->willReturn($this->library('owner'));
-        $this->tmdb->method('hasApiKey')->with('owner')->willReturn(true);
-        $this->userConfig->method('getValueString')->with('owner', 'moviedb', 'default_language', 'de-DE')->willReturn('fr-FR');
+        $this->libraryMapper->expects($this->atLeastOnce())->method('find')->with(9)->willReturn($this->library('owner'));
+        $this->tmdb->expects($this->atLeastOnce())->method('hasApiKey')->with('owner')->willReturn(true);
+        $this->userConfig->expects($this->atLeastOnce())->method('getValueString')->with('owner', 'moviedb', 'default_language', 'de-DE')->willReturn('fr-FR');
         $this->releaseService->expects($this->once())->method('refresh')
             ->with($this->isInstanceOf(WatchlistItem::class), 'owner', 'fr-FR')
             ->willReturn(true);
@@ -104,7 +104,7 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
         $this->releaseService = $this->createMock(WatchlistReleaseService::class);
         $this->mapper->method('findDueForReleaseCheck')->willReturn([$this->item(1, 9)]);
         $this->libraryMapper->method('find')->willThrowException(new DoesNotExistException('x'));
-        $this->tmdb->method('hasApiKey')->with('creator')->willReturn(true);
+        $this->tmdb->expects($this->atLeastOnce())->method('hasApiKey')->with('creator')->willReturn(true);
         $this->releaseService->expects($this->once())->method('refresh')->with($this->anything(), 'creator', $this->anything());
 
         $this->job()->runNow();

@@ -49,7 +49,7 @@ class AdminSettingsControllerTest extends TestCase {
     public function testSavesVerifiedKey(): void {
         $this->tmdbService = $this->createMock(TmdbService::class);
         $this->request->method('getParams')->willReturn(['tmdbApiKey' => 'new-key']);
-        $this->tmdbService->method('verifyApiKey')->with('new-key')->willReturn(true);
+        $this->tmdbService->expects($this->atLeastOnce())->method('verifyApiKey')->with('new-key')->willReturn(true);
         $this->tmdbService->expects($this->once())->method('setInstanceApiKey')->with('new-key');
         $this->tmdbService->method('hasInstanceApiKey')->willReturn(true);
 
