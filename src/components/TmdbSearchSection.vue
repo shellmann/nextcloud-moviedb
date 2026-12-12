@@ -63,14 +63,13 @@
 							type="checkbox"
 							:checked="selection.has(mediaType, item.id)"
 							:disabled="batchBusy"
-							:aria-label="t('moviedb', 'Select {title}', { title: getResultTitle(item) })"
+							:aria-label="t('moviedb', 'Select {title}', { title: getResultTitle(item) }, undefined, { escape: false })"
 							@change="selection.toggle(mediaType, item)">
 					</label>
 					<div
 						class="result-item"
 						role="button"
 						tabindex="0"
-						:aria-label="getResultTitle(item)"
 						:aria-disabled="batchBusy ? 'true' : null"
 						@click="selectResult(item)"
 						@keydown.enter="selectResult(item)"
@@ -78,7 +77,7 @@
 						<img
 							v-if="item.poster_path"
 							:src="getImageUrl(item.poster_path)"
-							:alt="getResultTitle(item)">
+							alt="">
 						<div v-else class="no-poster">
 							{{ t('moviedb', 'No poster') }}
 						</div>
