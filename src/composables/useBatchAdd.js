@@ -10,7 +10,7 @@ export const BATCH_CONCURRENCY = 3
 /**
  * Adds the given search results one after the other, a few at a time.
  *
- * @param {Array<{mediaType: string, item: object}>} entries ticked search results
+ * @param {Array<{mediaType: string, item: object, dateWatched?: string}>} entries ticked search results; an own `dateWatched` ('' for none) wins over the option
  * @param {object} options
  * @param {string} options.language TMDB language for the details
  * @param {string} options.dateWatched watch date, '' for none
@@ -32,11 +32,11 @@ export async function addSelected(entries, options) {
 				// Like the single form: the TMDB language, when it is one of the known languages
 				languageWatched: LANGUAGE_OPTIONS.some((l) => l.id === options.language) ? options.language : null,
 				rating: null,
-				watchedAt: options.dateWatched || null,
+				watchedAt: (entry.dateWatched ?? options.dateWatched) || null,
 			})
 		}
 		const { data } = await api.getTmdbMovieDetails(entry.item.id, options.language)
-		return options.createMovie(moviePayloadFromDetails(data.movie, options.dateWatched))
+		return options.createMovie(moviePayloadFromDetails(data.movie, entry.dateWatched ?? options.dateWatched))
 	})
 }
 
