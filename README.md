@@ -22,6 +22,7 @@ Track all the movies and TV shows you've watched with rich metadata from TMDB.
 
 - **Movie Tracking**: Log movies with platform (Netflix, Disney+, etc.), language, and date watched
 - **TV Show Tracking**: Track series at the episode level — season progress, "up next" card, and bulk-mark seasons as watched
+- **Add several at once**: Click the covers of several search results and add them together, on the movie, TV show and watchlist pages
 - **Continue Watching**: The dashboard lists the shows you are in the middle of with the next episode; stop watching a show you gave up on, and filter the TV list by in progress, finished and stopped
 - **Release dates stay current**: Watchlist titles without a release date (or with one still ahead) get it from TMDB by themselves, and a "New date" badge shows when a date was set or moved
 - **Coming up & always up to date**: The dashboard lists the shows you are up to date on whose next episode airs soon; new seasons and episodes come in from TMDB by themselves, or with "Update from TMDB" on the show page
