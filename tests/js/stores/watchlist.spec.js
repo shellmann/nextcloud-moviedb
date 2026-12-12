@@ -1,5 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useLibrariesStore } from '@/stores/libraries.js'
 import { useWatchlistStore } from '@/stores/watchlist.js'
 
 // Mock API module
@@ -243,6 +244,34 @@ describe('Watchlist Store', () => {
 			store.resetFilters()
 
 			expect(api.getWatchlist).not.toHaveBeenCalled()
+		})
+	})
+
+	describe('create action in a fixed library (batch add)', () => {
+		it('sends the given library, not the one that is active when the response arrives', async () => {
+			const libraries = useLibrariesStore()
+			libraries.activeLibraryId = 1
+			api.addToWatchlist.mockResolvedValue({ data: { item: { id: 5, title: 'X' } } })
+
+			const promise = store.create({ title: 'X' }, { silent: true, libraryId: 1 })
+			libraries.activeLibraryId = 2
+			const result = await promise
+
+			expect(api.addToWatchlist.mock.calls[0][0].libraryId).toBe(1)
+			expect(result).toBeTruthy()
+			// the list shows library 2 now: the new entry does not belong there
+			expect(store.items).toEqual([])
+			expect(store.total).toBe(0)
+		})
+
+		it('adds to the list when the library is still the active one', async () => {
+			const libraries = useLibrariesStore()
+			libraries.activeLibraryId = 1
+			api.addToWatchlist.mockResolvedValue({ data: { item: { id: 5, title: 'X' } } })
+
+			await store.create({ title: 'X' }, { silent: true, libraryId: 1 })
+
+			expect(store.items).toHaveLength(1)
 		})
 	})
 

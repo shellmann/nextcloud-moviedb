@@ -182,4 +182,12 @@ describe('TmdbSearchSection multi-select (#138)', () => {
 		await wrapper.find('.result-select input').setValue(true)
 		expect(wrapper.find('.selection-bar').text()).not.toContain('Leave the watch date empty')
 	})
+
+	it('locks checkboxes and cards while a batch runs', async () => {
+		const wrapper = mountComponent({ multiSelect: true, batchBusy: true, batchProgress: { done: 1, total: 3 } })
+		await wrapper.setData({ searchResults: results })
+		expect(wrapper.find('.result-select input').attributes('disabled')).toBeDefined()
+		await wrapper.find('.result-item').trigger('click')
+		expect(wrapper.emitted('select')).toBeUndefined()
+	})
 })

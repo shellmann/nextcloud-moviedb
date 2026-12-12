@@ -151,6 +151,7 @@ export default {
 			priorityOptions: getPriorityOptions(),
 			saving: false,
 			batchProgress: null,
+			leaving: false,
 		}
 	},
 
@@ -173,22 +174,28 @@ export default {
 	},
 
 	beforeUnmount() {
-		if (this.batchProgress === null) { this.selection.clear() }
+		// A running batch stops starting new titles and leaves the shared selection and the router alone
+		this.leaving = true
+		this.selection.clear()
 	},
 
 	methods: {
 		getPosterUrl,
 		async addSelectedTitles({ entries }) {
 			if (this.batchProgress !== null || !entries.length) { return }
+			// The library is fixed now: switching it while the requests run must not split the batch
+			const libraryId = this.librariesStore.activeLibraryId
 			this.batchProgress = { done: 0, total: entries.length }
 			const result = await addSelectedToWatchlist(entries, {
 				language: this.tmdbLanguage,
-				create: (data) => this.watchlistStore.create(data, { silent: true }),
+				create: (data) => this.watchlistStore.create(data, { silent: true, libraryId }),
+				shouldStop: () => this.leaving,
 				onProgress: (done, total) => { this.batchProgress = { done, total } },
 			})
 			this.batchProgress = null
-			this.selection.clear()
 			reportBatchResult(result)
+			if (this.leaving) { return }
+			this.selection.clear()
 			if (result.added.length) {
 				this.$router.push({ name: 'watchlist' })
 			}

@@ -180,17 +180,18 @@ export const useWatchlistStore = defineStore('watchlist', {
 		 * Adds a new item to the watchlist.
 		 *
 		 * @param {object} itemData - Watchlist item data
-		 * @param {{silent?: boolean}} [options] silent: no toasts, a duplicate comes back as `{duplicate: true}`
+		 * @param {{silent?: boolean, libraryId?: number | null}} [options] silent: no toasts, a duplicate comes back as `{duplicate: true}`; libraryId: the library to add to (default: the active one, read when the call starts)
 		 * @return {Promise<object | null>} The created item or null on error
 		 */
-		async create(itemData, { silent = false } = {}) {
+		async create(itemData, { silent = false, libraryId = useLibrariesStore().activeLibraryId } = {}) {
 			try {
-				const libraryId = useLibrariesStore().activeLibraryId
 				const payload = libraryId !== null ? { ...itemData, libraryId } : itemData
 				const response = await api.addToWatchlist(payload)
-				this.items.unshift(response.data.item)
-				this.total++
-				this.totalUnfiltered++
+				if (libraryId === useLibrariesStore().activeLibraryId) {
+					this.items.unshift(response.data.item)
+					this.total++
+					this.totalUnfiltered++
+				}
 				if (silent) {
 					// the caller reports a summary
 				} else if (response.data.alreadyWatched) {

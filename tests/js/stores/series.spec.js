@@ -1,6 +1,7 @@
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useLibrariesStore } from '@/stores/libraries.js'
 import { refreshMessage, useSeriesStore } from '@/stores/series.js'
 
 vi.mock('@/services/api.js', () => ({
@@ -91,6 +92,34 @@ describe('Series Store', () => {
 
 			expect(store.loading).toBe(false)
 			expect(showError).toHaveBeenCalled()
+		})
+	})
+
+	describe('create action in a fixed library (batch add)', () => {
+		it('sends the given library, not the one that is active when the response arrives', async () => {
+			const libraries = useLibrariesStore()
+			libraries.activeLibraryId = 1
+			api.createSeries.mockResolvedValue({ data: { series: { id: 5, title: 'X' } } })
+
+			const promise = store.create({ title: 'X' }, { silent: true, libraryId: 1 })
+			libraries.activeLibraryId = 2
+			const result = await promise
+
+			expect(api.createSeries.mock.calls[0][0].libraryId).toBe(1)
+			expect(result).toBeTruthy()
+			// the list shows library 2 now: the new entry does not belong there
+			expect(store.series).toEqual([])
+			expect(store.total).toBe(0)
+		})
+
+		it('adds to the list when the library is still the active one', async () => {
+			const libraries = useLibrariesStore()
+			libraries.activeLibraryId = 1
+			api.createSeries.mockResolvedValue({ data: { series: { id: 5, title: 'X' } } })
+
+			await store.create({ title: 'X' }, { silent: true, libraryId: 1 })
+
+			expect(store.series).toHaveLength(1)
 		})
 	})
 

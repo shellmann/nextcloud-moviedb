@@ -62,6 +62,7 @@
 						<input
 							type="checkbox"
 							:checked="selection.has(mediaType, item.id)"
+							:disabled="batchBusy"
 							:aria-label="t('moviedb', 'Select {title}', { title: getResultTitle(item) })"
 							@change="selection.toggle(mediaType, item)">
 					</label>
@@ -70,9 +71,10 @@
 						role="button"
 						tabindex="0"
 						:aria-label="getResultTitle(item)"
-						@click="$emit('select', item, mediaType)"
-						@keydown.enter="$emit('select', item, mediaType)"
-						@keydown.space.prevent="$emit('select', item, mediaType)">
+						:aria-disabled="batchBusy ? 'true' : null"
+						@click="selectResult(item)"
+						@keydown.enter="selectResult(item)"
+						@keydown.space.prevent="selectResult(item)">
 						<img
 							v-if="item.poster_path"
 							:src="getImageUrl(item.poster_path)"
@@ -259,6 +261,16 @@ export default {
 		getResultTitle(item) {
 			// Movies use `title`, TV shows use `name`.
 			return item.title || item.name || ''
+		},
+
+		/**
+		 * Opens a result in the single form, unless a batch is running (the selection is locked then).
+		 *
+		 * @param {object} item the search result
+		 */
+		selectResult(item) {
+			if (this.batchBusy) { return }
+			this.$emit('select', item, this.mediaType)
 		},
 
 		getResultYear(item) {

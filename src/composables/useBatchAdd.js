@@ -13,13 +13,14 @@ export const BATCH_CONCURRENCY = 3
  * @param {object} options
  * @param {string} options.language TMDB language for the details
  * @param {string} options.dateWatched watch date, '' for none
- * @param {(data: object) => Promise<object|null>} options.createMovie store action
+ * @param {(data: object) => Promise<object|null>} options.createMovie store action (add to the library snapshotted at the start)
  * @param {(data: object) => Promise<object|null>} options.createSeries store action
  * @param {(done: number, total: number) => void} [options.onProgress] called after each title
+ * @param {() => boolean} [options.shouldStop] true stops starting new titles (the page was left)
  * @return {Promise<{added: string[], duplicates: string[], failed: string[]}>} titles by outcome
  */
 export async function addSelected(entries, options) {
-	return runBatch(entries, options.onProgress, async (entry) => {
+	return runBatch(entries, options, async (entry) => {
 		if (entry.mediaType === MEDIA_TYPE.SERIES) {
 			const { data } = await api.getTmdbSeriesDetails(entry.item.id, options.language)
 			return options.createSeries({
@@ -48,10 +49,11 @@ export async function addSelected(entries, options) {
  * @param {string} options.language TMDB language for the show details
  * @param {(data: object) => Promise<object|null>} options.create watchlist store action
  * @param {(done: number, total: number) => void} [options.onProgress] called after each title
+ * @param {() => boolean} [options.shouldStop] true stops starting new titles (the page was left)
  * @return {Promise<{added: string[], duplicates: string[], failed: string[]}>} titles by outcome
  */
 export async function addSelectedToWatchlist(entries, options) {
-	return runBatch(entries, options.onProgress, async (entry) => {
+	return runBatch(entries, options, async (entry) => {
 		const base = { notes: '', priority: 0, mediaType: entry.mediaType }
 		if (entry.mediaType === MEDIA_TYPE.SERIES) {
 			const { data } = await api.getTmdbSeriesDetails(entry.item.id, options.language)
@@ -84,11 +86,13 @@ export async function addSelectedToWatchlist(entries, options) {
  * the outcomes: a falsy result or an exception is a failure, `{duplicate: true}` a duplicate.
  *
  * @param {Array<{mediaType: string, item: object}>} entries ticked search results
- * @param {((done: number, total: number) => void) | undefined} onProgress called after each title
+ * @param {object} options
+ * @param {(done: number, total: number) => void} [options.onProgress] called after each title
+ * @param {() => boolean} [options.shouldStop] checked before each title: true stops starting new ones (the page was left)
  * @param {(entry: object) => Promise<object|null>} handler adds one title
  * @return {Promise<{added: string[], duplicates: string[], failed: string[]}>} titles by outcome
  */
-async function runBatch(entries, onProgress, handler) {
+async function runBatch(entries, { onProgress, shouldStop }, handler) {
 	const result = { added: [], duplicates: [], failed: [] }
 	let next = 0
 	let done = 0
@@ -114,7 +118,7 @@ async function runBatch(entries, onProgress, handler) {
 	}
 
 	const worker = async () => {
-		while (next < entries.length) {
+		while (next < entries.length && !shouldStop?.()) {
 			await addOne(entries[next++])
 		}
 	}

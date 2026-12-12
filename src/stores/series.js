@@ -240,16 +240,17 @@ export const useSeriesStore = defineStore('series', {
 		 * Creates a new series entry from TMDB data (fetches episodes server-side).
 		 *
 		 * @param {object} seriesData - Series data to create
-		 * @param {{silent?: boolean}} [options] silent: no toasts (the caller reports a summary)
+		 * @param {{silent?: boolean, libraryId?: number | null}} [options] silent: no toasts (the caller reports a summary); libraryId: the library to add to (default: the active one, read when the call starts)
 		 * @return {Promise<object | null>} The created series, a duplicate marker, or null
 		 */
-		async create(seriesData, { silent = false } = {}) {
+		async create(seriesData, { silent = false, libraryId = useLibrariesStore().activeLibraryId } = {}) {
 			try {
-				const libraryId = useLibrariesStore().activeLibraryId
 				const payload = libraryId !== null ? { ...seriesData, libraryId } : seriesData
 				const response = await api.createSeries(payload)
-				this.series.unshift(response.data.series)
-				this.total++
+				if (libraryId === useLibrariesStore().activeLibraryId) {
+					this.series.unshift(response.data.series)
+					this.total++
+				}
 				if (!silent) { showSuccess(t('moviedb', 'Series added successfully.')) }
 				return response.data.series
 			} catch (error) {

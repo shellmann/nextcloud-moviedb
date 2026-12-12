@@ -80,6 +80,26 @@ describe('addSelected', () => {
 	})
 })
 
+describe('addSelected when the page is left', () => {
+	it('stops starting new titles', async () => {
+		api.getTmdbMovieDetails.mockImplementation(async (id) => ({ data: { movie: { id, title: `m${id}` } } }))
+		let leaving = false
+		const createMovie = vi.fn(async () => {
+			leaving = true
+			return { id: 1 }
+		})
+		const entries = Array.from({ length: 12 }, (_, i) => movie(i + 1, `T${i}`))
+
+		const result = await addSelected(entries, {
+			language: 'en-US', dateWatched: '', createMovie, createSeries: vi.fn(), shouldStop: () => leaving,
+		})
+
+		// Only the titles already under way (at most the concurrency) finish
+		expect(result.added.length).toBeLessThanOrEqual(BATCH_CONCURRENCY)
+		expect(createMovie.mock.calls.length).toBeLessThan(12)
+	})
+})
+
 describe('addSelectedToWatchlist', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()

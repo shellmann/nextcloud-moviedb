@@ -141,6 +141,34 @@ describe('Movies Store', () => {
 		})
 	})
 
+	describe('create action in a fixed library (batch add)', () => {
+		it('sends the given library, not the one that is active when the response arrives', async () => {
+			const libraries = useLibrariesStore()
+			libraries.activeLibraryId = 1
+			api.createMovie.mockResolvedValue({ data: { movie: { id: 5, title: 'X' } } })
+
+			const promise = store.create({ title: 'X' }, { silent: true, libraryId: 1 })
+			libraries.activeLibraryId = 2
+			const result = await promise
+
+			expect(api.createMovie.mock.calls[0][0].libraryId).toBe(1)
+			expect(result).toBeTruthy()
+			// the list shows library 2 now: the new entry does not belong there
+			expect(store.movies).toEqual([])
+			expect(store.total).toBe(0)
+		})
+
+		it('adds to the list when the library is still the active one', async () => {
+			const libraries = useLibrariesStore()
+			libraries.activeLibraryId = 1
+			api.createMovie.mockResolvedValue({ data: { movie: { id: 5, title: 'X' } } })
+
+			await store.create({ title: 'X' }, { silent: true, libraryId: 1 })
+
+			expect(store.movies).toHaveLength(1)
+		})
+	})
+
 	describe('create action', () => {
 		it('should add new movie to the beginning of the list', async () => {
 			const newMovie = { id: 1, title: 'New Movie' }
