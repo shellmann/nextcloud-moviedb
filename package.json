@@ -29,7 +29,7 @@
         "@nextcloud/router": "^3.1.0",
         "@nextcloud/vue": "^9.14.0",
         "pinia": "^4.0.3",
-        "vue": "^3.5.45",
+        "vue": "^3.5.47",
         "vue-material-design-icons": "^5.3.1",
         "vue-router": "^5.5.1"
     },
@@ -40,19 +40,19 @@
         "@nextcloud/eslint-config": "^9.0.1",
         "@nextcloud/webpack-vue-config": "^7.1.0",
         "@playwright/test": "^1.65.2",
-        "@typescript-eslint/eslint-plugin": "^8.74.0",
-        "@typescript-eslint/parser": "^8.74.0",
-        "@vitejs/plugin-vue": "^6.0.11",
-        "@vitest/coverage-v8": "^5.1.1",
-        "@vue/compiler-sfc": "^3.5.46",
+        "@typescript-eslint/eslint-plugin": "^8.75.0",
+        "@typescript-eslint/parser": "^8.75.0",
+        "@vitejs/plugin-vue": "^6.1.1",
+        "@vitest/coverage-v8": "^5.1.2",
+        "@vue/compiler-sfc": "^3.5.47",
         "@vue/test-utils": "^2.6.0",
         "axe-core": "^4.14.1",
-        "eslint": "^10.15.0",
+        "eslint": "^10.16.0",
         "eslint-webpack-plugin": "^6.0.0",
         "jsdom": "^31.0.1",
         "terser-webpack-plugin": "^5.6.1",
-        "vitest": "^5.1.0",
-        "webpack": "^5.112.2",
+        "vitest": "^5.1.2",
+        "webpack": "^5.113.0",
         "webpack-cli": "^6.0.1"
     },
     "browserslist": [
@@ -60,6 +60,7 @@
     ],
     "overrides": {
         "minimatch": "^11.0.1",
-        "glob": "^14.0.2"
+        "glob": "^14.0.2",
+        "typescript-eslint": "^8.75.0"
     }
 }
