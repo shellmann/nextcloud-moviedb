@@ -73,6 +73,11 @@ describe('ImportList', () => {
 		await expectNoAxeViolations(wrapper)
 	})
 
+	it('says which library the titles go to', () => {
+		const wrapper = mountView()
+		expect(wrapper.find('.library-line').text()).toBe('The titles are added to the library “Personal”.')
+	})
+
 	it('shows a notice instead of the form for a viewer', () => {
 		const wrapper = mountView('viewer')
 		expect(wrapper.find('input[type="file"]').exists()).toBe(false)

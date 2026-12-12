@@ -614,7 +614,8 @@
 		"TV show": "Serie TV",
 		"The file has {total} titles, only the first {max} are used.": "Il file contiene {total} titoli, vengono usati solo i primi {max}.",
 		"{count} not found.": "{count} non trovati.",
-		"{count} of {total} selected.": "{count} di {total} selezionati."
+		"{count} of {total} selected.": "{count} di {total} selezionati.",
+		"The titles are added to the library “{name}”.": "I titoli vengono aggiunti alla libreria «{name}»."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

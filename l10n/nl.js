@@ -615,6 +615,7 @@ OC.L10N.register(
         "TV show": "Serie",
         "The file has {total} titles, only the first {max} are used.": "Het bestand bevat {total} titels, alleen de eerste {max} worden gebruikt.",
         "{count} not found.": "{count} niet gevonden.",
-        "{count} of {total} selected.": "{count} van {total} geselecteerd."
+        "{count} of {total} selected.": "{count} van {total} geselecteerd.",
+        "The titles are added to the library “{name}”.": "De titels worden toegevoegd aan de bibliotheek “{name}”."
     },
 "nplurals=2; plural=(n != 1);");

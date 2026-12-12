@@ -24,6 +24,9 @@
 		</div>
 
 		<template v-else>
+			<p v-if="libraryName" class="library-line">
+				{{ t('moviedb', 'The titles are added to the library “{name}”.', { name: libraryName }, undefined, { escape: false }) }}
+			</p>
 			<section class="import-section">
 				<p class="section-description">
 					{{ t('moviedb', 'Choose a CSV file with the columns title, year, type (movie or tv) and watched, or a text file with one title per line, such as “Matrix (1999)”. Every title is looked up on TMDB, then you choose which ones to add. The file is read in your browser; up to {max} titles.', { max: maxRows }) }}
@@ -218,6 +221,10 @@ export default {
 	computed: {
 		activeCanEdit() {
 			return this.librariesStore.activeCanEdit
+		},
+
+		libraryName() {
+			return this.librariesStore.activeLibrary?.name ?? ''
 		},
 
 		hasApiKey() {
@@ -427,6 +434,11 @@ export default {
 	border-radius: 8px;
 	padding: 20px;
 	margin-bottom: 24px;
+}
+
+.library-line {
+	font-weight: bold;
+	margin: 0 0 12px;
 }
 
 .section-description {
