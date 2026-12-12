@@ -78,6 +78,25 @@ describe('ImportList', () => {
 		expect(wrapper.find('.library-line').text()).toBe('The titles are added to the library “Personal”.')
 	})
 
+	it('keeps naming the library of a running batch when another one is switched to', async () => {
+		api.getTmdbMovieDetails.mockResolvedValue({ data: { movie: { id: 603, title: 'The Matrix', genres: [] } } })
+		const wrapper = mountView()
+		const libraries = useLibrariesStore()
+		libraries.libraries.push({ id: 2, name: 'Family', role: 'owner', permissionEdit: true })
+		let finish
+		useMoviesStore().create = vi.fn(() => new Promise((resolve) => { finish = resolve }))
+		await chooseFile(wrapper, 'The Matrix (1999)')
+		await wrapper.findAll('button').find((b) => b.text() === 'Add selected').trigger('click')
+		await flushPromises()
+
+		libraries.activeLibraryId = 2
+		await flushPromises()
+		expect(wrapper.find('.library-line').text()).toContain('“Personal”')
+
+		finish({ id: 1 })
+		await flushPromises()
+	})
+
 	it('shows a notice instead of the form for a viewer', () => {
 		const wrapper = mountView('viewer')
 		expect(wrapper.find('input[type="file"]').exists()).toBe(false)

@@ -213,6 +213,8 @@ export default {
 			matching: false,
 			matchProgress: { done: 0, total: 0 },
 			batchProgress: null,
+			// The library of the running batch: it stays fixed even when the active one is switched
+			batchLibraryName: '',
 			leaving: false,
 			run: 0,
 		}
@@ -224,6 +226,7 @@ export default {
 		},
 
 		libraryName() {
+			if (this.batchProgress) { return this.batchLibraryName }
 			return this.librariesStore.activeLibrary?.name ?? ''
 		},
 
@@ -382,6 +385,7 @@ export default {
 				...r.choice,
 				dateWatched: r.watched ?? (this.emptyDate ? '' : todayLocal()),
 			}))
+			this.batchLibraryName = this.librariesStore.activeLibrary?.name ?? ''
 			this.batchProgress = { done: 0, total: entries.length }
 			const common = {
 				language: this.tmdbLanguage,
