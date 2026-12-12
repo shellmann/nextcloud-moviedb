@@ -52,37 +52,52 @@
 		</div>
 
 		<div v-else-if="searchResults.length" class="search-results">
-			<h4>{{ t('moviedb', 'Search Results - Click to select') }}</h4>
+			<h4 v-if="multiSelect">
+				{{ t('moviedb', 'Click a cover to select several titles, or a title to add it on its own') }}
+			</h4>
+			<h4 v-else>
+				{{ t('moviedb', 'Search Results - Click to select') }}
+			</h4>
 			<div class="results-grid">
 				<div
 					v-for="item in searchResults"
 					:key="item.id"
 					class="result-cell"
 					:class="{ selected: multiSelect && selection.has(mediaType, item.id) }">
-					<label v-if="multiSelect" class="result-select">
-						<input
-							type="checkbox"
-							:checked="selection.has(mediaType, item.id)"
-							:disabled="batchBusy"
-							:aria-label="t('moviedb', 'Select {title}', { title: getResultTitle(item) }, undefined, { escape: false })"
-							@change="selection.toggle(mediaType, item)">
-					</label>
 					<div
 						class="result-item"
-						role="button"
-						tabindex="0"
-						:aria-disabled="batchBusy ? 'true' : null"
-						@click="selectResult(item)"
-						@keydown.enter="selectResult(item)"
-						@keydown.space.prevent="selectResult(item)">
-						<img
-							v-if="item.poster_path"
-							:src="getImageUrl(item.poster_path)"
-							alt="">
-						<div v-else class="no-poster">
-							{{ t('moviedb', 'No poster') }}
+						:role="multiSelect ? null : 'button'"
+						:tabindex="multiSelect ? null : 0"
+						:aria-disabled="!multiSelect && batchBusy ? 'true' : null"
+						@click="!multiSelect && selectResult(item)"
+						@keydown.enter="!multiSelect && selectResult(item)"
+						@keydown.space.prevent="!multiSelect && selectResult(item)">
+						<div class="result-poster">
+							<img
+								v-if="item.poster_path"
+								:src="getImageUrl(item.poster_path)"
+								alt="">
+							<div v-else class="no-poster">
+								{{ t('moviedb', 'No poster') }}
+							</div>
+							<label v-if="multiSelect" class="result-select">
+								<input
+									type="checkbox"
+									:checked="selection.has(mediaType, item.id)"
+									:disabled="batchBusy"
+									:aria-label="t('moviedb', 'Select {title}', { title: getResultTitle(item) }, undefined, { escape: false })"
+									@change="selection.toggle(mediaType, item)">
+								<span class="result-tick" aria-hidden="true" />
+							</label>
 						</div>
-						<div class="result-info">
+						<div
+							class="result-info"
+							:role="multiSelect ? 'button' : null"
+							:tabindex="multiSelect ? 0 : null"
+							:aria-disabled="multiSelect && batchBusy ? 'true' : null"
+							@click="multiSelect && selectResult(item)"
+							@keydown.enter="multiSelect && selectResult(item)"
+							@keydown.space.prevent="multiSelect && selectResult(item)">
 							<strong>{{ getResultTitle(item) }}</strong>
 							<span v-if="getResultYear(item)">{{ getResultYear(item) }}</span>
 						</div>
@@ -364,42 +379,81 @@ export default {
 	outline-offset: 2px;
 }
 
-// Round tick on the poster, like the file and photo grids: a dark disc while empty (readable on any poster),
-// the instance's primary colour with a white tick once selected. Still a real checkbox for keyboard and screen readers.
+.result-poster {
+	position: relative;
+	overflow: hidden;
+
+	img,
+	.no-poster {
+		transition: filter 0.15s;
+	}
+}
+
+// A selected cover is greyed and blurred a little, with a big tick on it.
+.result-cell.selected .result-poster {
+	img,
+	.no-poster {
+		filter: grayscale(0.8) blur(2px) brightness(0.7);
+	}
+}
+
+// The whole cover is the checkbox (a real one, for keyboard and screen readers), the disc and tick are drawn beside it.
 .result-select {
 	position: absolute;
-	top: 8px;
-	inset-inline-start: 8px;
-	z-index: 1;
-	display: flex;
+	inset: 0;
+	display: block;
+	cursor: pointer;
 
 	input {
-		appearance: none;
-		width: 26px;
-		height: 26px;
+		position: absolute;
+		inset: 0;
+		box-sizing: border-box;
+		width: 100%;
+		height: 100%;
+		// Nextcloud's global input rules (min-height, padding) must not shrink or shift it
+		min-width: 0;
+		min-height: 0;
+		padding: 0;
 		margin: 0;
-		border: 2px solid #fff;
-		border-radius: 50%;
-		background: rgba(0, 0, 0, 0.45);
+		opacity: 0;
 		cursor: pointer;
-		transition: background-color 0.15s;
-
-		&:checked {
-			border-color: #fff;
-			background: var(--color-primary-element) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 16px no-repeat;
-		}
-
-		&:focus-visible {
-			outline: 2px solid #fff;
-			outline-offset: 0;
-			box-shadow: 0 0 0 4px #000;
-		}
 
 		&:disabled {
-			opacity: 0.5;
 			cursor: default;
 		}
 	}
+}
+
+.result-tick {
+	position: absolute;
+	top: 8px;
+	inset-inline-start: 8px;
+	box-sizing: border-box;
+	width: 28px;
+	height: 28px;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.45);
+	pointer-events: none;
+	transition: all 0.15s;
+}
+
+.result-select input:checked + .result-tick {
+	top: 50%;
+	inset-inline-start: 50%;
+	width: 56px;
+	height: 56px;
+	transform: translate(-50%, -50%);
+	background: var(--color-primary-element) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 32px no-repeat;
+}
+
+.result-select input:focus-visible + .result-tick {
+	outline: 2px solid #fff;
+	box-shadow: 0 0 0 4px #000;
+}
+
+.result-select input:disabled + .result-tick {
+	opacity: 0.5;
 }
 
 .selection-bar {

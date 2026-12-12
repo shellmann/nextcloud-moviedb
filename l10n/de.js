@@ -587,6 +587,7 @@ OC.L10N.register(
         "Could not add: {titles}": "Konnte nicht hinzugefügt werden: {titles}",
         "{count} added.": "{count} hinzugefügt.",
         "Already there: {titles}": "Schon vorhanden: {titles}",
-        "The titles were added to the library \"{name}\", not to the one you switched to.": "Die Titel wurden der Bibliothek „{name}“ hinzugefügt, nicht der, zu der du gewechselt hast."
+        "The titles were added to the library \"{name}\", not to the one you switched to.": "Die Titel wurden der Bibliothek „{name}“ hinzugefügt, nicht der, zu der du gewechselt hast.",
+        "Click a cover to select several titles, or a title to add it on its own": "Klicke auf ein Cover, um mehrere Titel auszuwählen, oder auf einen Titel, um ihn einzeln hinzuzufügen"
     },
 "nplurals=2; plural=(n != 1);");

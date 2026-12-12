@@ -587,6 +587,7 @@ OC.L10N.register(
         "Could not add: {titles}": "Kon niet worden toegevoegd: {titles}",
         "{count} added.": "{count} toegevoegd.",
         "Already there: {titles}": "Al aanwezig: {titles}",
-        "The titles were added to the library \"{name}\", not to the one you switched to.": "De titels zijn toegevoegd aan de bibliotheek \"{name}\", niet aan die waar je naartoe bent gegaan."
+        "The titles were added to the library \"{name}\", not to the one you switched to.": "De titels zijn toegevoegd aan de bibliotheek \"{name}\", niet aan die waar je naartoe bent gegaan.",
+        "Click a cover to select several titles, or a title to add it on its own": "Klik op een cover om meerdere titels te selecteren, of op een titel om die apart toe te voegen"
     },
 "nplurals=2; plural=(n != 1);");
