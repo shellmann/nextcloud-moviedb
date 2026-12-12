@@ -50,7 +50,7 @@ composer test                                     # all tests
 If a test needs a Nextcloud class or interface that is not stubbed yet, add a
 minimal stub to `NextcloudStubs.php`.
 
-The tests use PHPUnit 13, and `phpunit.xml` fails the run on any PHPUnit notice or
+The tests use PHPUnit 12 (PHP 8.3) or 13 (PHP 8.4+), and `phpunit.xml` fails the run on any PHPUnit notice or
 deprecation. Use `createStub()` for a test double that only returns values, and
 `createMock()` only when the test sets expectations on it (`expects()`, `with()`).
 `setUp()` creates the shared doubles as stubs. A test that sets expectations on
