@@ -125,3 +125,34 @@ test('flow 43: Back to Search keeps the query, the results and the ticks', async
 	await expect(tick(page, 'Matrix Reloaded', '2003')).toBeChecked()
 	await expect(main.getByText('1 selected')).toBeVisible()
 })
+
+test('flow 44: Back to Search keeps the query and the ticks on Add TV Show', async ({ admin }) => {
+	const { page } = admin
+	await openApp(page, '/tv/add')
+	const main = page.getByRole('main')
+
+	await search(page, 'TV show title', 'Chernobyl')
+	await tick(page, 'Chernobyl').check()
+	await main.locator('.result-info').filter({ hasText: 'Chernobyl' }).first().click()
+	await main.getByRole('button', { name: 'Back to Search' }).click()
+
+	await expect(main.getByRole('textbox', { name: 'TV show title' })).toHaveValue('Chernobyl')
+	await expect(tick(page, 'Chernobyl')).toBeChecked()
+	await expect(main.getByText('1 selected')).toBeVisible()
+})
+
+test('flow 45: Back to Search keeps the query, the type and the ticks on Add to Watchlist', async ({ admin }) => {
+	const { page } = admin
+	await openApp(page, '/watchlist/add')
+	const main = page.getByRole('main')
+
+	await main.getByText('TV Shows', { exact: true }).click()
+	await search(page, 'TV show title', 'Chernobyl')
+	await tick(page, 'Chernobyl').check()
+	await main.locator('.result-info').filter({ hasText: 'Chernobyl' }).first().click()
+	await main.getByRole('button', { name: 'Back to Search' }).click()
+
+	await expect(main.getByRole('textbox', { name: 'TV show title' })).toHaveValue('Chernobyl')
+	await expect(tick(page, 'Chernobyl')).toBeChecked()
+	await expect(main.getByText('1 selected')).toBeVisible()
+})
