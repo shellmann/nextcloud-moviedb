@@ -398,9 +398,10 @@ export default {
 			reportBatchResult(result, switched ? this.librariesStore.libraries.find((l) => l.id === libraryId)?.name ?? '' : null)
 			if (this.leaving) { return }
 			// What went in or was already there leaves the list; what failed stays to try again
-			const failed = new Set(result.failed)
-			this.rows = this.rows.filter((r) => !r.checked || !r.choice || failed.has(this.titleOf(r.choice.item)))
-			if (result.added.length && !switched && !this.found.length && !this.missing.length) {
+			const keyOf = ({ mediaType, item }) => `${mediaType}:${item.id}`
+			const failed = new Set(result.failedEntries.map(keyOf))
+			this.rows = this.rows.filter((r) => !r.checked || !r.choice || failed.has(keyOf(r.choice)))
+			if (!switched && !this.found.length && !this.missing.length) {
 				this.$router.push({ name: watchlist ? 'watchlist' : 'movies' })
 			}
 		},

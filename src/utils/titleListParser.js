@@ -121,47 +121,59 @@ function detectHeader(line) {
 export function parseTitleList(text) {
 	const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/)
 	const entries = []
-	let header = null
-	let firstContent = true
+	const start = lines.findIndex((l) => l.trim() && !l.trim().startsWith('#'))
+	const header = start >= 0 ? detectHeader(lines[start].trim()) : null
 
-	lines.forEach((raw, index) => {
-		const line = raw.trim()
-		if (!line || line.startsWith('#')) { return }
-
-		if (firstContent) {
-			firstContent = false
-			header = detectHeader(line)
-			if (header) { return }
+	/**
+	 * In a CSV a quoted cell may span lines: join lines until the quotes balance.
+	 *
+	 * @param {number} from index of the first line of the record
+	 * @return {{raw: string, next: number}}
+	 */
+	const readRecord = (from) => {
+		let raw = lines[from]
+		let next = from + 1
+		while (header && (raw.match(/"/g) || []).length % 2 === 1 && next < lines.length) {
+			raw += '\n' + lines[next++]
 		}
+		return { raw, next }
+	}
+
+	for (let index = start < 0 ? lines.length : start + (header ? 1 : 0); index < lines.length;) {
+		const { raw, next } = readRecord(index)
+		const line = raw.trim()
+		const lineNumber = index + 1
+		index = next
+		if (!line || line.startsWith('#')) { continue }
 
 		if (header) {
-			const cells = splitLine(line, header.delimiter)
+			const cells = splitLine(raw, header.delimiter)
 			const at = (names) => {
 				const i = header.cells.findIndex((c) => names.includes(c))
 				return i >= 0 ? cells[i] ?? '' : ''
 			}
 			entries.push({
-				line: index + 1,
+				line: lineNumber,
 				raw,
 				title: at(TITLE_HEADERS).trim(),
 				year: normalizeYear(at(YEAR_HEADERS)),
 				type: normalizeType(at(TYPE_HEADERS)),
 				watched: normalizeDate(at(WATCHED_HEADERS)),
 			})
-			return
+			continue
 		}
 
 		// Plain text: "Title" or "Title (1999)"
 		const match = /^(.*?)\s*\((\d{4})\)\s*$/.exec(line)
 		entries.push({
-			line: index + 1,
+			line: lineNumber,
 			raw,
 			title: (match ? match[1] : line).trim(),
 			year: match ? normalizeYear(match[2]) : null,
 			type: null,
 			watched: null,
 		})
-	})
+	}
 
 	const seen = new Set()
 	const rows = []

@@ -36,7 +36,7 @@ describe('addSelected', () => {
 			language: 'de-DE', dateWatched: '', createMovie, createSeries, onProgress: progress,
 		})
 
-		expect(result).toEqual({ added: ['A', 'B'], duplicates: [], failed: [] })
+		expect(result).toEqual({ added: ['A', 'B'], duplicates: [], failed: [], failedEntries: [] })
 		expect(createMovie.mock.calls[0][0]).toMatchObject({ tmdbId: 1, dateWatched: '' })
 		expect(createSeries.mock.calls[0][0]).toMatchObject({ tmdbId: 2, watchedAt: null, isFavorite: false, language: 'de-DE' })
 		expect(progress).toHaveBeenLastCalledWith(2, 2)
@@ -139,7 +139,7 @@ describe('reportBatchResult', () => {
 	})
 
 	it('stays quiet about the library when it was not switched', () => {
-		reportBatchResult({ added: ['A'], duplicates: [], failed: [] })
+		reportBatchResult({ added: ['A'], duplicates: [], failed: [], failedEntries: [] })
 		expect(showWarning).not.toHaveBeenCalled()
 	})
 })

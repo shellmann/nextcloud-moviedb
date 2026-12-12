@@ -18,7 +18,7 @@ export const BATCH_CONCURRENCY = 3
  * @param {(data: object) => Promise<object|null>} options.createSeries store action
  * @param {(done: number, total: number) => void} [options.onProgress] called after each title
  * @param {() => boolean} [options.shouldStop] true stops starting new titles (the page was left)
- * @return {Promise<{added: string[], duplicates: string[], failed: string[]}>} titles by outcome
+ * @return {Promise<{added: string[], duplicates: string[], failed: string[], failedEntries: object[]}>} titles by outcome
  */
 export async function addSelected(entries, options) {
 	return runBatch(entries, options, async (entry) => {
@@ -51,7 +51,7 @@ export async function addSelected(entries, options) {
  * @param {(data: object) => Promise<object|null>} options.create watchlist store action
  * @param {(done: number, total: number) => void} [options.onProgress] called after each title
  * @param {() => boolean} [options.shouldStop] true stops starting new titles (the page was left)
- * @return {Promise<{added: string[], duplicates: string[], failed: string[]}>} titles by outcome
+ * @return {Promise<{added: string[], duplicates: string[], failed: string[], failedEntries: object[]}>} titles by outcome
  */
 export async function addSelectedToWatchlist(entries, options) {
 	return runBatch(entries, options, async (entry) => {
@@ -91,10 +91,10 @@ export async function addSelectedToWatchlist(entries, options) {
  * @param {(done: number, total: number) => void} [options.onProgress] called after each title
  * @param {() => boolean} [options.shouldStop] checked before each title: true stops starting new ones (the page was left)
  * @param {(entry: object) => Promise<object|null>} handler adds one title
- * @return {Promise<{added: string[], duplicates: string[], failed: string[]}>} titles by outcome
+ * @return {Promise<{added: string[], duplicates: string[], failed: string[], failedEntries: object[]}>} titles by outcome; failedEntries are the entries that failed
  */
 async function runBatch(entries, { onProgress, shouldStop }, handler) {
-	const result = { added: [], duplicates: [], failed: [] }
+	const result = { added: [], duplicates: [], failed: [], failedEntries: [] }
 	let next = 0
 	let done = 0
 
@@ -109,10 +109,12 @@ async function runBatch(entries, { onProgress, shouldStop }, handler) {
 				result.added.push(titleOf(entry))
 			} else {
 				result.failed.push(titleOf(entry))
+				result.failedEntries.push(entry)
 			}
 		} catch (error) {
 			console.error('Failed to add title:', error)
 			result.failed.push(titleOf(entry))
+			result.failedEntries.push(entry)
 		}
 		done++
 		onProgress?.(done, entries.length)

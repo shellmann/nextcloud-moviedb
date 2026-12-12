@@ -149,6 +149,34 @@ describe('ImportList', () => {
 		expect(wrapper.vm.$router.push).not.toHaveBeenCalled()
 	})
 
+	it('keeps only the failed one when two rows share a title', async () => {
+		const heat = (id, year) => ({ id, title: 'Heat', release_date: `${year}-01-01` })
+		api.searchTmdb.mockResolvedValue({ data: { results: [heat(1, 1995), heat(2, 1986)] } })
+		api.getTmdbMovieDetails.mockImplementation(async (id) => ({ data: { movie: { id, title: 'Heat', genres: [] } } }))
+		const wrapper = mountView()
+		useMoviesStore().create = vi.fn(async (data) => (data.tmdbId === 1 ? null : { id: 9 }))
+		await chooseFile(wrapper, 'Heat (1995)\nHeat (1986)')
+		expect(wrapper.findAll('.review-row')).toHaveLength(2)
+		await wrapper.findAll('button').find((b) => b.text() === 'Add selected').trigger('click')
+		await flushPromises()
+
+		// The 1986 one went in, only the 1995 one stays
+		const rows = wrapper.findAll('.review-row')
+		expect(rows).toHaveLength(1)
+		expect(rows[0].text()).toContain('1995')
+	})
+
+	it('goes back to the list when everything was already there', async () => {
+		api.getTmdbMovieDetails.mockResolvedValue({ data: { movie: { id: 603, title: 'The Matrix', genres: [] } } })
+		const wrapper = mountView()
+		useMoviesStore().create = vi.fn(async () => ({ duplicate: true }))
+		await chooseFile(wrapper, 'The Matrix (1999)')
+		await wrapper.findAll('button').find((b) => b.text() === 'Add selected').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.vm.$router.push).toHaveBeenCalledWith({ name: 'movies' })
+	})
+
 	it('reports a file without titles', async () => {
 		const wrapper = mountView()
 		await chooseFile(wrapper, '\n# nothing\n')

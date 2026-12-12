@@ -55,4 +55,15 @@ describe('matchRow', () => {
 		const many = Array.from({ length: 9 }, (_, i) => movie(i, `Other ${i}`, '2000-01-01'))
 		expect(matchRow({ title: 'x', year: null }, many).alternatives).toHaveLength(5)
 	})
+
+	it('is confident about exact titles in other scripts', () => {
+		expect(matchRow({ title: 'Паразиты', year: 2019 }, [movie(1, 'Паразиты', '2019-05-30')]).confident).toBe(true)
+		expect(matchRow({ title: '寄生虫', year: null }, [movie(2, '寄生虫', '2019-05-30')]).confident).toBe(true)
+		expect(matchRow({ title: 'طفيلي', year: null }, [movie(3, 'طفيلي', '2019-05-30')]).confident).toBe(true)
+	})
+
+	it('still ignores Latin accents but tells apart kana that differ by a mark', () => {
+		expect(matchRow({ title: 'Amelie', year: null }, [movie(1, 'Amélie', '2001-04-25')]).confident).toBe(true)
+		expect(matchRow({ title: 'か', year: null }, [movie(2, 'が', '2001-04-25')]).confident).toBe(false)
+	})
 })

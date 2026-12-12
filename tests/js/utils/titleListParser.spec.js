@@ -54,4 +54,16 @@ describe('parseTitleList', () => {
 	it('returns nothing for an empty file', () => {
 		expect(parseTitleList('  \n\n').rows).toEqual([])
 	})
+
+	it('reads a quoted cell that spans several lines as one record', () => {
+		const { rows } = parseTitleList('title,year\n"Line one\nline two",2001\nSecond,2002')
+		expect(rows.map((r) => [r.title, r.year, r.line])).toEqual([
+			['Line one\nline two', 2001, 2],
+			['Second', 2002, 4],
+		])
+	})
+
+	it('does not let a stray quote in plain text swallow the next lines', () => {
+		expect(parseTitleList('12" Singles\nHeat').rows.map((r) => r.title)).toEqual(['12" Singles', 'Heat'])
+	})
 })

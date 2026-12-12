@@ -4,15 +4,17 @@
 
 /**
  * @param {string} value a title
- * @return {string} lower case, without accents and punctuation, single spaces
+ * @return {string} lower case, without accents (Latin) and punctuation, single spaces
  */
 export function normalizeTitle(value) {
 	return (value || '')
 		.normalize('NFD')
-		.replace(/[̀-ͯ]/g, '')
+		// Accents go from Latin letters only: in other scripts a mark changes the letter
+		.replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+		.normalize('NFC')
 		.toLowerCase()
 		.replace(/&/g, ' and ')
-		.replace(/[^a-z0-9]+/g, ' ')
+		.replace(/[^\p{L}\p{N}]+/gu, ' ')
 		.trim()
 }
 
