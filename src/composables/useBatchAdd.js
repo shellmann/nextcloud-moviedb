@@ -138,12 +138,12 @@ export function reportBatchResult(result, otherLibraryName = null) {
 		showSuccess(t('moviedb', '{count} added.', { count: result.added.length }))
 	}
 	if (result.added.length && otherLibraryName !== null) {
-		showWarning(t('moviedb', 'The titles were added to the library "{name}", not to the one you switched to.', { name: otherLibraryName }, undefined, { escape: false }))
+		showWarning(t('moviedb', 'The titles were added to the library "{name}", not to the one you switched to.', { name: otherLibraryName }))
 	}
 	if (result.duplicates.length) {
-		showWarning(t('moviedb', 'Already there: {titles}', { titles: result.duplicates.join(', ') }, undefined, { escape: false }))
+		showWarning(t('moviedb', 'Already there: {titles}', { titles: result.duplicates.join(', ') }))
 	}
 	if (result.failed.length) {
-		showError(t('moviedb', 'Could not add: {titles}', { titles: result.failed.join(', ') }, undefined, { escape: false }))
+		showError(t('moviedb', 'Could not add: {titles}', { titles: result.failed.join(', ') }))
 	}
 }

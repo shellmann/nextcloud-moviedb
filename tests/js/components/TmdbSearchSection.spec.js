@@ -193,6 +193,10 @@ describe('TmdbSearchSection multi-select (#138)', () => {
 })
 
 describe('TmdbSearchSection checkbox label', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+	})
+
 	it('does not HTML-escape the title in the label', async () => {
 		const wrapper = mount(TmdbSearchSection, {
 			props: { multiSelect: true },
