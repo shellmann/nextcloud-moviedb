@@ -147,6 +147,19 @@ export default {
 		},
 	},
 
+	watch: {
+		// The search section is only hidden while a title is open: put the focus where the user is
+		// (the "Back to Search" button, then the search field again), not on the hidden result
+		selectedMovie(value) {
+			this.$nextTick(() => {
+				const target = value
+					? this.$el?.querySelector('.form-header button')
+					: this.$el?.querySelector('input[type="text"]')
+				target?.focus()
+			})
+		},
+	},
+
 	beforeUnmount() {
 		// A running batch stops starting new titles and leaves the shared selection and the router alone
 		this.leaving = true

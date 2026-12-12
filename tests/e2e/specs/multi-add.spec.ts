@@ -119,7 +119,10 @@ test('flow 43: Back to Search keeps the query, the results and the ticks', async
 	// Open the details of another result, then go back
 	await main.locator('.result-info').filter({ hasText: 'Matrix Reloaded' }).first().click()
 	await expect(main.getByRole('button', { name: 'Back to Search' })).toBeVisible()
+	// The focus moves to the details, not on the hidden result
+	await expect(main.getByRole('button', { name: 'Back to Search' })).toBeFocused()
 	await main.getByRole('button', { name: 'Back to Search' }).click()
+	await expect(main.getByRole('textbox', { name: 'Movie title' })).toBeFocused()
 
 	await expect(main.getByRole('textbox', { name: 'Movie title' })).toHaveValue('Matrix Reloaded')
 	await expect(tick(page, 'Matrix Reloaded', '2003')).toBeChecked()
@@ -134,7 +137,9 @@ test('flow 44: Back to Search keeps the query and the ticks on Add TV Show', asy
 	await search(page, 'TV show title', 'Chernobyl')
 	await tick(page, 'Chernobyl').check()
 	await main.locator('.result-info').filter({ hasText: 'Chernobyl' }).first().click()
+	await expect(main.getByRole('button', { name: 'Back to Search' })).toBeFocused()
 	await main.getByRole('button', { name: 'Back to Search' }).click()
+	await expect(main.getByRole('textbox', { name: 'TV show title' })).toBeFocused()
 
 	await expect(main.getByRole('textbox', { name: 'TV show title' })).toHaveValue('Chernobyl')
 	await expect(tick(page, 'Chernobyl')).toBeChecked()
@@ -150,7 +155,9 @@ test('flow 45: Back to Search keeps the query, the type and the ticks on Add to 
 	await search(page, 'TV show title', 'Chernobyl')
 	await tick(page, 'Chernobyl').check()
 	await main.locator('.result-info').filter({ hasText: 'Chernobyl' }).first().click()
+	await expect(main.getByRole('button', { name: 'Back to Search' })).toBeFocused()
 	await main.getByRole('button', { name: 'Back to Search' }).click()
+	await expect(main.getByRole('textbox', { name: 'TV show title' })).toBeFocused()
 
 	await expect(main.getByRole('textbox', { name: 'TV show title' })).toHaveValue('Chernobyl')
 	await expect(tick(page, 'Chernobyl')).toBeChecked()

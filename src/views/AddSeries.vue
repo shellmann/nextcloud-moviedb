@@ -228,6 +228,19 @@ export default {
 		},
 	},
 
+	watch: {
+		// The search section is only hidden while a title is open: put the focus where the user is
+		// (the "Back to Search" button, then the search field again), not on the hidden result
+		selectedSeries(value) {
+			this.$nextTick(() => {
+				const target = value
+					? this.$el?.querySelector('.form-header button')
+					: this.$el?.querySelector('input[type="text"]')
+				target?.focus()
+			})
+		},
+	},
+
 	created() {
 		this.platformsStore.fetchAll()
 	},
