@@ -379,7 +379,7 @@ class SeriesRefreshServiceTest extends TestCase {
         $dirty = $this->series('Ended');
         $dirty->setNumberOfSeasons(9);
         $stored = $this->series('Returning Series');
-        $this->seriesMapper->method('find')->with($dirty->getId())->willReturn($stored);
+        $this->seriesMapper->expects($this->atLeastOnce())->method('find')->with($dirty->getId())->willReturn($stored);
         $this->seriesMapper->expects($this->once())->method('update')->with($stored);
 
         $this->service()->markRefreshed($dirty);

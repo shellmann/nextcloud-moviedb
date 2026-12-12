@@ -109,7 +109,7 @@ class WatchlistControllerTest extends TestCase {
         $this->service = $this->createMock(WatchlistService::class);
         $item = $this->makeItem(5, 'series', 1399);
 
-        $this->service->method('find')->with(5, self::LIBRARY_ID)->willReturn($item);
+        $this->service->expects($this->atLeastOnce())->method('find')->with(5, self::LIBRARY_ID)->willReturn($item);
         $this->request->method('getParam')->willReturnCallback(
             fn($k, $d = null) => $k === 'language' ? 'en-US' : $d
         );
@@ -154,8 +154,8 @@ class WatchlistControllerTest extends TestCase {
         $existing->setId(42);
         $existing->setTitle('Game of Thrones');
 
-        $this->service->method('find')->with(5, self::LIBRARY_ID)->willReturn($item);
-        $this->seriesService->method('findByTmdbId')->with(self::LIBRARY_ID, 1399)->willReturn($existing);
+        $this->service->expects($this->atLeastOnce())->method('find')->with(5, self::LIBRARY_ID)->willReturn($item);
+        $this->seriesService->expects($this->atLeastOnce())->method('findByTmdbId')->with(self::LIBRARY_ID, 1399)->willReturn($existing);
 
         // No second import, no TMDB round trips — the existing show is reused (#147).
         $this->seriesService->expects($this->never())->method('createFromTmdb');
@@ -293,7 +293,7 @@ class WatchlistControllerTest extends TestCase {
         $this->service = $this->createMock(WatchlistService::class);
         $item = $this->makeItem(7, 'movie', 27205);
 
-        $this->service->method('find')->with(7, self::LIBRARY_ID)->willReturn($item);
+        $this->service->expects($this->atLeastOnce())->method('find')->with(7, self::LIBRARY_ID)->willReturn($item);
         $this->request->method('getParams')->willReturn([]);
         $this->request->method('getParam')->willReturnCallback(fn($k, $d = null) => $d);
         $this->tmdbService->method('getMovieDetails')->willReturn(['runtime' => 148]);

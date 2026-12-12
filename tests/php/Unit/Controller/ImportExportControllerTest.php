@@ -76,7 +76,7 @@ class ImportExportControllerTest extends TestCase {
         $path = tempnam(sys_get_temp_dir(), 'moviedb-test');
         file_put_contents($path, $content);
         $this->tempFiles[] = $path;
-        $this->request->method('getUploadedFile')->with('file')->willReturn([
+        $this->request->expects($this->atLeastOnce())->method('getUploadedFile')->with('file')->willReturn([
             'error' => $error, 'tmp_name' => $path, 'size' => $size ?? strlen($content),
         ]);
     }

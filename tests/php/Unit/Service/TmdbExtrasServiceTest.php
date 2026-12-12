@@ -40,7 +40,7 @@ class TmdbExtrasServiceTest extends TestCase {
         $this->tmdb->expects($this->once())->method('getExtras')
             ->with('tv', 42, 'alice', 'de-DE', 'DE')->willReturn(self::EXTRAS);
         $this->cache = $this->createMock(ICache::class);
-        $this->cache->method('get')->with('extras-tv-42-de-DE-DE')->willReturn(null);
+        $this->cache->expects($this->atLeastOnce())->method('get')->with('extras-tv-42-de-DE-DE')->willReturn(null);
         $this->cache->expects($this->once())->method('set')
             ->with('extras-tv-42-de-DE-DE', self::EXTRAS, TmdbExtrasService::TTL);
 

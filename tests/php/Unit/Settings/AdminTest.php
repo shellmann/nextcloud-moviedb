@@ -37,7 +37,7 @@ class AdminTest extends TestCase {
 
     public function testSectionUsesDarkAppIcon(): void {
         $urlGenerator = $this->createMock(IURLGenerator::class);
-        $urlGenerator->method('imagePath')->with('moviedb', 'app-dark.svg')->willReturn('/apps/moviedb/img/app-dark.svg');
+        $urlGenerator->expects($this->atLeastOnce())->method('imagePath')->with('moviedb', 'app-dark.svg')->willReturn('/apps/moviedb/img/app-dark.svg');
 
         $this->assertSame('/apps/moviedb/img/app-dark.svg', (new AdminSection($urlGenerator))->getIcon());
     }

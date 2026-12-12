@@ -101,7 +101,7 @@ class ReleaseNotificationServiceTest extends TestCase {
 
     public function testNotifiesOwnerAndMemberOnceAndStampsTheEpisodes(): void {
         $this->episodes = $this->createMock(EpisodeMapper::class);
-        $this->episodes->method('findToNotify')->with('2026-11-04', '2026-11-06')->willReturn([$this->row(1, 1)]);
+        $this->episodes->expects($this->atLeastOnce())->method('findToNotify')->with('2026-11-04', '2026-11-06')->willReturn([$this->row(1, 1)]);
         $this->episodes->expects($this->once())->method('markNotified')->with([1 => '2026-11-06'], $this->matchesRegularExpression('/^\d{4}-\d{2}-\d{2} /'));
 
         $count = $this->service()->notifyAiredEpisodes('2026-11-06');
@@ -174,7 +174,7 @@ class ReleaseNotificationServiceTest extends TestCase {
         $item->setTitle('Dune Part Three');
         $item->setMediaType('movie');
         $item->setReleaseDate('2026-11-06');
-        $this->watchlist->method('findToNotify')->with('2026-11-04', '2026-11-06')->willReturn([$item]);
+        $this->watchlist->expects($this->atLeastOnce())->method('findToNotify')->with('2026-11-04', '2026-11-06')->willReturn([$item]);
         $this->watchlist->expects($this->once())->method('markReleaseNotified')->with([9 => '2026-11-06'], $this->anything());
 
         $this->assertSame(2, $this->service()->notifyReleasedWatchlist('2026-11-06'));

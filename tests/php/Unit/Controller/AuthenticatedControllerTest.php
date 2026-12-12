@@ -79,7 +79,7 @@ class AuthenticatedControllerTest extends TestCase {
     #[DataProvider('mediaTypeProvider')]
     public function testMediaTypeParam(?string $rawValue, ?string $expected): void {
         $this->request = $this->createMock(IRequest::class);
-        $this->request->method('getParam')->with('mediaType')->willReturn($rawValue);
+        $this->request->expects($this->atLeastOnce())->method('getParam')->with('mediaType')->willReturn($rawValue);
 
         $controller = $this->createAuthenticatedController();
 

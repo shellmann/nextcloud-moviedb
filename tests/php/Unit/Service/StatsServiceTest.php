@@ -158,7 +158,7 @@ class StatsServiceTest extends TestCase {
             ->method('getCountByPlatform')
             ->with(self::LIBRARY_ID, null)
             ->willReturn([1 => 5]);
-        $this->platformMapper->method('find')->with(1)->willReturn($this->makePlatform(1, 'Netflix'));
+        $this->platformMapper->expects($this->atLeastOnce())->method('find')->with(1)->willReturn($this->makePlatform(1, 'Netflix'));
 
         $result = $this->service()->getStatsByPlatform('testuser', self::LIBRARY_ID);
 
@@ -172,7 +172,7 @@ class StatsServiceTest extends TestCase {
             ->method('getCountByPlatform')
             ->with(self::LIBRARY_ID, 'movie')
             ->willReturn([2 => 3]);
-        $this->platformMapper->method('find')->with(2)->willReturn($this->makePlatform(2, 'HBO Max'));
+        $this->platformMapper->expects($this->atLeastOnce())->method('find')->with(2)->willReturn($this->makePlatform(2, 'HBO Max'));
 
         $result = $this->service()->getStatsByPlatform('testuser', self::LIBRARY_ID, 'movie');
 

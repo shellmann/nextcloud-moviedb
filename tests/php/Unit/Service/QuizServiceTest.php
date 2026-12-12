@@ -80,9 +80,9 @@ class QuizServiceTest extends TestCase {
     }
 
     private function load(array $movies, array $series = [], array $watches = []): void {
-        $this->movieMapper->method('findAllByLibrary')->with(self::LIB)->willReturn($movies);
-        $this->seriesMapper->method('findAllByLibrary')->with(self::LIB)->willReturn($series);
-        $this->watchMapper->method('findAllByLibraryAndUser')->with(self::LIB, self::USER)->willReturn($watches);
+        $this->movieMapper->expects($this->atLeastOnce())->method('findAllByLibrary')->with(self::LIB)->willReturn($movies);
+        $this->seriesMapper->expects($this->atLeastOnce())->method('findAllByLibrary')->with(self::LIB)->willReturn($series);
+        $this->watchMapper->expects($this->atLeastOnce())->method('findAllByLibraryAndUser')->with(self::LIB, self::USER)->willReturn($watches);
     }
 
     private function tenMovies(): array {

@@ -74,7 +74,7 @@ class UpcomingCalendarProviderTest extends TestCase {
     public function testTheUserSettingHidesTheCalendar(): void {
         $this->config = $this->createMock(IUserConfig::class);
         $this->source = $this->createMock(UpcomingEventSource::class);
-        $this->config->method('getValueString')->with('alice', 'moviedb', 'show_calendar', '1')->willReturn('0');
+        $this->config->expects($this->atLeastOnce())->method('getValueString')->with('alice', 'moviedb', 'show_calendar', '1')->willReturn('0');
         $this->source->expects($this->never())->method('eventsFor');
 
         $this->assertSame([], $this->provider()->getCalendars('principals/users/alice'));
