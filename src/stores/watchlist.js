@@ -180,9 +180,10 @@ export const useWatchlistStore = defineStore('watchlist', {
 		 * Adds a new item to the watchlist.
 		 *
 		 * @param {object} itemData - Watchlist item data
+		 * @param {{silent?: boolean}} [options] silent: no toasts, a duplicate comes back as `{duplicate: true}`
 		 * @return {Promise<object | null>} The created item or null on error
 		 */
-		async create(itemData) {
+		async create(itemData, { silent = false } = {}) {
 			try {
 				const libraryId = useLibrariesStore().activeLibraryId
 				const payload = libraryId !== null ? { ...itemData, libraryId } : itemData
@@ -190,7 +191,9 @@ export const useWatchlistStore = defineStore('watchlist', {
 				this.items.unshift(response.data.item)
 				this.total++
 				this.totalUnfiltered++
-				if (response.data.alreadyWatched) {
+				if (silent) {
+					// the caller reports a summary
+				} else if (response.data.alreadyWatched) {
 					showSuccess(t('moviedb', 'Added to watchlist. You\'ve seen this one before — this will be logged as a rewatch when you mark it watched.'))
 				} else if (response.data.alreadyTracked) {
 					showSuccess(t('moviedb', 'Added to watchlist. This show is already in your TV shows.'))
@@ -200,6 +203,9 @@ export const useWatchlistStore = defineStore('watchlist', {
 				return response.data
 			} catch (error) {
 				console.error('Failed to add to watchlist:', error)
+				if (silent) {
+					return error.response?.status === 409 ? { duplicate: true } : null
+				}
 				if (error.response?.status === 409) {
 					showError(t('moviedb', 'This title is already in your watchlist.'))
 				} else {

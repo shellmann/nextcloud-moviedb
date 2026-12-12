@@ -584,8 +584,8 @@ OC.L10N.register(
         "Add selected": "Añadir seleccionados",
         "Clear selection": "Borrar selección",
         "Adding {done} of {total}…": "Añadiendo {done} de {total}…",
-        "{count} added to your library.": "{count} añadidos a tu biblioteca.",
-        "Already in your library: {titles}": "Ya están en tu biblioteca: {titles}",
-        "Could not add: {titles}": "No se pudo añadir: {titles}"
+        "Could not add: {titles}": "No se pudo añadir: {titles}",
+        "{count} added.": "{count} añadidos.",
+        "Already there: {titles}": "Ya existen: {titles}"
     },
 "nplurals=2; plural=(n != 1);");

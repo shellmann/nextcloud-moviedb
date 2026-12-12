@@ -584,8 +584,8 @@ OC.L10N.register(
         "Add selected": "Selectie toevoegen",
         "Clear selection": "Selectie wissen",
         "Adding {done} of {total}…": "{done} van {total} toevoegen…",
-        "{count} added to your library.": "{count} toegevoegd aan je bibliotheek.",
-        "Already in your library: {titles}": "Al in je bibliotheek: {titles}",
-        "Could not add: {titles}": "Kon niet worden toegevoegd: {titles}"
+        "Could not add: {titles}": "Kon niet worden toegevoegd: {titles}",
+        "{count} added.": "{count} toegevoegd.",
+        "Already there: {titles}": "Al aanwezig: {titles}"
     },
 "nplurals=2; plural=(n != 1);");

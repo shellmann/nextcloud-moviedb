@@ -19,6 +19,76 @@ export const BATCH_CONCURRENCY = 3
  * @return {Promise<{added: string[], duplicates: string[], failed: string[]}>} titles by outcome
  */
 export async function addSelected(entries, options) {
+	return runBatch(entries, options.onProgress, async (entry) => {
+		if (entry.mediaType === MEDIA_TYPE.SERIES) {
+			const { data } = await api.getTmdbSeriesDetails(entry.item.id, options.language)
+			return options.createSeries({
+				...seriesPayloadFromDetails(data.series),
+				isFavorite: false,
+				language: options.language,
+				platformId: null,
+				// Like the single form: the TMDB language, when it is one of the known languages
+				languageWatched: LANGUAGE_OPTIONS.some((l) => l.id === options.language) ? options.language : null,
+				rating: null,
+				watchedAt: options.dateWatched || null,
+			})
+		}
+		const { data } = await api.getTmdbMovieDetails(entry.item.id, options.language)
+		return options.createMovie(moviePayloadFromDetails(data.movie, options.dateWatched))
+	})
+}
+
+/**
+ * Puts the given search results on the watchlist. Movies come straight from the
+ * search result; shows get their details first (a usable first-air year), like
+ * the single form.
+ *
+ * @param {Array<{mediaType: string, item: object}>} entries ticked search results
+ * @param {object} options
+ * @param {string} options.language TMDB language for the show details
+ * @param {(data: object) => Promise<object|null>} options.create watchlist store action
+ * @param {(done: number, total: number) => void} [options.onProgress] called after each title
+ * @return {Promise<{added: string[], duplicates: string[], failed: string[]}>} titles by outcome
+ */
+export async function addSelectedToWatchlist(entries, options) {
+	return runBatch(entries, options.onProgress, async (entry) => {
+		const base = { notes: '', priority: 0, mediaType: entry.mediaType }
+		if (entry.mediaType === MEDIA_TYPE.SERIES) {
+			const { data } = await api.getTmdbSeriesDetails(entry.item.id, options.language)
+			const d = data.series
+			return options.create({
+				...base,
+				tmdbId: d.id,
+				title: d.name,
+				posterPath: d.poster_path,
+				overview: d.overview,
+				releaseDate: d.first_air_date,
+				genreIds: d.genres?.map((g) => g.id) || [],
+			})
+		}
+		const m = entry.item
+		return options.create({
+			...base,
+			tmdbId: m.id,
+			title: m.title,
+			posterPath: m.poster_path,
+			overview: m.overview,
+			releaseDate: m.release_date,
+			genreIds: m.genre_ids || [],
+		})
+	})
+}
+
+/**
+ * Runs `handler` for every entry, at most BATCH_CONCURRENCY at a time, and sorts
+ * the outcomes: a falsy result or an exception is a failure, `{duplicate: true}` a duplicate.
+ *
+ * @param {Array<{mediaType: string, item: object}>} entries ticked search results
+ * @param {((done: number, total: number) => void) | undefined} onProgress called after each title
+ * @param {(entry: object) => Promise<object|null>} handler adds one title
+ * @return {Promise<{added: string[], duplicates: string[], failed: string[]}>} titles by outcome
+ */
+async function runBatch(entries, onProgress, handler) {
 	const result = { added: [], duplicates: [], failed: [] }
 	let next = 0
 	let done = 0
@@ -27,23 +97,7 @@ export async function addSelected(entries, options) {
 
 	const addOne = async (entry) => {
 		try {
-			let outcome
-			if (entry.mediaType === MEDIA_TYPE.SERIES) {
-				const { data } = await api.getTmdbSeriesDetails(entry.item.id, options.language)
-				outcome = await options.createSeries({
-					...seriesPayloadFromDetails(data.series),
-					isFavorite: false,
-					language: options.language,
-					platformId: null,
-					// Like the single form: the TMDB language, when it is one of the known languages
-					languageWatched: LANGUAGE_OPTIONS.some((l) => l.id === options.language) ? options.language : null,
-					rating: null,
-					watchedAt: options.dateWatched || null,
-				})
-			} else {
-				const { data } = await api.getTmdbMovieDetails(entry.item.id, options.language)
-				outcome = await options.createMovie(moviePayloadFromDetails(data.movie, options.dateWatched))
-			}
+			const outcome = await handler(entry)
 			if (outcome?.duplicate) {
 				result.duplicates.push(titleOf(entry))
 			} else if (outcome) {
@@ -56,7 +110,7 @@ export async function addSelected(entries, options) {
 			result.failed.push(titleOf(entry))
 		}
 		done++
-		options.onProgress?.(done, entries.length)
+		onProgress?.(done, entries.length)
 	}
 
 	const worker = async () => {
@@ -75,10 +129,10 @@ export async function addSelected(entries, options) {
  */
 export function reportBatchResult(result) {
 	if (result.added.length) {
-		showSuccess(t('moviedb', '{count} added to your library.', { count: result.added.length }))
+		showSuccess(t('moviedb', '{count} added.', { count: result.added.length }))
 	}
 	if (result.duplicates.length) {
-		showWarning(t('moviedb', 'Already in your library: {titles}', { titles: result.duplicates.join(', ') }))
+		showWarning(t('moviedb', 'Already there: {titles}', { titles: result.duplicates.join(', ') }))
 	}
 	if (result.failed.length) {
 		showError(t('moviedb', 'Could not add: {titles}', { titles: result.failed.join(', ') }))

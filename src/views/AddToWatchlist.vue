@@ -91,7 +91,15 @@
 		</div>
 
 		<!-- Search Section (shown when no movie is selected) -->
-		<TmdbSearchSection v-else :allowTypeToggle="true" @select="selectItem" />
+		<TmdbSearchSection
+			v-else
+			:allowTypeToggle="true"
+			multiSelect
+			:showDateOption="false"
+			:batchBusy="batchProgress !== null"
+			:batchProgress="batchProgress"
+			@select="selectItem"
+			@addSelected="addSelectedTitles" />
 	</div>
 </template>
 
@@ -102,7 +110,9 @@ import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
 import PlaylistPlus from 'vue-material-design-icons/PlaylistPlus.vue'
 import ApiKeyAdminHint from '../components/ApiKeyAdminHint.vue'
 import TmdbSearchSection from '../components/TmdbSearchSection.vue'
+import { addSelectedToWatchlist, reportBatchResult } from '../composables/useBatchAdd.js'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
+import { useSearchSelection } from '../composables/useSearchSelection.js'
 import { getPriorityOptions, MEDIA_TYPE } from '../constants.js'
 import api from '../services/api.js'
 import { useLibrariesStore } from '../stores/libraries.js'
@@ -127,7 +137,8 @@ export default {
 		const settingsStore = useSettingsStore()
 		const moviesStore = useMoviesStore()
 		const librariesStore = useLibrariesStore()
-		return { watchlistStore, settingsStore, moviesStore, librariesStore }
+		const selection = useSearchSelection()
+		return { watchlistStore, settingsStore, moviesStore, librariesStore, selection }
 	},
 
 	data() {
@@ -139,6 +150,7 @@ export default {
 			selectedPriority: null,
 			priorityOptions: getPriorityOptions(),
 			saving: false,
+			batchProgress: null,
 		}
 	},
 
@@ -160,8 +172,28 @@ export default {
 		},
 	},
 
+	beforeUnmount() {
+		if (this.batchProgress === null) { this.selection.clear() }
+	},
+
 	methods: {
 		getPosterUrl,
+		async addSelectedTitles({ entries }) {
+			if (this.batchProgress !== null || !entries.length) { return }
+			this.batchProgress = { done: 0, total: entries.length }
+			const result = await addSelectedToWatchlist(entries, {
+				language: this.tmdbLanguage,
+				create: (data) => this.watchlistStore.create(data, { silent: true }),
+				onProgress: (done, total) => { this.batchProgress = { done, total } },
+			})
+			this.batchProgress = null
+			this.selection.clear()
+			reportBatchResult(result)
+			if (result.added.length) {
+				this.$router.push({ name: 'watchlist' })
+			}
+		},
+
 		async selectItem(item, mediaType) {
 			this.mediaType = mediaType || MEDIA_TYPE.MOVIE
 			if (this.mediaType === MEDIA_TYPE.SERIES) {

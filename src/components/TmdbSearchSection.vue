@@ -102,7 +102,7 @@
 			<strong aria-live="polite">
 				{{ t('moviedb', '{count} selected', { count: selection.count.value }) }}
 			</strong>
-			<NcCheckboxRadioSwitch v-model="emptyDate" :disabled="batchBusy">
+			<NcCheckboxRadioSwitch v-if="showDateOption" v-model="emptyDate" :disabled="batchBusy">
 				{{ t('moviedb', 'Leave the watch date empty') }}
 			</NcCheckboxRadioSwitch>
 			<NcButton
@@ -169,6 +169,12 @@ export default {
 		multiSelect: {
 			type: Boolean,
 			default: false,
+		},
+
+		/** Show "Leave the watch date empty" (not for the watchlist, which has no watch date). */
+		showDateOption: {
+			type: Boolean,
+			default: true,
 		},
 
 		/** A batch add is running: the selection bar is locked. */

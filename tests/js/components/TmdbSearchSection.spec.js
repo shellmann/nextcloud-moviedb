@@ -175,4 +175,11 @@ describe('TmdbSearchSection multi-select (#138)', () => {
 		await wrapper.find('.result-select input').setValue(true)
 		await expectNoAxeViolations(wrapper)
 	})
+
+	it('hides the watch-date option when showDateOption is off', async () => {
+		const wrapper = mountComponent({ multiSelect: true, showDateOption: false })
+		await wrapper.setData({ searchResults: results })
+		await wrapper.find('.result-select input').setValue(true)
+		expect(wrapper.find('.selection-bar').text()).not.toContain('Leave the watch date empty')
+	})
 })

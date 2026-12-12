@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { addSelected, BATCH_CONCURRENCY } from '@/composables/useBatchAdd.js'
+import { addSelected, addSelectedToWatchlist, BATCH_CONCURRENCY } from '@/composables/useBatchAdd.js'
 
 vi.mock('@nextcloud/dialogs', () => ({
 	showError: vi.fn(),
@@ -77,5 +77,34 @@ describe('addSelected', () => {
 		expect(result.added).toHaveLength(10)
 		expect(peak).toBeLessThanOrEqual(BATCH_CONCURRENCY)
 		expect(peak).toBeGreaterThan(1)
+	})
+})
+
+describe('addSelectedToWatchlist', () => {
+	beforeEach(() => {
+		vi.clearAllMocks()
+		api.getTmdbSeriesDetails.mockImplementation(async (id) => ({
+			data: { series: { id, name: `s${id}`, first_air_date: '2020-01-01', genres: [{ id: 18 }] } },
+		}))
+	})
+
+	it('adds movies from the search result without a TMDB call and shows with their details', async () => {
+		const create = vi.fn().mockResolvedValue({ item: {} })
+		const movieEntry = { mediaType: 'movie', item: { id: 7, title: 'Alien', release_date: '1979-05-25', genre_ids: [27] } }
+
+		const result = await addSelectedToWatchlist([movieEntry, show(8, 'Show')], { language: 'en-US', create })
+
+		expect(result.added).toEqual(['Alien', 'Show'])
+		expect(api.getTmdbMovieDetails).not.toHaveBeenCalled()
+		const calls = create.mock.calls.map((c) => c[0])
+		expect(calls.find((c) => c.tmdbId === 7)).toMatchObject({ mediaType: 'movie', releaseDate: '1979-05-25', genreIds: [27] })
+		expect(calls.find((c) => c.tmdbId === 8)).toMatchObject({ mediaType: 'series', title: 's8', releaseDate: '2020-01-01', genreIds: [18] })
+	})
+
+	it('reports a duplicate and a failure', async () => {
+		const create = vi.fn().mockResolvedValueOnce({ duplicate: true }).mockResolvedValueOnce(null)
+		const result = await addSelectedToWatchlist([movie(1, 'A'), movie(2, 'B')], { language: 'en-US', create })
+		expect(result.duplicates).toEqual(['A'])
+		expect(result.failed).toEqual(['B'])
 	})
 })
