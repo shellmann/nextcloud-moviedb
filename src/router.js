@@ -5,6 +5,7 @@ import AddToWatchlist from './views/AddToWatchlist.vue'
 import Dashboard from './views/Dashboard.vue'
 import EditMovie from './views/EditMovie.vue'
 import EditSeries from './views/EditSeries.vue'
+import ImportList from './views/ImportList.vue'
 import Libraries from './views/Libraries.vue'
 import MovieDetail from './views/MovieDetail.vue'
 import MovieList from './views/MovieList.vue'
@@ -74,6 +75,11 @@ const routes = [
 		path: '/watchlist/add',
 		name: 'add-to-watchlist',
 		component: AddToWatchlist,
+	},
+	{
+		path: '/import',
+		name: 'import-list',
+		component: ImportList,
 	},
 	{
 		path: '/quiz',

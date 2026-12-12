@@ -8,11 +8,11 @@ const KNOWN: Record<string, KnownViolation[]> = {}
 
 for (const scheme of ['light', 'dark'] as const) {
 	test(`axe on every main view (${scheme})`, async ({ admin, library }) => {
-		test.setTimeout(240_000) // eleven views, each scanned after the network settles
+		test.setTimeout(240_000) // twelve views, each scanned after the network settles
 		const { inception } = await seedBasics(admin.api, library.id)
 		const { page } = admin
 		await page.emulateMedia({ colorScheme: scheme })
-		for (const route of ['/', '/movies', `/movies/${inception.id}`, '/movies/add', '/tv', '/tv/add', '/watchlist', '/watchlist/add', '/quiz', '/libraries', '/settings']) {
+		for (const route of ['/', '/movies', `/movies/${inception.id}`, '/movies/add', '/tv', '/tv/add', '/watchlist', '/watchlist/add', '/import', '/quiz', '/libraries', '/settings']) {
 			await test.step(route, async () => {
 				await openApp(page, route)
 				await expect(page.getByRole('main').getByRole('heading').first()).toBeVisible()

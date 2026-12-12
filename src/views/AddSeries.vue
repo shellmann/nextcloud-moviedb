@@ -3,6 +3,11 @@
 		<div class="page-header">
 			<h2>{{ t('moviedb', 'Add TV Show') }}</h2>
 		</div>
+		<p v-if="activeCanEdit && hasApiKey" class="import-link">
+			<router-link :to="{ name: 'import-list' }">
+				{{ t('moviedb', 'Add a whole list of titles instead') }}
+			</router-link>
+		</p>
 
 		<div v-if="!activeCanEdit" class="viewer-notice">
 			<NcNoteCard type="info">
@@ -451,5 +456,9 @@ export default {
 	margin-top: 24px;
 	padding-top: 16px;
 	border-top: 1px solid var(--color-border);
+}
+
+.import-link {
+	margin: -8px 0 16px;
 }
 </style>

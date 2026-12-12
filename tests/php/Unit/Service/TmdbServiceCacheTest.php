@@ -131,4 +131,41 @@ class TmdbServiceCacheTest extends TestCase {
         }
         $this->assertSame('ok', $this->service->getMovieDetails(603, 'alice', 'en-US')['title']);
     }
+
+    public function testTheSameSearchIsAskedOnce(): void {
+        $this->givenKey('key');
+        $this->expectCalls(1, '{"results":[{"id":603}]}');
+
+        $this->service->searchMovies('The Matrix', 1999, 1, 'alice', 'en-US');
+        // Case and surrounding spaces make no difference to TMDB, nor to the cache
+        $again = $this->service->searchMovies(' the matrix ', 1999, 1, 'bob', 'en-US');
+
+        $this->assertSame(603, $again['results'][0]['id']);
+    }
+
+    public function testAnotherYearTypeOrLanguageIsAnotherSearch(): void {
+        $this->givenKey('key');
+        $this->expectCalls(4, '{"results":[]}');
+
+        $this->service->searchMovies('Matrix', 1999, 1, 'alice', 'en-US');
+        $this->service->searchMovies('Matrix', 2003, 1, 'alice', 'en-US');
+        $this->service->searchMovies('Matrix', 1999, 1, 'alice', 'de-DE');
+        $this->service->searchSeries('Matrix', 1999, 1, 'alice', 'en-US');
+    }
+
+    public function testUserWithoutKeyGetsNoCachedSearch(): void {
+        $this->givenKey('');
+        $this->store['search-movie:' . md5('matrix|||1|en-US')] = ['results' => []];
+
+        $this->expectException(\Exception::class);
+        $this->service->searchMovies('Matrix', null, 1, 'alice', 'en-US');
+    }
+
+    public function testGenresAreCached(): void {
+        $this->givenKey('key');
+        $this->expectCalls(1, '{"genres":[]}');
+
+        $this->service->getGenres('alice', 'en-US');
+        $this->service->getGenres('bob', 'en-US');
+    }
 }

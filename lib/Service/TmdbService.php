@@ -136,33 +136,31 @@ class TmdbService {
      * @throws \Exception
      */
     public function searchMovies(string $query, ?int $year = null, int $page = 1, ?string $userId = null, string $language = 'en-US'): array {
-        $apiKey = $this->getApiKey($userId);
-        if (empty($apiKey)) {
-            throw new \Exception('TMDB API key not configured. Please set your API key in settings.');
-        }
+        $this->assertApiKey($userId);
+        $key = 'search-movie:' . md5(mb_strtolower(trim($query)) . '|' . ($year ?? '') . '|' . $page . '|' . $language);
 
-        $client = $this->clientService->newClient();
+        // A list import searches many titles in a row; the same title twice must not cost two calls.
+        return $this->remember($key, false, function () use ($query, $year, $page, $userId, $language) {
+            $params = [
+                'query' => $query,
+                'page' => $page,
+                'language' => $language,
+                'include_adult' => 'false',
+            ];
+            if ($year !== null) {
+                $params['year'] = $year;
+            }
 
-        $params = [
-            'query' => $query,
-            'page' => $page,
-            'language' => $language,
-            'include_adult' => 'false',
-        ];
+            $response = $this->clientService->newClient()->get(self::BASE_URL . '/search/movie', [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $this->getApiKey($userId),
+                    'Accept' => 'application/json',
+                ],
+                'query' => $params,
+            ]);
 
-        if ($year !== null) {
-            $params['year'] = $year;
-        }
-
-        $response = $client->get(self::BASE_URL . '/search/movie', [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Accept' => 'application/json',
-            ],
-            'query' => $params,
-        ]);
-
-        return json_decode($response->getBody(), true);
+            return json_decode($response->getBody(), true);
+        });
     }
 
     /**
@@ -249,57 +247,51 @@ class TmdbService {
      * @throws \Exception
      */
     public function getGenres(?string $userId = null, string $language = 'en-US'): array {
-        $apiKey = $this->getApiKey($userId);
-        if (empty($apiKey)) {
-            throw new \Exception('TMDB API key not configured. Please set your API key in settings.');
-        }
+        $this->assertApiKey($userId);
 
-        $client = $this->clientService->newClient();
+        return $this->remember('genres:' . $language, false, function () use ($userId, $language) {
+            $response = $this->clientService->newClient()->get(self::BASE_URL . '/genre/movie/list', [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $this->getApiKey($userId),
+                    'Accept' => 'application/json',
+                ],
+                'query' => [
+                    'language' => $language,
+                ],
+            ]);
 
-        $response = $client->get(self::BASE_URL . '/genre/movie/list', [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Accept' => 'application/json',
-            ],
-            'query' => [
-                'language' => $language,
-            ],
-        ]);
-
-        return json_decode($response->getBody(), true);
+            return json_decode($response->getBody(), true);
+        });
     }
 
     /**
      * @throws \Exception
      */
     public function searchSeries(string $query, ?int $year = null, int $page = 1, ?string $userId = null, string $language = 'en-US'): array {
-        $apiKey = $this->getApiKey($userId);
-        if (empty($apiKey)) {
-            throw new \Exception('TMDB API key not configured. Please set your API key in settings.');
-        }
+        $this->assertApiKey($userId);
+        $key = 'search-tv:' . md5(mb_strtolower(trim($query)) . '|' . ($year ?? '') . '|' . $page . '|' . $language);
 
-        $client = $this->clientService->newClient();
+        return $this->remember($key, false, function () use ($query, $year, $page, $userId, $language) {
+            $params = [
+                'query' => $query,
+                'page' => $page,
+                'language' => $language,
+                'include_adult' => 'false',
+            ];
+            if ($year !== null) {
+                $params['first_air_date_year'] = $year;
+            }
 
-        $params = [
-            'query' => $query,
-            'page' => $page,
-            'language' => $language,
-            'include_adult' => 'false',
-        ];
+            $response = $this->clientService->newClient()->get(self::BASE_URL . '/search/tv', [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $this->getApiKey($userId),
+                    'Accept' => 'application/json',
+                ],
+                'query' => $params,
+            ]);
 
-        if ($year !== null) {
-            $params['first_air_date_year'] = $year;
-        }
-
-        $response = $client->get(self::BASE_URL . '/search/tv', [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Accept' => 'application/json',
-            ],
-            'query' => $params,
-        ]);
-
-        return json_decode($response->getBody(), true);
+            return json_decode($response->getBody(), true);
+        });
     }
 
     /**

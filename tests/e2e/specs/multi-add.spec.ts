@@ -1,7 +1,7 @@
 // Flows 39–42 (#138): tick several TMDB results and add them together on Add Movie, Add TV Show
 // and Add to Watchlist. Every flow needs the TMDB key of the stack.
 import { expect, expectNoAxeViolations, openApp, test } from '../helpers/fixtures'
-import { hasTmdbKey } from '../helpers/env'
+import { hasTmdbKey, sql } from '../helpers/env'
 import { INCEPTION, SHOWS, seedBasics } from '../helpers/seed'
 import type { Page } from '@playwright/test'
 
@@ -24,7 +24,7 @@ const tick = (page: Page, title: string, year?: string) => {
 	return cell.first().getByRole('checkbox')
 }
 
-test('flow 39: add several movies at once, the selection survives a second search', async ({ admin, library }) => {
+test('flow 39: add several movies at once, the selection survives a second search', async ({ admin, library, instance }) => {
 	const { page } = admin
 	await openApp(page, '/movies/add')
 	const main = page.getByRole('main')
@@ -45,7 +45,7 @@ test('flow 39: add several movies at once, the selection survives a second searc
 	const movies = (await admin.api.get(`/movies?libraryId=${library.id}`)).movies
 	expect(movies.map((m: any) => m.tmdbId).sort((a: number, b: number) => a - b)).toEqual([MATRIX, MATRIX_RELOADED, INCEPTION.tmdbId].sort((a, b) => a - b))
 	// No watch date: adding does not say the title was watched
-	for (const m of movies) expect(m.dateWatched ?? null, m.title).toBeNull()
+	for (const m of movies) expect(Number(sql(instance, `SELECT COUNT(*) AS n FROM oc_moviedb_movie_watches WHERE movie_id = ${m.id} AND watched_at IS NOT NULL`)[0].n), m.title).toBe(0)
 })
 
 test('flow 40: add several TV shows at once', async ({ admin, library }) => {

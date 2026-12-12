@@ -190,6 +190,16 @@
 				accept=".json,application/json"
 				class="import-input"
 				@change="onImportFileChosen">
+
+			<p class="section-description import-description">
+				{{ t('moviedb', 'Have a list of movies and TV shows from somewhere else? Import it as a CSV or text file, check the matches and add them in one go.') }}
+			</p>
+			<NcButton :disabled="!canEdit" @click="$router.push({ name: 'import-list' })">
+				<template #icon>
+					<Upload :size="20" />
+				</template>
+				{{ t('moviedb', 'Import a list of titles') }}
+			</NcButton>
 		</div>
 
 		<div class="settings-section">
