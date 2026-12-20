@@ -248,10 +248,21 @@ class SeriesControllerTest extends TestCase {
         $this->params(['episodeId' => '11', 'watchedAt' => '2019-05-04']);
         $this->libraryService->method('resolveLibraryId')->willReturn(self::LIB);
         $this->libraryService->method('canEdit')->willReturn(true);
-        $this->service->expects($this->once())->method('markEpisodeWatched')->with(1, 11, self::LIB, true, '2019-05-04');
+        $this->service->expects($this->once())->method('markEpisodeWatched')->with(1, 11, self::LIB, true, '2019-05-04', false);
         $this->service->method('findWithProgress')->willReturn(['id' => 1]);
 
         $this->assertSame(Http::STATUS_OK, $this->controller()->markWatched(1)->getStatus());
+    }
+
+    public function testMarkWatchedPassesReplaceDateOnlyWhenAsked(): void {
+        $this->service = $this->createMock(SeriesService::class);
+        $this->params(['episodeId' => '11', 'watchedAt' => '2019-05-04', 'replaceDate' => true]);
+        $this->libraryService->method('resolveLibraryId')->willReturn(self::LIB);
+        $this->libraryService->method('canEdit')->willReturn(true);
+        $this->service->expects($this->once())->method('markEpisodeWatched')->with(1, 11, self::LIB, true, '2019-05-04', true);
+        $this->service->method('findWithProgress')->willReturn(['id' => 1]);
+
+        $this->controller()->markWatched(1);
     }
 
     public function testMarkWatchedWithoutADayPassesNull(): void {
@@ -259,7 +270,7 @@ class SeriesControllerTest extends TestCase {
         $this->params(['episodeId' => '11']);
         $this->libraryService->method('resolveLibraryId')->willReturn(self::LIB);
         $this->libraryService->method('canEdit')->willReturn(true);
-        $this->service->expects($this->once())->method('markEpisodeWatched')->with(1, 11, self::LIB, true, null);
+        $this->service->expects($this->once())->method('markEpisodeWatched')->with(1, 11, self::LIB, true, null, false);
         $this->service->method('findWithProgress')->willReturn(['id' => 1]);
 
         $this->controller()->markWatched(1);

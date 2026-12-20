@@ -15,6 +15,7 @@ vi.mock('@/services/api.js', () => ({
 		updateSeries: vi.fn(),
 		deleteSeries: vi.fn(),
 		markEpisodeWatched: vi.fn(),
+		setEpisodeWatchedDate: vi.fn(),
 		markSeasonWatched: vi.fn(),
 		markSeriesWatched: vi.fn(),
 		setSeriesStopped: vi.fn(),
@@ -220,6 +221,17 @@ describe('Series Store', () => {
 	})
 
 	describe('mark-watched actions refresh currentSeries from server', () => {
+		it('setEpisodeWatchedDate sends the day as a deliberate replacement', async () => {
+			const refreshed = { id: 5, title: 'Silo' }
+			api.setEpisodeWatchedDate.mockResolvedValue({ data: { series: refreshed } })
+			const store = useSeriesStore()
+
+			const result = await store.setEpisodeWatchedDate(5, 101, '2019-05-04')
+
+			expect(api.setEpisodeWatchedDate).toHaveBeenCalledWith(5, 101, '2019-05-04', undefined)
+			expect(result).toEqual(refreshed)
+		})
+
 		it('markEpisodeWatched sets currentSeries to server payload', async () => {
 			const refreshed = { id: 5, progress: 10, watchedEpisodeCount: 1 }
 			api.markEpisodeWatched.mockResolvedValue({ data: { series: refreshed } })

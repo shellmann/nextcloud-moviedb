@@ -203,6 +203,12 @@ export default {
 		if (libraryId !== undefined) { body.libraryId = libraryId }
 		return axios.post(`${baseUrl}/series/${id}/watched`, body)
 	},
+	/** Changes the day an already watched episode was watched (a plain mark never overwrites it). */
+	setEpisodeWatchedDate(id, episodeId, watchedAt, libraryId = undefined) {
+		const body = { episodeId, watched: true, watchedAt, replaceDate: true }
+		if (libraryId !== undefined) { body.libraryId = libraryId }
+		return axios.post(`${baseUrl}/series/${id}/watched`, body)
+	},
 	setSeriesStopped(id, stopped = true, libraryId = undefined) {
 		const body = { stopped }
 		if (libraryId !== undefined) { body.libraryId = libraryId }

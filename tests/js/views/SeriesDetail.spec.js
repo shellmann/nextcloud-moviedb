@@ -496,7 +496,8 @@ describe('SeriesDetail watched dates (#194)', () => {
 
 	it('changes the day of one episode through the dialog', async () => {
 		const { wrapper, store } = await mountDetail(datedShow())
-		store.markEpisodeWatched = vi.fn().mockResolvedValue({})
+		store.setEpisodeWatchedDate = vi.fn().mockResolvedValue({})
+		store.markEpisodeWatched = vi.fn()
 
 		await wrapper.find('.episode-date-edit').trigger('click')
 		expect(wrapper.find('.nc-dialog h2').text()).toBe('Change watched date')
@@ -506,8 +507,24 @@ describe('SeriesDetail watched dates (#194)', () => {
 		await dialogButton(wrapper, 'Save').trigger('click')
 		await flushPromises()
 
-		expect(store.markEpisodeWatched).toHaveBeenCalledWith('3', 11, true, '2020-01-02')
+		// Editing the day replaces it on purpose; a plain mark would keep the existing one.
+		expect(store.setEpisodeWatchedDate).toHaveBeenCalledWith('3', 11, '2020-01-02')
+		expect(store.markEpisodeWatched).not.toHaveBeenCalled()
 		expect(wrapper.find('.nc-dialog').exists()).toBe(false)
+	})
+
+	it('closes the dialog when the route moves to another show', async () => {
+		const { wrapper, store } = await mountDetail(datedShow())
+		store.markSeasonWatched = vi.fn().mockResolvedValue({})
+
+		await wrapper.find('.season-header > .nc-button').trigger('click')
+		expect(wrapper.find('.nc-dialog').exists()).toBe(true)
+
+		await wrapper.setProps({ id: '4' })
+		await flushPromises()
+
+		expect(wrapper.find('.nc-dialog').exists()).toBe(false)
+		expect(store.markSeasonWatched).not.toHaveBeenCalled()
 	})
 
 	it('asks for the day when marking a season watched, today by default', async () => {

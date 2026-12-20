@@ -269,7 +269,9 @@ class SeriesController extends AuthenticatedController {
             $episodeId = $this->request->getParam('episodeId');
             if ($episodeId !== null && $episodeId !== '') {
                 // Single episode.
-                $this->service->markEpisodeWatched($id, (int)$episodeId, $libraryId, $watched, $watchedAt);
+                // replaceDate: the day of an episode was edited on purpose (a plain mark never overwrites it).
+                $replaceDate = in_array($this->request->getParam('replaceDate'), [true, 'true', '1', 1], true);
+                $this->service->markEpisodeWatched($id, (int)$episodeId, $libraryId, $watched, $watchedAt, $replaceDate);
             } else {
                 // Whole series.
                 $this->service->markSeriesWatched($id, $libraryId, $watched, $watchedAt);

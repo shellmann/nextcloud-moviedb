@@ -427,6 +427,29 @@ export const useSeriesStore = defineStore('series', {
 		},
 
 		/**
+		 * Changes the day an already watched episode was watched.
+		 *
+		 * @param {number} id - Series ID
+		 * @param {number} episodeId - Episode ID
+		 * @param {string} watchedAt - Day watched (YYYY-MM-DD)
+		 * @return {Promise<object | null>} The refreshed series or null on error
+		 */
+		async setEpisodeWatchedDate(id, episodeId, watchedAt) {
+			try {
+				const libraryId = useLibrariesStore().activeLibraryId
+				const favoritesSince = favoriteSaverFor(this).version()
+				const response = await api.setEpisodeWatchedDate(id, episodeId, watchedAt, libraryId !== null ? libraryId : undefined)
+				response.data.series = withSavedFavorite(this, response.data.series, favoritesSince, libraryId)
+				this.applyToCurrent(response.data.series)
+				return response.data.series
+			} catch (error) {
+				console.error('Failed to change the watched date:', error)
+				showError(t('moviedb', 'Failed to mark episode watched. Please try again.'))
+				return null
+			}
+		},
+
+		/**
 		 * Marks all aired episodes of a season watched/unwatched.
 		 *
 		 * @param {number} id - Series ID

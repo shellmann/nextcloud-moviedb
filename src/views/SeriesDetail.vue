@@ -508,6 +508,7 @@ export default {
 		id() {
 			// An open dialog belongs to the previous show: confirming must not delete the new one.
 			this.showDeleteDialog = false
+			this.closeDateDialog()
 			this.loadSeries()
 		},
 	},
@@ -594,7 +595,8 @@ export default {
 
 		openDateDialog(target) {
 			this.dateValue = target.kind === 'episode' && target.episode.watchedAt ? target.episode.watchedAt : todayLocal()
-			this.dateDialog = target
+			// The show the dialog was opened for: it must not act on another one later.
+			this.dateDialog = { ...target, seriesId: this.id }
 		},
 
 		closeDateDialog() {
@@ -607,11 +609,11 @@ export default {
 			this.marking = true
 			try {
 				if (target.kind === 'season') {
-					await this.seriesStore.markSeasonWatched(this.id, target.seasonNumber, true, this.dateValue)
+					await this.seriesStore.markSeasonWatched(target.seriesId, target.seasonNumber, true, this.dateValue)
 				} else if (target.kind === 'series') {
-					await this.seriesStore.markSeriesWatched(this.id, true, this.dateValue)
+					await this.seriesStore.markSeriesWatched(target.seriesId, true, this.dateValue)
 				} else {
-					await this.seriesStore.markEpisodeWatched(this.id, target.episode.id, true, this.dateValue)
+					await this.seriesStore.setEpisodeWatchedDate(target.seriesId, target.episode.id, this.dateValue)
 				}
 			} finally {
 				this.marking = false
@@ -982,7 +984,8 @@ export default {
 .episode-row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    flex-wrap: wrap; /* narrow screens: air date, watched date and edit button wrap instead of being clipped */
+    gap: 4px 12px;
     padding: 8px 16px;
     border-top: 1px solid var(--color-border);
     font-size: 14px;
@@ -1007,7 +1010,7 @@ export default {
     }
 
     .episode-name {
-        flex: 1;
+        flex: 1 1 120px;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;

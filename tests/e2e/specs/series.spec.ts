@@ -49,7 +49,11 @@ test('flow 19: add a show through the search, tick off an episode and a season',
 	await main.getByRole('button', { name: 'Mark watched' }).click()
 	await expectProgress(page, '1 / 26')
 	await expect(main.getByText('S01E02')).toBeVisible()
+	// Marking a season asks for the day (today by default) first.
 	await main.getByRole('button', { name: 'Mark season watched' }).first().click()
+	const dialog = page.getByRole('dialog', { name: 'Mark season watched' })
+	await expect(dialog.getByLabel('Date Watched')).toBeVisible()
+	await dialog.getByRole('button', { name: 'Mark as watched' }).click()
 	await expectProgress(page, '10 / 26')
 	await expect(main.getByText('S02E01')).toBeVisible()
 	const shows = (await admin.api.get(`/series?libraryId=${library.id}`)).series

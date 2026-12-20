@@ -101,7 +101,8 @@ class EpisodeMapper extends QBMapper {
      * changed. A no-op (empty id list) returns 0 without touching the DB.
      *
      * $watchedAt (Y-m-d) is the day they were watched; it is stored for watched
-     * episodes and cleared when they are unmarked.
+     * episodes and cleared when they are unmarked. Only rows whose flag differs are
+     * touched, so an episode another request flipped in the meantime keeps its day.
      *
      * @param int[] $episodeIds
      */
@@ -118,7 +119,8 @@ class EpisodeMapper extends QBMapper {
                 : $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
             // Bulk marks count as activity for "continue watching", like single toggles.
             ->set('updated_at', $qb->createNamedParameter((new \DateTime())->format('Y-m-d H:i:s')))
-            ->where($qb->expr()->in('id', $qb->createNamedParameter($episodeIds, IQueryBuilder::PARAM_INT_ARRAY)));
+            ->where($qb->expr()->in('id', $qb->createNamedParameter($episodeIds, IQueryBuilder::PARAM_INT_ARRAY)))
+            ->andWhere($qb->expr()->eq('watched', $qb->createNamedParameter(!$watched, IQueryBuilder::PARAM_BOOL)));
 
         return $qb->executeStatement();
     }

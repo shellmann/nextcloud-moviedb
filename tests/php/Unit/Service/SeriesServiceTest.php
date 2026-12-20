@@ -367,10 +367,36 @@ class SeriesServiceTest extends TestCase {
         $this->episodeMapper->method('find')->willReturn($episode);
         $this->episodeMapper->expects($this->once())->method('update')->willReturnArgument(0);
 
-        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2020-01-01');
+        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2020-01-01', true);
 
         $this->assertTrue($episode->getWatched());
         $this->assertSame('2020-01-01', $episode->getWatchedAt());
+    }
+
+    public function testPlainMarkNeverOverwritesTheDayOfAWatchedEpisode(): void {
+        // A stale tab sends "mark watched" (today) after another user already set a day.
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $episode = $this->makeEpisode(11, 1, 1, 1, '2000-01-02', true);
+        $episode->setWatchedAt('2019-05-04');
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->method('find')->willReturn($episode);
+        $this->episodeMapper->expects($this->never())->method('update');
+
+        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2026-12-20');
+
+        $this->assertSame('2019-05-04', $episode->getWatchedAt());
+    }
+
+    public function testReplacingTheDayOfAnUnwatchedEpisodeDoesNothing(): void {
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $episode = $this->makeEpisode(11, 1, 1, 1, '2000-01-02', false);
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->method('find')->willReturn($episode);
+        $this->episodeMapper->expects($this->never())->method('update');
+
+        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2020-01-01', true);
+
+        $this->assertFalse($episode->getWatched());
     }
 
     public function testSameDayForAWatchedEpisodeChangesNothing(): void {
@@ -381,7 +407,7 @@ class SeriesServiceTest extends TestCase {
         $this->episodeMapper->method('find')->willReturn($episode);
         $this->episodeMapper->expects($this->never())->method('update');
 
-        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2019-05-04');
+        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2019-05-04', true);
     }
 
     public function testMarkSeasonWatchedGivesNewlyMarkedEpisodesTheDay(): void {

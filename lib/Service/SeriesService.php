@@ -355,20 +355,25 @@ class SeriesService {
      * Set a single episode's watched flag and the day it was watched.
      *
      * Marking watched stores $watchedAt (Y-m-d), or today when none is given;
-     * unmarking clears the day. For an episode that is already watched, a given
-     * $watchedAt that differs from its stored day changes the day (editing it
-     * afterwards); without one the call changes nothing.
+     * unmarking clears the day. An episode that is already watched keeps its day
+     * when it is marked again: another tab or user may have set it, and a stale
+     * "mark watched" must not overwrite it. Only $replaceDate (the date was edited
+     * on purpose) changes the day of a watched episode; it does nothing for one
+     * that is not watched.
      *
      * @throws DoesNotExistException
      */
-    public function markEpisodeWatched(int $seriesId, int $episodeId, int $libraryId, bool $watched = true, ?string $watchedAt = null): void {
+    public function markEpisodeWatched(int $seriesId, int $episodeId, int $libraryId, bool $watched = true, ?string $watchedAt = null, bool $replaceDate = false): void {
         $this->mapper->find($seriesId, $libraryId);
         $episode = $this->episodeMapper->find($episodeId);
         if ($episode->getSeriesId() !== $seriesId) {
             throw new DoesNotExistException('Episode does not belong to series');
         }
+        if ($replaceDate && (!$watched || !$episode->getWatched())) {
+            return; // only the day of a watched episode can be edited
+        }
         if ($episode->getWatched() === $watched
-            && (!$watched || $watchedAt === null || $episode->getWatchedAt() === $watchedAt)) {
+            && (!$watched || !$replaceDate || $watchedAt === null || $episode->getWatchedAt() === $watchedAt)) {
             return; // idempotent
         }
         $episode->setWatched($watched);

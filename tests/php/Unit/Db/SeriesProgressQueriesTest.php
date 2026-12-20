@@ -147,6 +147,19 @@ class SeriesProgressQueriesTest extends TestCase {
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $this->rec->params[$m[1]]);
     }
 
+    public function testBulkMarkOnlyTouchesRowsWhoseFlagDiffers(): void {
+        // A concurrent mark between the read and this update must keep its day.
+        (new EpisodeMapper($this->db))->setWatchedForEpisodes([1, 2], true);
+        $sql = $this->rec->executed[0];
+        $this->assertSame(1, preg_match('/AND watched = (:p\d+)/', $sql, $m));
+        $this->assertFalse($this->rec->params[$m[1]]);
+
+        $this->rec->executed = [];
+        (new EpisodeMapper($this->db))->setWatchedForEpisodes([1, 2], false);
+        $this->assertSame(1, preg_match('/AND watched = (:p\d+)/', $this->rec->executed[0], $m));
+        $this->assertTrue($this->rec->params[$m[1]]);
+    }
+
     public function testBulkMarkStoresTheWatchedDay(): void {
         (new EpisodeMapper($this->db))->setWatchedForEpisodes([1, 2], true, '2019-05-04');
 
