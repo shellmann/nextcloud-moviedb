@@ -81,11 +81,9 @@
 						<div class="watch-meta-row">
 							<div class="watch-meta-field">
 								<label for="moviedb-add-series-date-watched">{{ t('moviedb', 'Date Watched') }}</label>
-								<NcTextField
+								<DateField
 									id="moviedb-add-series-date-watched"
-									v-model="dateWatched"
-									type="date"
-									labelOutside />
+									v-model="dateWatched" />
 							</div>
 							<div class="watch-meta-field">
 								<label>{{ t('moviedb', 'Rating') }}</label>
@@ -151,9 +149,10 @@
 
 <script>
 import { showError } from '@nextcloud/dialogs'
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcNoteCard, NcSelect } from '@nextcloud/vue'
 import ArrowLeft from 'vue-material-design-icons/ArrowLeft.vue'
 import ApiKeyAdminHint from '../components/ApiKeyAdminHint.vue'
+import DateField from '../components/DateField.vue'
 import TmdbSearchSection from '../components/TmdbSearchSection.vue'
 import { addSelected, reportBatchResult } from '../composables/useBatchAdd.js'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
@@ -171,13 +170,13 @@ import { seriesPayloadFromDetails } from '../utils/tmdbPayload.js'
 export default {
 	name: 'AddSeries',
 	components: {
+		DateField,
 		NcNoteCard,
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcDialog,
 		NcLoadingIcon,
 		NcSelect,
-		NcTextField,
 		ArrowLeft,
 		TmdbSearchSection,
 		ApiKeyAdminHint,

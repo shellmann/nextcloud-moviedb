@@ -183,11 +183,9 @@
 				</div>
 				<div class="form-group">
 					<label for="moviedb-mark-watched-date">{{ t('moviedb', 'Date Watched') }}</label>
-					<NcTextField
+					<DateField
 						id="moviedb-mark-watched-date"
-						v-model="watchedData.dateWatched"
-						type="date"
-						labelOutside />
+						v-model="watchedData.dateWatched" />
 				</div>
 				<div class="form-group">
 					<label>{{ t('moviedb', 'Rating') }}</label>
@@ -281,7 +279,7 @@
 </template>
 
 <script>
-import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcModal, NcSelect, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcDialog, NcEmptyContent, NcLoadingIcon, NcModal, NcSelect } from '@nextcloud/vue'
 import { ref } from 'vue'
 import Check from 'vue-material-design-icons/Check.vue'
 import Close from 'vue-material-design-icons/Close.vue'
@@ -291,6 +289,7 @@ import Pencil from 'vue-material-design-icons/Pencil.vue'
 import PlaylistPlay from 'vue-material-design-icons/PlaylistPlay.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import TelevisionPlay from 'vue-material-design-icons/TelevisionPlay.vue'
+import DateField from '../components/DateField.vue'
 import WatchlistPicker from '../components/WatchlistPicker.vue'
 import WhereToWatch from '../components/WhereToWatch.vue'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
@@ -305,12 +304,12 @@ import { formatDate } from '../utils/formatters.js'
 export default {
 	name: 'Watchlist',
 	components: {
+		DateField,
 		NcButton,
 		NcLoadingIcon,
 		NcEmptyContent,
 		NcModal,
 		NcSelect,
-		NcTextField,
 		NcDialog,
 		WatchlistPicker,
 		WhereToWatch,

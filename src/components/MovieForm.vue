@@ -46,11 +46,9 @@
 				<div class="form-row-inline">
 					<div class="form-group">
 						<label for="moviedb-movie-date-watched">{{ t('moviedb', 'Date Watched') }}</label>
-						<NcTextField
+						<DateField
 							id="moviedb-movie-date-watched"
-							v-model="formData.dateWatched"
-							type="date"
-							labelOutside />
+							v-model="formData.dateWatched" />
 					</div>
 					<div class="form-group">
 						<label>{{ t('moviedb', 'Rating') }}</label>
@@ -92,6 +90,7 @@
 <script>
 import { showError } from '@nextcloud/dialogs'
 import { NcButton, NcCheckboxRadioSwitch, NcSelect, NcTextField } from '@nextcloud/vue'
+import DateField from './DateField.vue'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
 import { getRatingOptions, LANGUAGE_OPTIONS } from '../constants.js'
 import api from '../services/api.js'
@@ -119,6 +118,7 @@ function toFormData(movie) {
 export default {
 	name: 'MovieForm',
 	components: {
+		DateField,
 		NcTextField,
 		NcSelect,
 		NcButton,
