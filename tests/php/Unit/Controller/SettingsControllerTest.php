@@ -42,6 +42,7 @@ class SettingsControllerTest extends TestCase {
         $this->libraryMapper = $this->createStub(LibraryMapper::class);
         $this->importLock = $this->createStub(ImportLockService::class);
         $this->importLock->method('tryAcquire')->willReturn('token');
+        $this->importLock->method('renew')->willReturn(true);
 
         $user = $this->createStub(IUser::class);
         $user->method('getUID')->willReturn('alice');
@@ -210,9 +211,10 @@ class SettingsControllerTest extends TestCase {
         $this->userConfig = $this->createMock(IUserConfig::class);
         $this->userConfig->method('getValueString')->willReturn('');
         $this->importLock = $this->createMock(ImportLockService::class);
+        $this->importLock->method('renew')->willReturn(true);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
         $order = [];
-        $this->importLock->expects($this->once())->method('tryAcquire')->with('region:alice', $this->anything())
+        $this->importLock->expects($this->once())->method('tryAcquire')->with($this->matchesRegularExpression('/^region:[0-9a-f]{40}$/'), $this->anything())
             ->willReturnCallback(function () use (&$order): string {
                 $order[] = 'lock';
                 return 'tok';
@@ -222,7 +224,7 @@ class SettingsControllerTest extends TestCase {
             ->willReturnCallback(function () use (&$order): void {
                 $order[] = 'fresh';
             });
-        $this->importLock->expects($this->once())->method('release')->with('region:alice', 'tok')
+        $this->importLock->expects($this->once())->method('release')->with($this->matchesRegularExpression('/^region:[0-9a-f]{40}$/'), 'tok')
             ->willReturnCallback(function () use (&$order): void {
                 $order[] = 'release';
             });
@@ -230,6 +232,55 @@ class SettingsControllerTest extends TestCase {
         $this->controller()->update();
 
         $this->assertSame(['lock', 'fresh', 'release'], $order);
+    }
+
+    public function testAVeryLongUserIdStillFitsTheLockKey(): void {
+        $user = $this->createStub(IUser::class);
+        $user->method('getUID')->willReturn(str_repeat('a', 64));
+        $this->userSession = $this->createStub(IUserSession::class);
+        $this->userSession->method('getUser')->willReturn($user);
+        $this->userConfig = $this->createStub(IUserConfig::class);
+        $this->importLock = $this->createMock(ImportLockService::class);
+        $this->importLock->method('renew')->willReturn(true);
+        $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
+        $this->importLock->expects($this->once())->method('tryAcquire')
+            ->with($this->callback(fn (string $key) => strlen($key) <= 64), $this->anything())->willReturn('tok');
+
+        $this->controller()->update();
+    }
+
+    public function testAGivenUpRequestHasChangedNothingElseEither(): void {
+        // API key, language and the rest are saved together with the country: a 409 must not leave half of them behind.
+        $this->userConfig = $this->createMock(IUserConfig::class);
+        $this->importLock = $this->createStub(ImportLockService::class);
+        $this->importLock->method('tryAcquire')->willReturn(null);
+        $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB', 'defaultLanguage' => 'en-US', 'showCalendar' => true]);
+        $this->userConfig->expects($this->never())->method('setValueString');
+        $this->userConfig->expects($this->never())->method('deleteUserConfig');
+        $controller = $this->controller();
+        (new \ReflectionProperty($controller, 'regionLockWait'))->setValue($controller, 0.0);
+
+        $this->assertSame(Http::STATUS_CONFLICT, $controller->update()->getStatus());
+    }
+
+    public function testALostLockStopsTheQueueingAndKeepsTheMarker(): void {
+        $store = ['default_region' => 'DE'];
+        $this->userConfig = $this->storingConfig($store);
+        $this->importLock = $this->createStub(ImportLockService::class);
+        $this->importLock->method('tryAcquire')->willReturn('tok');
+        // Fine at the start, lost by the time the films would be queued.
+        $this->importLock->method('renew')->willReturnOnConsecutiveCalls(true, false);
+        $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
+        $this->watchlistMapper->expects($this->never())->method('bumpRegionGeneration');
+        $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
+
+        try {
+            $this->controller()->update();
+            $this->fail('a lost lock must stop the request');
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertSame('1', $store['region_requeue_pending'] ?? '');
     }
 
     public function testWhileAnotherChangeOfTheCountryRunsNothingIsSavedOrQueued(): void {

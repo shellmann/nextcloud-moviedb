@@ -23,7 +23,7 @@ use OCP\IUserSession;
 class SettingsController extends AuthenticatedController {
     /** Set while the films of a country change are not queued yet (see saveRegion()). */
     private const REGION_REQUEUE_PENDING = 'region_requeue_pending';
-    private const REGION_LOCK_TTL = 30;
+    private const REGION_LOCK_TTL = 120;
 
     use VerifiesTmdbApiKey;
 
@@ -139,54 +139,63 @@ class SettingsController extends AuthenticatedController {
             }
         }
 
-        if ($apiKey === '') {
-            $this->userConfig->deleteUserConfig($this->userId, Application::APP_ID, 'tmdb_api_key');
-        } elseif ($apiKey !== null) {
-            // Stored as sensitive
-            $this->userConfig->setValueString(
-                $this->userId,
-                Application::APP_ID,
-                'tmdb_api_key',
-                $apiKey,
-                false,
-                IUserConfig::FLAG_SENSITIVE
-            );
-        }
-
-        if ($language !== null) {
-            $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_language', $language);
-        }
-
+        // The country is changed under a lock per user (see saveRegion()). It is taken before anything
+        // is written, so a request that has to give up (409) has changed nothing.
+        $lockKey = null;
+        $lockToken = null;
         if ($region !== null) {
-            // Overlapping changes of the country are handled one after the other (see saveRegion()).
+            // A hash: the key column is 64 characters wide, a user id can be longer.
+            $lockKey = 'region:' . substr(hash('sha256', $this->userId), 0, 40);
             $deadline = microtime(true) + $this->regionLockWait;
-            $key = 'region:' . $this->userId;
-            while (($token = $this->importLock->tryAcquire($key, self::REGION_LOCK_TTL)) === null) {
+            while (($lockToken = $this->importLock->tryAcquire($lockKey, self::REGION_LOCK_TTL)) === null) {
                 if (microtime(true) >= $deadline) {
                     return new JSONResponse(['error' => 'The country is being changed right now, please try again'], Http::STATUS_CONFLICT);
                 }
                 usleep(100000);
             }
-            try {
-                $this->saveRegion($region);
-            } finally {
-                $this->importLock->release($key, $token);
+        }
+
+        try {
+            if ($apiKey === '') {
+                $this->userConfig->deleteUserConfig($this->userId, Application::APP_ID, 'tmdb_api_key');
+            } elseif ($apiKey !== null) {
+                // Stored as sensitive
+                $this->userConfig->setValueString(
+                    $this->userId,
+                    Application::APP_ID,
+                    'tmdb_api_key',
+                    $apiKey,
+                    false,
+                    IUserConfig::FLAG_SENSITIVE
+                );
+            }
+
+            if ($language !== null) {
+                $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_language', $language);
+            }
+
+            if ($region !== null) {
+                $this->saveRegion($region, $lockKey, $lockToken);
+            }
+
+            if ($appLanguage !== null) {
+                $this->userConfig->setValueString($this->userId, Application::APP_ID, 'app_language', $appLanguage);
+            }
+
+            if ($lastSeenVersion !== null) {
+                $this->userConfig->setValueString($this->userId, Application::APP_ID, WhatsNewService::CONFIG_KEY, $lastSeenVersion);
+            }
+
+            foreach ($switches as $configKey => $value) {
+                $this->userConfig->setValueString($this->userId, Application::APP_ID, $configKey, $value);
+            }
+
+            return new JSONResponse(['success' => true]);
+        } finally {
+            if ($lockKey !== null && $lockToken !== null) {
+                $this->importLock->release($lockKey, $lockToken);
             }
         }
-
-        if ($appLanguage !== null) {
-            $this->userConfig->setValueString($this->userId, Application::APP_ID, 'app_language', $appLanguage);
-        }
-
-        if ($lastSeenVersion !== null) {
-            $this->userConfig->setValueString($this->userId, Application::APP_ID, WhatsNewService::CONFIG_KEY, $lastSeenVersion);
-        }
-
-        foreach ($switches as $configKey => $value) {
-            $this->userConfig->setValueString($this->userId, Application::APP_ID, $configKey, $value);
-        }
-
-        return new JSONResponse(['success' => true]);
     }
 
     /**
@@ -200,7 +209,8 @@ class SettingsController extends AuthenticatedController {
      * change must not be overwritten. Any successful queueing covers all pending changes, it
      * queues the films whatever the country is.
      */
-    private function saveRegion(string $region): void {
+    private function saveRegion(string $region, string $lockKey, string $lockToken): void {
+        $this->keepLock($lockKey, $lockToken);
         $this->userConfig->clearCache($this->userId);
         $previousRegion = $this->userConfig->getValueString($this->userId, Application::APP_ID, 'default_region', '');
         $requeue = $previousRegion !== $region
@@ -212,6 +222,9 @@ class SettingsController extends AuthenticatedController {
         if (!$requeue) {
             return;
         }
+        // The lock must still be ours before the part that can take long: if it ran out and another
+        // request took over, nothing more is written (the marker stays, repeating the change queues).
+        $this->keepLock($lockKey, $lockToken);
 
         // The release dates of this member's films are looked up once more, in the libraries
         // where their country counts (owner or editor; a viewer or former member moves nothing),
@@ -220,5 +233,12 @@ class SettingsController extends AuthenticatedController {
         $this->watchlistMapper->bumpRegionGeneration($this->userId, $ids($this->libraryMapper->findEditable($this->userId)));
         $this->watchlistMapper->bumpLibraryRegionGeneration($ids($this->libraryMapper->findByOwner($this->userId)));
         $this->userConfig->deleteUserConfig($this->userId, Application::APP_ID, self::REGION_REQUEUE_PENDING);
+    }
+
+    /** Extends the lock; gives up when it was lost (it ran out and another request has it now). */
+    private function keepLock(string $key, string $token): void {
+        if (!$this->importLock->renew($key, $token, self::REGION_LOCK_TTL)) {
+            throw new \RuntimeException('The lock for changing the country was lost');
+        }
     }
 }
