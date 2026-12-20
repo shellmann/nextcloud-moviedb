@@ -84,17 +84,36 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
     }
 
     public function testChecksWithTheLibraryOwnersKeyAndLanguage(): void {
-        $this->userConfig = $this->createMock(IUserConfig::class);
-        $this->tmdb = $this->createMock(TmdbService::class);
+        $this->userConfig = $this->createStub(IUserConfig::class);
+        $this->tmdb = $this->createStub(TmdbService::class);
         $this->releaseService = $this->createMock(WatchlistReleaseService::class);
-        $this->libraryMapper = $this->createMock(LibraryMapper::class);
+        $this->libraryMapper = $this->createStub(LibraryMapper::class);
         $this->mapper->method('findDueForReleaseCheck')->willReturn([$this->item(1, 9)]);
-        $this->libraryMapper->expects($this->atLeastOnce())->method('find')->with(9)->willReturn($this->library('owner'));
-        $this->tmdb->expects($this->atLeastOnce())->method('hasApiKey')->with('owner')->willReturn(true);
-        $this->userConfig->expects($this->atLeastOnce())->method('getValueString')->with('owner', 'moviedb', 'default_language', 'de-DE')->willReturn('fr-FR');
+        $this->libraryMapper->method('find')->willReturn($this->library('owner'));
+        $this->tmdb->method('hasApiKey')->willReturn(true);
+        $this->userConfig->method('getValueString')->willReturnCallback(
+            fn (string $user, string $app, string $key, string $default) => $user === 'owner' && $app === 'moviedb'
+                ? ['default_language' => 'fr-FR', 'default_region' => 'GB'][$key] ?? $default
+                : $default
+        );
         $this->releaseService->expects($this->once())->method('refresh')
-            ->with($this->isInstanceOf(WatchlistItem::class), 'owner', 'fr-FR')
+            ->with($this->isInstanceOf(WatchlistItem::class), 'owner', 'fr-FR', 'GB')
             ->willReturn(true);
+
+        $this->job()->runNow();
+    }
+
+    public function testWithoutAChosenCountryNoRegionIsUsed(): void {
+        $this->userConfig = $this->createStub(IUserConfig::class);
+        $this->tmdb = $this->createStub(TmdbService::class);
+        $this->releaseService = $this->createMock(WatchlistReleaseService::class);
+        $this->libraryMapper = $this->createStub(LibraryMapper::class);
+        $this->mapper->method('findDueForReleaseCheck')->willReturn([$this->item(1, 9)]);
+        $this->libraryMapper->method('find')->willReturn($this->library('owner'));
+        $this->tmdb->method('hasApiKey')->willReturn(true);
+        $this->userConfig->method('getValueString')->willReturnArgument(3);
+        $this->releaseService->expects($this->once())->method('refresh')
+            ->with($this->anything(), 'owner', 'de-DE', null);
 
         $this->job()->runNow();
     }

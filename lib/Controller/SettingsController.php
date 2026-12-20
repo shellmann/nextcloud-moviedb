@@ -9,6 +9,7 @@ use OCA\MovieDB\Service\SettingsService;
 use OCA\MovieDB\Service\TmdbService;
 use OCA\MovieDB\Service\WhatsNewService;
 use OCA\MovieDB\Util\TmdbApiKey;
+use OCA\MovieDB\Util\WatchRegion;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\JSONResponse;
@@ -74,6 +75,15 @@ class SettingsController extends AuthenticatedController {
             }
         }
 
+        // Country for streaming offers and film release dates: "" = automatic (follows the language)
+        $region = null;
+        if (array_key_exists('defaultRegion', $data)) {
+            $region = is_string($data['defaultRegion']) ? $data['defaultRegion'] : null;
+            if ($region === null || ($region !== '' && WatchRegion::normalize($region) === null)) {
+                return new JSONResponse(['error' => 'Invalid country format'], Http::STATUS_BAD_REQUEST);
+            }
+        }
+
         $appLanguage = null;
         if (isset($data['appLanguage'])) {
             $appLanguage = (string)$data['appLanguage'];
@@ -130,6 +140,10 @@ class SettingsController extends AuthenticatedController {
 
         if ($language !== null) {
             $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_language', $language);
+        }
+
+        if ($region !== null) {
+            $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_region', $region);
         }
 
         if ($appLanguage !== null) {

@@ -97,6 +97,39 @@ class SettingsControllerTest extends TestCase {
         $this->assertSame(Http::STATUS_OK, $this->controller()->update()->getStatus());
     }
 
+    public function testSavesTheChosenCountry(): void {
+        $this->userConfig = $this->createMock(IUserConfig::class);
+        $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
+        $this->userConfig->expects($this->once())
+            ->method('setValueString')
+            ->with('alice', 'moviedb', 'default_region', 'GB');
+
+        $this->assertSame(Http::STATUS_OK, $this->controller()->update()->getStatus());
+    }
+
+    public function testAnEmptyCountryMeansAutomaticAndIsSaved(): void {
+        $this->userConfig = $this->createMock(IUserConfig::class);
+        $this->request->method('getParams')->willReturn(['defaultRegion' => '']);
+        $this->userConfig->expects($this->once())
+            ->method('setValueString')
+            ->with('alice', 'moviedb', 'default_region', '');
+
+        $this->assertSame(Http::STATUS_OK, $this->controller()->update()->getStatus());
+    }
+
+    #[DataProvider('badCountries')]
+    public function testABadCountryIsRejectedAndWritesNothing(mixed $country): void {
+        $this->userConfig = $this->createMock(IUserConfig::class);
+        $this->request->method('getParams')->willReturn(['defaultLanguage' => 'en-US', 'defaultRegion' => $country]);
+        $this->userConfig->expects($this->never())->method('setValueString');
+
+        $this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller()->update()->getStatus());
+    }
+
+    public static function badCountries(): array {
+        return [['gb'], ['GBR'], ['G'], ['<x>'], [123], [null], [['GB']]];
+    }
+
     public function testInvalidKeyFormatIsRejected(): void {
         $this->tmdbService = $this->createMock(TmdbService::class);
         $this->userConfig = $this->createMock(IUserConfig::class);

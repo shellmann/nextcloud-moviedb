@@ -30,6 +30,7 @@ describe('Settings Store', () => {
 				hasInstanceApiKey: true,
 				isAdmin: true,
 				defaultLanguage: 'en-US',
+				defaultRegion: 'GB',
 				appLanguage: 'fr',
 			})
 			setActivePinia(createPinia())
@@ -42,6 +43,7 @@ describe('Settings Store', () => {
 			expect(fresh.hasInstanceApiKey).toBe(true)
 			expect(fresh.isAdmin).toBe(true)
 			expect(fresh.defaultLanguage).toBe('en-US')
+			expect(fresh.defaultRegion).toBe('GB')
 			expect(fresh.appLanguage).toBe('fr')
 			expect(api.getSettings).not.toHaveBeenCalled()
 		})
@@ -52,6 +54,7 @@ describe('Settings Store', () => {
 			expect(store.hasInstanceApiKey).toBe(false)
 			expect(store.isAdmin).toBe(false)
 			expect(store.defaultLanguage).toBe('de-DE')
+			expect(store.defaultRegion).toBe('')
 			expect(store.appLanguage).toBe('auto')
 			expect(store.showContinueWatching).toBe(true)
 		})

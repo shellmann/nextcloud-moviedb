@@ -82,6 +82,43 @@ class TmdbServiceCacheTest extends TestCase {
         $this->service->getMovieDetails(603, 'alice', 'de-DE');
     }
 
+    public function testACountryAsksForReleaseDatesAndKeepsOnlyTheDateOfThatCountry(): void {
+        $this->givenKey('key');
+        $this->client = $this->createMock(IClient::class);
+        $this->client->expects($this->once())->method('get')
+            ->with($this->anything(), $this->callback(fn (array $o) => $o['query']['append_to_response'] === 'credits,release_dates'))
+            ->willReturn($this->response(json_encode([
+                'id' => 603, 'release_date' => '2027-03-12',
+                'release_dates' => ['results' => [
+                    ['iso_3166_1' => 'GB', 'release_dates' => [['type' => 3, 'release_date' => '2027-03-19T00:00:00.000Z']]],
+                ]],
+            ])));
+
+        $details = $this->service->getMovieDetails(603, 'alice', 'en-US', false, 'GB');
+
+        $this->assertSame('2027-03-19', $details['regional_release_date']);
+        $this->assertArrayNotHasKey('release_dates', $details);
+    }
+
+    public function testWithoutACountryTheDetailsStayAsTheyWere(): void {
+        $this->givenKey('key');
+        $this->client = $this->createMock(IClient::class);
+        $this->client->expects($this->once())->method('get')
+            ->with($this->anything(), $this->callback(fn (array $o) => $o['query']['append_to_response'] === 'credits'))
+            ->willReturn($this->response('{"id":603,"release_date":"2027-03-12"}'));
+
+        $this->assertArrayNotHasKey('regional_release_date', $this->service->getMovieDetails(603, 'alice', 'en-US'));
+    }
+
+    public function testACountryIsAnotherCacheEntry(): void {
+        $this->givenKey('key');
+        $this->expectCalls(2, '{"id":603,"title":"x"}');
+
+        $this->service->getMovieDetails(603, 'alice', 'en-US');
+        $this->service->getMovieDetails(603, 'alice', 'en-US', false, 'GB');
+        $this->service->getMovieDetails(603, 'alice', 'en-US', false, 'GB');
+    }
+
     public function testSeriesAndSeasonsAreCached(): void {
         $this->givenKey('key');
         $this->expectCalls(2, '{"id":1,"name":"x","episodes":[]}');

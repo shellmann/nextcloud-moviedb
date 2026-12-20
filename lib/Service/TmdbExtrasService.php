@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace OCA\MovieDB\Service;
 
+use OCA\MovieDB\AppInfo\Application;
 use OCA\MovieDB\Util\WatchRegion;
+use OCP\Config\IUserConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\L10N\IFactory;
@@ -26,6 +28,7 @@ class TmdbExtrasService {
         private TmdbService $tmdb,
         private ICacheFactory $cacheFactory,
         private IFactory $l10nFactory,
+        private IUserConfig $userConfig,
     ) {
     }
 
@@ -40,7 +43,9 @@ class TmdbExtrasService {
      * @throws \Exception when TMDB fails now
      */
     public function get(string $type, int $tmdbId, ?string $userId, string $language): array {
-        $region = WatchRegion::resolve($language, $this->l10nFactory->findLocale());
+        // The country from the settings wins; without one it follows the language (#183).
+        $chosen = $userId !== null ? $this->userConfig->getValueString($userId, Application::APP_ID, 'default_region', '') : null;
+        $region = WatchRegion::resolve($language, $this->l10nFactory->findLocale(), $chosen);
         $key = 'extras-' . $type . '-' . $tmdbId . '-' . $language . '-' . $region;
 
         $cached = $this->cache()->get($key);

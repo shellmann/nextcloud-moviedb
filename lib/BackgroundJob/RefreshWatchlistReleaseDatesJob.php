@@ -12,6 +12,7 @@ use OCA\MovieDB\Db\WatchlistMapper;
 use OCA\MovieDB\Service\SeriesRefreshService;
 use OCA\MovieDB\Service\TmdbService;
 use OCA\MovieDB\Service\WatchlistReleaseService;
+use OCA\MovieDB\Util\WatchRegion;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
@@ -65,7 +66,8 @@ class RefreshWatchlistReleaseDatesJob extends TimedJob {
 
             try {
                 $language = $this->userConfig->getValueString($owner, Application::APP_ID, 'default_language', 'de-DE');
-                if ($this->releaseService->refresh($item, $owner, $language)) {
+                $region = WatchRegion::normalize($this->userConfig->getValueString($owner, Application::APP_ID, 'default_region', ''));
+                if ($this->releaseService->refresh($item, $owner, $language, $region)) {
                     $changed++;
                 }
                 $checked++;

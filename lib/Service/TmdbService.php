@@ -208,10 +208,14 @@ class TmdbService {
     /**
      * @throws \Exception
      */
-    public function getMovieDetails(int $tmdbId, ?string $userId = null, string $language = 'en-US', bool $fresh = false): array {
+    public function getMovieDetails(int $tmdbId, ?string $userId = null, string $language = 'en-US', bool $fresh = false, ?string $region = null): array {
         $this->assertApiKey($userId);
 
-        return $this->remember('movie:' . $tmdbId . ':' . $language, $fresh, function () use ($tmdbId, $userId, $language) {
+        // With a country, the answer also carries `regional_release_date`: the day the film
+        // comes out there (#183). The cache key tells the two shapes apart.
+        $cacheKey = 'movie:' . $tmdbId . ':' . $language . ($region !== null ? ':' . $region : '');
+
+        return $this->remember($cacheKey, $fresh, function () use ($tmdbId, $userId, $language, $region) {
             $apiKey = $this->getApiKey($userId);
             if (empty($apiKey)) {
                 throw new \Exception('TMDB API key not configured. Please set your API key in settings.');
@@ -225,7 +229,7 @@ class TmdbService {
                     'Accept' => 'application/json',
                 ],
                 'query' => [
-                    'append_to_response' => 'credits',
+                    'append_to_response' => $region !== null ? 'credits,release_dates' : 'credits',
                     'language' => $language,
                 ],
             ]);
@@ -236,8 +240,12 @@ class TmdbService {
             $data['director'] = $this->extractDirector($data['credits']['crew'] ?? []);
             $data['cast'] = $this->extractMainCast($data['credits']['cast'] ?? [], 10);
 
-            // Clean up credits to reduce response size
-            unset($data['credits']);
+            if ($region !== null) {
+                $data['regional_release_date'] = TmdbExtras::regionalReleaseDate($data['release_dates']['results'] ?? null, $region);
+            }
+
+            // Clean up credits and the per-country list to reduce response size
+            unset($data['credits'], $data['release_dates']);
 
             return $data;
         });

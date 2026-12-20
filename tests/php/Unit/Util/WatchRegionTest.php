@@ -25,4 +25,25 @@ class WatchRegionTest extends TestCase {
     public function testResolve(string $language, ?string $locale, string $expected): void {
         $this->assertSame($expected, WatchRegion::resolve($language, $locale));
     }
+
+    public function testAChosenCountryWinsOverLanguageAndLocale(): void {
+        $this->assertSame('GB', WatchRegion::resolve('en-US', 'en_US', 'GB'));
+    }
+
+    #[DataProvider('invalidChoices')]
+    public function testAnInvalidChoiceFallsBackToAutomatic(?string $choice): void {
+        $this->assertSame('DE', WatchRegion::resolve('de-DE', 'en_US', $choice));
+    }
+
+    public static function invalidChoices(): array {
+        return [[null], [''], ['gb'], ['GBR'], ['G'], ['<b>'], ['G1']];
+    }
+
+    public function testNormalizeKeepsOnlyTwoUpperCaseLetters(): void {
+        $this->assertSame('GB', WatchRegion::normalize('GB'));
+        $this->assertNull(WatchRegion::normalize('gb'));
+        $this->assertNull(WatchRegion::normalize(''));
+        $this->assertNull(WatchRegion::normalize(null));
+        $this->assertNull(WatchRegion::normalize(['GB']));
+    }
 }

@@ -375,6 +375,59 @@ describe('Settings TMDB API key', () => {
 	})
 })
 
+describe('Settings country (#183)', () => {
+	let settings
+
+	const mountSettings = () => mount(Settings, {
+		global: {
+			stubs: { Eye: IconStub, EyeOff: IconStub, ContentSave: IconStub, Delete: IconStub, Download: IconStub, Upload: IconStub, Plus: IconStub },
+			mocks: { t: (app, text, vars) => (vars ? text.replace(/\{(\w+)\}/g, (_, k) => vars[k]) : text) },
+		},
+	})
+
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		vi.clearAllMocks()
+		const libraries = useLibrariesStore()
+		libraries.libraries = [{ id: 1, name: 'Personal', isPersonal: true, role: 'owner', permissionEdit: true }]
+		libraries.activeLibraryId = 1
+		settings = useSettingsStore()
+		settings.update = vi.fn().mockResolvedValue()
+	})
+
+	it('starts on automatic when no country is chosen', () => {
+		const wrapper = mountSettings()
+
+		expect(wrapper.vm.selectedRegion.id).toBe('')
+	})
+
+	it('shows the chosen country', () => {
+		settings.defaultRegion = 'GB'
+		const wrapper = mountSettings()
+
+		expect(wrapper.vm.selectedRegion.id).toBe('GB')
+	})
+
+	it('saves the chosen country with the other settings', async () => {
+		const wrapper = mountSettings()
+		wrapper.vm.selectedRegion = wrapper.vm.regionOptions.find((r) => r.id === 'GB')
+
+		await wrapper.vm.saveSettings()
+
+		expect(settings.update).toHaveBeenCalledWith(expect.objectContaining({ defaultRegion: 'GB' }))
+	})
+
+	it('saves automatic as an empty country', async () => {
+		settings.defaultRegion = 'GB'
+		const wrapper = mountSettings()
+		wrapper.vm.selectedRegion = wrapper.vm.regionOptions[0]
+
+		await wrapper.vm.saveSettings()
+
+		expect(settings.update).toHaveBeenCalledWith(expect.objectContaining({ defaultRegion: '' }))
+	})
+})
+
 describe('Settings dashboard switch', () => {
 	let wrapper
 	let settings
