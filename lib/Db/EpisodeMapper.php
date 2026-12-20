@@ -126,6 +126,43 @@ class EpisodeMapper extends QBMapper {
     }
 
     /**
+     * Flip the watched flag of ONE episode, but only while it still has the state the
+     * caller read ($expectedWatched). Another request that changed it in the meantime
+     * wins and keeps its day. Returns the rows changed (0 = lost the race).
+     */
+    public function changeWatched(int $episodeId, bool $expectedWatched, bool $watched, ?string $watchedAt): int {
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('watched', $qb->createNamedParameter($watched, IQueryBuilder::PARAM_BOOL))
+            ->set('watched_at', $watched && $watchedAt !== null
+                ? $qb->createNamedParameter($watchedAt)
+                : $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+            ->set('updated_at', $qb->createNamedParameter((new \DateTime())->format('Y-m-d H:i:s')))
+            ->where($qb->expr()->eq('id', $qb->createNamedParameter($episodeId, IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->eq('watched', $qb->createNamedParameter($expectedWatched, IQueryBuilder::PARAM_BOOL)));
+
+        return $qb->executeStatement();
+    }
+
+    /**
+     * Replace the day of ONE watched episode, but only while it still has the day the
+     * caller read ($expectedWatchedAt, null = none). Returns the rows changed.
+     */
+    public function replaceWatchedAt(int $episodeId, ?string $expectedWatchedAt, string $watchedAt): int {
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('watched_at', $qb->createNamedParameter($watchedAt))
+            ->set('updated_at', $qb->createNamedParameter((new \DateTime())->format('Y-m-d H:i:s')))
+            ->where($qb->expr()->eq('id', $qb->createNamedParameter($episodeId, IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->eq('watched', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
+            ->andWhere($expectedWatchedAt === null
+                ? $qb->expr()->isNull('watched_at')
+                : $qb->expr()->eq('watched_at', $qb->createNamedParameter($expectedWatchedAt)));
+
+        return $qb->executeStatement();
+    }
+
+    /**
      * Per-series episode counts for a whole library, in two grouped queries:
      * aired regular episodes, and how many of those are watched (plus the latest
      * change to a watched one, as "last activity"). Same rule as

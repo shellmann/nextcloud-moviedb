@@ -160,6 +160,29 @@ class SeriesProgressQueriesTest extends TestCase {
         $this->assertTrue($this->rec->params[$m[1]]);
     }
 
+    public function testSingleMarkIsConditionalOnTheStateThatWasRead(): void {
+        (new EpisodeMapper($this->db))->changeWatched(7, false, true, '2019-05-04');
+
+        $sql = $this->rec->executed[0];
+        $this->assertStringStartsWith('UPDATE moviedb_episodes SET watched = ', $sql);
+        $this->assertSame(1, preg_match('/AND watched = (:p\d+)/', $sql, $m));
+        $this->assertFalse($this->rec->params[$m[1]]);
+        $this->assertSame(1, preg_match('/watched_at = (:p\d+)/', $sql, $m));
+        $this->assertSame('2019-05-04', $this->rec->params[$m[1]]);
+    }
+
+    public function testReplacingTheDayIsConditionalOnTheDayThatWasRead(): void {
+        (new EpisodeMapper($this->db))->replaceWatchedAt(7, '2019-05-04', '2020-01-01');
+        $sql = $this->rec->executed[0];
+        $this->assertStringContainsString('AND watched = ', $sql);
+        $this->assertSame(1, preg_match('/AND watched_at = (:p\d+)$/', $sql, $m));
+        $this->assertSame('2019-05-04', $this->rec->params[$m[1]]);
+
+        $this->rec->executed = [];
+        (new EpisodeMapper($this->db))->replaceWatchedAt(7, null, '2020-01-01');
+        $this->assertStringEndsWith('AND watched_at IS NULL', $this->rec->executed[0]);
+    }
+
     public function testBulkMarkStoresTheWatchedDay(): void {
         (new EpisodeMapper($this->db))->setWatchedForEpisodes([1, 2], true, '2019-05-04');
 

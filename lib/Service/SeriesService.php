@@ -376,10 +376,13 @@ class SeriesService {
             && (!$watched || !$replaceDate || $watchedAt === null || $episode->getWatchedAt() === $watchedAt)) {
             return; // idempotent
         }
-        $episode->setWatched($watched);
-        $episode->setWatchedAt($watched ? ($watchedAt ?? $this->today()) : null);
-        $episode->setUpdatedAt((new DateTime())->format('Y-m-d H:i:s'));
-        $this->episodeMapper->update($episode);
+        // Conditional single-row updates: a request that changed the episode between the
+        // read above and here wins (and keeps its day) instead of being overwritten.
+        if ($replaceDate) {
+            $this->episodeMapper->replaceWatchedAt($episodeId, $episode->getWatchedAt(), $watchedAt ?? $this->today());
+            return;
+        }
+        $this->episodeMapper->changeWatched($episodeId, (bool)$episode->getWatched(), $watched, $watched ? ($watchedAt ?? $this->today()) : null);
     }
 
     /**
