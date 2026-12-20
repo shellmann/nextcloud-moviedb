@@ -31,7 +31,7 @@ use Psr\Log\LoggerInterface;
  * country of the member who added it (the owner's when that member has left the library).
  * A film that came out long ago is looked up once more for that country (its date there may
  * differ; "Automatic" restores the worldwide date), and again after the member changes the
- * country (see WatchlistMapper::bumpRegionGeneration).
+ * country, leaves the library or changes the role (see WatchlistMapper::bumpRegionGeneration).
  */
 class RefreshWatchlistReleaseDatesJob extends TimedJob {
     public const INTERVAL_SECONDS = 24 * 3600;
@@ -83,7 +83,7 @@ class RefreshWatchlistReleaseDatesJob extends TimedJob {
 
             try {
                 $language = $this->userConfig->getValueString($owner, Application::APP_ID, 'default_language', 'de-DE');
-                if ($this->releaseService->refresh($item, $owner, $language, $region)) {
+                if ($this->releaseService->refresh($item, $owner, $language, $region, $gen)) {
                     $changed++;
                 }
                 $checked++;
@@ -117,7 +117,9 @@ class RefreshWatchlistReleaseDatesJob extends TimedJob {
     /** Every entry that was looked at (or cannot be) goes to the back of the queue until tomorrow. */
     private function markChecked(WatchlistItem $item): void {
         try {
-            $this->watchlistMapper->markReleaseChecked((int)$item->getId(), (new DateTime())->format('Y-m-d H:i:s'));
+            // Only while the country generation is the one the entry was loaded with: a country
+            // change in between made it due again, and this mark must not hide that.
+            $this->watchlistMapper->markReleaseChecked((int)$item->getId(), (new DateTime())->format('Y-m-d H:i:s'), $item->getReleaseRegionGen());
         } catch (\Throwable $e) {
             $this->logger->warning('Could not record the release date check.', ['exception' => $e, 'itemId' => $item->getId()]);
         }
@@ -129,14 +131,18 @@ class RefreshWatchlistReleaseDatesJob extends TimedJob {
     }
 
     /**
-     * Whose country counts for an entry: the member who added it, as long as they still belong
-     * to the library. Once they have left, their setting must not move dates that others see:
-     * the owner's counts then.
+     * Whose country counts for an entry: the member who added it, as long as they may still add
+     * entries to the library (owner or editor). Once they have left or are only a viewer, their
+     * setting must not move dates that others see: the owner's counts then.
      */
     private function countryOwnerOf(WatchlistItem $item, string $owner): string {
         $creator = $item->getUserId();
         $libraryId = $item->getLibraryId();
-        if ($libraryId === null || $creator === $owner || $this->memberMapper->findMembership($libraryId, $creator) !== null) {
+        if ($libraryId === null || $creator === $owner) {
+            return $creator;
+        }
+        $membership = $this->memberMapper->findMembership($libraryId, $creator);
+        if ($membership !== null && $membership->getPermissionEdit()) {
             return $creator;
         }
         return $owner;

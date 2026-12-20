@@ -121,12 +121,18 @@ class SettingsControllerTest extends TestCase {
         $this->userConfig->method('getValueString')->willReturn('');
         $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
         $this->libraryMapper = $this->createStub(LibraryMapper::class);
-        $library = new Library();
-        $library->setId(4);
-        $this->libraryMapper->method('findAccessible')->willReturn([$library]);
+        $editable = new Library();
+        $editable->setId(4);
+        $owned = new Library();
+        $owned->setId(5);
+        // A library where the member is only a viewer is not among them.
+        $this->libraryMapper->method('findEditable')->willReturn([$owned, $editable]);
+        $this->libraryMapper->method('findByOwner')->willReturn([$owned]);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
-        // Only the libraries the member still belongs to: a former member's entries stay as they are.
-        $this->watchlistMapper->expects($this->once())->method('bumpRegionGeneration')->with('alice', [4]);
+        // Their own films where their country counts; every film in the libraries they own (those of
+        // former members and viewers follow the owner).
+        $this->watchlistMapper->expects($this->once())->method('bumpRegionGeneration')->with('alice', [5, 4]);
+        $this->watchlistMapper->expects($this->once())->method('bumpLibraryRegionGeneration')->with([5]);
 
         $this->controller()->update();
     }
@@ -137,6 +143,7 @@ class SettingsControllerTest extends TestCase {
         $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
         $this->watchlistMapper->expects($this->never())->method('bumpRegionGeneration');
+        $this->watchlistMapper->expects($this->never())->method('bumpLibraryRegionGeneration');
 
         $this->controller()->update();
     }

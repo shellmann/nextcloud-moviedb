@@ -241,6 +241,46 @@ class LibraryServiceTest extends TestCase {
         $this->service()->addMember(5, 'alice', 'bob', false);
     }
 
+    public function testRemovingAMemberQueuesTheirFilmsForTheOwnersCountry(): void {
+        $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
+        $this->libraryMapper->method('find')->willReturn($this->makeLibrary(5, 'alice', 'Shared', false));
+        $this->memberMapper->method('findMembership')->willReturn($this->makeMembership(5, 'bob', true));
+        $this->watchlistMapper->expects($this->once())->method('bumpRegionGeneration')->with('bob', [5]);
+
+        $this->service()->removeMember(5, 'alice', 'bob');
+    }
+
+    public function testChangingTheRoleQueuesTheMembersFilmsAgain(): void {
+        $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
+        $this->libraryMapper->method('find')->willReturn($this->makeLibrary(5, 'alice', 'Shared', false));
+        $this->memberMapper->method('findMembership')->willReturn($this->makeMembership(5, 'bob', true));
+        $this->memberMapper->method('update')->willReturnArgument(0);
+        // Editor to viewer: their country no longer counts for their entries.
+        $this->watchlistMapper->expects($this->once())->method('bumpRegionGeneration')->with('bob', [5]);
+
+        $this->service()->addMember(5, 'alice', 'bob', false);
+    }
+
+    public function testSavingTheSameRoleAgainQueuesNothing(): void {
+        $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
+        $this->libraryMapper->method('find')->willReturn($this->makeLibrary(5, 'alice', 'Shared', false));
+        $this->memberMapper->method('findMembership')->willReturn($this->makeMembership(5, 'bob', true));
+        $this->memberMapper->method('update')->willReturnArgument(0);
+        $this->watchlistMapper->expects($this->never())->method('bumpRegionGeneration');
+
+        $this->service()->addMember(5, 'alice', 'bob', true);
+    }
+
+    public function testAddingAMemberAgainQueuesTheirOldFilms(): void {
+        $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
+        $this->libraryMapper->method('find')->willReturn($this->makeLibrary(5, 'alice', 'Shared', false));
+        $this->memberMapper->method('findMembership')->willReturn(null);
+        $this->memberMapper->method('insert')->willReturnArgument(0);
+        $this->watchlistMapper->expects($this->once())->method('bumpRegionGeneration')->with('bob', [5]);
+
+        $this->service()->addMember(5, 'alice', 'bob', true);
+    }
+
     // ── removeMember ──────────────────────────────────────────────────────────
 
     public function testOwnerCanRemoveMember(): void {

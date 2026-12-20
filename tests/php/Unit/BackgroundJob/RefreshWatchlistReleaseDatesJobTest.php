@@ -35,7 +35,9 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
         $this->mapper = $this->createStub(WatchlistMapper::class);
         $this->libraryMapper = $this->createStub(LibraryMapper::class);
         $this->memberMapper = $this->createStub(LibraryMemberMapper::class);
-        $this->memberMapper->method('findMembership')->willReturn(new LibraryMember());
+        $editor = new LibraryMember();
+        $editor->setPermissionEdit(true);
+        $this->memberMapper->method('findMembership')->willReturn($editor);
         $this->releaseService = $this->createStub(WatchlistReleaseService::class);
         $this->tmdb = $this->createStub(TmdbService::class);
         $this->userConfig = $this->createStub(IUserConfig::class);
@@ -282,6 +284,39 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
         $this->tmdb->method('hasApiKey')->willReturn(true);
         $this->releaseService->method('refresh')->willThrowException(new \RuntimeException('HTTP 429 Too Many Requests', 429));
         $this->mapper->expects($this->once())->method('markReleaseChecked')->with(1, $this->anything());
+
+        $this->job()->runNow();
+    }
+
+    public function testAViewerDoesNotSetTheCountryOfTheirEntries(): void {
+        $viewer = new LibraryMember();
+        $viewer->setPermissionEdit(false);
+        $this->memberMapper = $this->createStub(LibraryMemberMapper::class);
+        $this->memberMapper->method('findMembership')->willReturn($viewer);
+        $this->releaseService = $this->createMock(WatchlistReleaseService::class);
+        $this->mapper->method('findDueForReleaseCheck')->willReturn([$this->item(1, 9)]);
+        $this->libraryMapper->method('find')->willReturn($this->library('owner'));
+        $this->tmdb->method('hasApiKey')->willReturn(true);
+        $this->userConfig->method('getValueString')->willReturnCallback(
+            fn (string $user, string $app, string $key, string $default) => $key === 'default_region' ? ($user === 'creator' ? 'JP' : 'GB') : $default
+        );
+        $this->releaseService->expects($this->once())->method('refresh')->with($this->anything(), 'owner', 'de-DE', 'GB');
+
+        $this->job()->runNow();
+    }
+
+    public function testTheLookupAndTheCheckMarkCarryTheGenerationTheEntryWasLoadedWith(): void {
+        $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->releaseService = $this->createMock(WatchlistReleaseService::class);
+        $item = $this->item(1);
+        $item->setReleaseRegionGen(3);
+        $this->mapper->method('findDueForReleaseCheck')->willReturn([$item]);
+        $this->libraryMapper->method('find')->willReturn($this->library('owner'));
+        $this->tmdb->method('hasApiKey')->willReturn(true);
+        $this->userConfig->method('getValueString')->willReturnArgument(3);
+        // A country change during the lookup must neither get its date written nor its "due again" mark overwritten.
+        $this->releaseService->expects($this->once())->method('refresh')->with($this->anything(), 'owner', 'de-DE', null, 3);
+        $this->mapper->expects($this->once())->method('markReleaseChecked')->with(1, $this->anything(), 3);
 
         $this->job()->runNow();
     }

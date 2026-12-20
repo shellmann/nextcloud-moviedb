@@ -374,8 +374,13 @@ class LibraryService {
 
         if ($membership !== null) {
             // Upsert: update permission on the existing row.
+            $roleChanged = $membership->getPermissionEdit() !== $canEdit;
             $membership->setPermissionEdit($canEdit);
-            return $this->memberMapper->update($membership);
+            $updated = $this->memberMapper->update($membership);
+            if ($roleChanged) {
+                $this->watchlistMapper->bumpRegionGeneration($memberUserId, [$libraryId]);
+            }
+            return $updated;
         }
 
         $member = new LibraryMember();
@@ -384,7 +389,11 @@ class LibraryService {
         $member->setPermissionEdit($canEdit);
         $member->setCreatedAt($now);
 
-        return $this->memberMapper->insert($member);
+        $inserted = $this->memberMapper->insert($member);
+        // Films this user added earlier count with their country again (as an editor).
+        $this->watchlistMapper->bumpRegionGeneration($memberUserId, [$libraryId]);
+
+        return $inserted;
     }
 
     /**
@@ -420,6 +429,8 @@ class LibraryService {
         // removal can be repeated to finish the cleanup.
         $this->notifications?->markCleanupPending($libraryId, $memberUserId);
         $this->memberMapper->delete($membership);
+        // Their films follow the owner's country from now on.
+        $this->watchlistMapper->bumpRegionGeneration($memberUserId, [$libraryId]);
         $this->cleanUpNotifications($libraryId, $memberUserId);
     }
 

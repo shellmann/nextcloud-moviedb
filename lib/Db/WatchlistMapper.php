@@ -331,12 +331,38 @@ class WatchlistMapper extends QBMapper {
         $qb->executeStatement();
     }
 
-    /** Records that the release date check looked at an entry (changed or not, key or not). */
-    public function markReleaseChecked(int $id, string $now): void {
+    /**
+     * Every film of these libraries is looked up once more: the country that counts for entries
+     * whose creator is no longer an editor (the owner's) changed.
+     *
+     * @param int[] $libraryIds
+     */
+    public function bumpLibraryRegionGeneration(array $libraryIds): void {
+        if ($libraryIds === []) {
+            return;
+        }
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('release_region_gen', $qb->createFunction('release_region_gen + 1'))
+            ->set('release_checked_at', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+            ->where($qb->expr()->eq('media_type', $qb->createNamedParameter('movie')))
+            ->andWhere($qb->expr()->in('library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)));
+        $qb->executeStatement();
+    }
+
+    /**
+     * Records that the release date check looked at an entry (changed or not, key or not).
+     * With $gen only while that country generation is still current: a country change that came
+     * in during the lookup cleared the mark and must not be overwritten.
+     */
+    public function markReleaseChecked(int $id, string $now, ?int $gen = null): void {
         $qb = $this->db->getQueryBuilder();
         $qb->update($this->getTableName())
             ->set('release_checked_at', $qb->createNamedParameter($now))
             ->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+        if ($gen !== null) {
+            $qb->andWhere($qb->expr()->eq('release_region_gen', $qb->createNamedParameter($gen, IQueryBuilder::PARAM_INT)));
+        }
         $qb->executeStatement();
     }
 
@@ -344,15 +370,23 @@ class WatchlistMapper extends QBMapper {
      * Moves a release date in ONE statement together with the "new date" marker and the
      * forgotten "announced" stamp: nothing can slip in between (a notification run stamping the
      * entry, a failure after the date was saved but before the stamp was cleared).
+     *
+     * With $gen only while that country generation is still current: a lookup that started for
+     * the old country must not write its date after the country changed.
+     *
+     * @return bool whether the date was written
      */
-    public function updateReleaseDate(int $id, string $date, string $now): void {
+    public function updateReleaseDate(int $id, string $date, string $now, ?int $gen = null): bool {
         $qb = $this->db->getQueryBuilder();
         $qb->update($this->getTableName())
             ->set('release_date', $qb->createNamedParameter($date))
             ->set('release_date_changed_at', $qb->createNamedParameter($now))
             ->set('release_notified_at', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
             ->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
-        $qb->executeStatement();
+        if ($gen !== null) {
+            $qb->andWhere($qb->expr()->eq('release_region_gen', $qb->createNamedParameter($gen, IQueryBuilder::PARAM_INT)));
+        }
+        return $qb->executeStatement() > 0;
     }
 
     /**

@@ -154,9 +154,12 @@ class SettingsController extends AuthenticatedController {
             $changedRegion = $this->userConfig->getValueString($this->userId, Application::APP_ID, 'default_region', '') !== $region;
             $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_region', $region);
             if ($changedRegion) {
-                // The release dates of this member's films in the libraries they still belong to are looked up once more.
-                $libraryIds = array_map(fn ($library) => (int)$library->getId(), $this->libraryMapper->findAccessible($this->userId));
-                $this->watchlistMapper->bumpRegionGeneration($this->userId, $libraryIds);
+                // The release dates of this member's films are looked up once more, in the libraries
+                // where their country counts (owner or editor; a viewer or former member moves nothing),
+                // and every film in the libraries they own: those of former members and viewers follow the owner.
+                $ids = fn (array $libraries): array => array_map(fn ($library) => (int)$library->getId(), $libraries);
+                $this->watchlistMapper->bumpRegionGeneration($this->userId, $ids($this->libraryMapper->findEditable($this->userId)));
+                $this->watchlistMapper->bumpLibraryRegionGeneration($ids($this->libraryMapper->findByOwner($this->userId)));
             }
         }
 

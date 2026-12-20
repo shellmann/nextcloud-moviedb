@@ -114,4 +114,28 @@ class LibraryMapper extends QBMapper {
 
         return $result;
     }
+
+    /**
+     * Libraries where the user may add entries: their own and those they are an editor in.
+     * A viewer does not belong here: nothing they set may change what the others see.
+     *
+     * @return Library[]
+     */
+    public function findEditable(string $userId): array {
+        $qb = $this->db->getQueryBuilder();
+        $qb->select('l.*')
+            ->from($this->getTableName(), 'l')
+            ->innerJoin('l', 'moviedb_library_members', 'm', $qb->expr()->eq('l.id', 'm.library_id'))
+            ->where($qb->expr()->eq('m.user_id', $qb->createNamedParameter($userId)))
+            ->andWhere($qb->expr()->eq('m.permission_edit', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)));
+
+        $result = [];
+        foreach ($this->findByOwner($userId) as $library) {
+            $result[(int)$library->getId()] = $library;
+        }
+        foreach ($this->findEntities($qb) as $library) {
+            $result[(int)$library->getId()] ??= $library;
+        }
+        return array_values($result);
+    }
 }

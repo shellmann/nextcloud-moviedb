@@ -107,4 +107,39 @@ class WatchlistReleaseCheckQueryTest extends TestCase {
 
         $this->assertSame([], $this->rec->executed);
     }
+
+    public function testAnOwnersCountryChangeBumpsEveryFilmInTheirLibraries(): void {
+        $this->mapper()->bumpLibraryRegionGeneration([4, 5]);
+
+        $sql = $this->rec->executed[0];
+        $this->assertStringContainsString('SET release_region_gen = release_region_gen + 1', $sql);
+        $this->assertStringNotContainsString('user_id', $sql);
+        $this->assertMatchesRegularExpression('/library_id IN \(:p\d+\)/', $sql);
+        $this->assertContains([4, 5], $this->rec->params);
+    }
+
+    public function testNoLibrariesNoLibraryWideUpdate(): void {
+        $this->mapper()->bumpLibraryRegionGeneration([]);
+
+        $this->assertSame([], $this->rec->executed);
+    }
+
+    public function testTheDateIsOnlyWrittenWhileTheGenerationIsStillCurrent(): void {
+        $this->assertTrue($this->mapper()->updateReleaseDate(7, '2027-03-12', '2026-12-20 03:00:00', 3));
+
+        $this->assertMatchesRegularExpression('/WHERE id = :p\d+ AND release_region_gen = (:p\d+)/', $this->rec->executed[0]);
+        $this->assertContains(3, $this->rec->params);
+    }
+
+    public function testWithoutAGenerationTheDateIsWrittenUnconditionally(): void {
+        $this->mapper()->updateReleaseDate(7, '2027-03-12', '2026-12-20 03:00:00');
+
+        $this->assertStringNotContainsString('release_region_gen', $this->rec->executed[0]);
+    }
+
+    public function testTheDailyCheckMarkKeepsTheDueMarkOfACountryChangeThatCameInBetween(): void {
+        $this->mapper()->markReleaseChecked(7, '2026-12-20 03:00:00', 3);
+
+        $this->assertMatchesRegularExpression('/WHERE id = :p\d+ AND release_region_gen = :p\d+/', $this->rec->executed[0]);
+    }
 }
