@@ -40,11 +40,9 @@
 			<div class="form-row-inline">
 				<div class="form-group">
 					<label for="moviedb-series-date-watched">{{ t('moviedb', 'Date Watched') }}</label>
-					<NcTextField
+					<DateField
 						id="moviedb-series-date-watched"
-						v-model="formData.watchedAt"
-						type="date"
-						labelOutside />
+						v-model="formData.watchedAt" />
 				</div>
 				<div class="form-group">
 					<label>{{ t('moviedb', 'Rating') }}</label>
@@ -76,6 +74,7 @@
 
 <script>
 import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcSelect, NcTextField } from '@nextcloud/vue'
+import DateField from '../components/DateField.vue'
 import { getRatingOptions, LANGUAGE_OPTIONS } from '../constants.js'
 import { useLibrariesStore } from '../stores/libraries.js'
 import { usePlatformsStore } from '../stores/platforms.js'
@@ -84,6 +83,7 @@ import { useSeriesStore } from '../stores/series.js'
 export default {
 	name: 'EditSeries',
 	components: {
+		DateField,
 		NcLoadingIcon,
 		NcTextField,
 		NcButton,

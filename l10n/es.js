@@ -340,6 +340,7 @@ OC.L10N.register(
         "to search for movies.": "para buscar películas.",
         "To search for TV shows and fetch metadata, you need a free TMDB API key.": "Para buscar series y obtener metadatos, necesitas una clave de API gratuita de TMDB.",
         "Toggle sort direction": "Cambiar dirección de orden",
+        "Today": "Hoy",
         "Top Rated": "Mejor valoradas",
         "Total Runtime": "Duración total",
         "TV": "Serie",

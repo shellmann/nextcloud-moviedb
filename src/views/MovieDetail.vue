@@ -159,6 +159,13 @@
 				<label>{{ t('moviedb', 'Date watched') }}
 					<input v-model="logForm.watchedAt" type="date" class="log-input">
 				</label>
+				<NcButton
+					class="log-today"
+					variant="tertiary"
+					size="small"
+					@click="setLogToday">
+					{{ t('moviedb', 'Today') }}
+				</NcButton>
 				<div class="log-rating-row">
 					<label>{{ t('moviedb', 'Rating') }}</label>
 					<div class="log-rating-control">
@@ -204,7 +211,7 @@ import { useMoviesStore } from '../stores/movies.js'
 import { usePlatformsStore } from '../stores/platforms.js'
 import { useSettingsStore } from '../stores/settings.js'
 import { useWatchesStore } from '../stores/watches.js'
-import { formatDate, formatRuntime } from '../utils/formatters.js'
+import { formatDate, formatRuntime, todayLocal } from '../utils/formatters.js'
 
 export default {
 	name: 'MovieDetail',
@@ -330,6 +337,10 @@ export default {
 	},
 
 	methods: {
+		setLogToday() {
+			this.logForm.watchedAt = todayLocal()
+		},
+
 		async loadMovie() {
 			// After every await: the page may be gone, or the route may have moved on to another
 			// movie. A stale continuation must not start new requests (the newest request token
