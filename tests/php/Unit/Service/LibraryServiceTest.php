@@ -261,12 +261,13 @@ class LibraryServiceTest extends TestCase {
         $this->service()->addMember(5, 'alice', 'bob', false);
     }
 
-    public function testSavingTheSameRoleAgainQueuesNothing(): void {
+    public function testSavingTheSameRoleAgainQueuesTheFilmsToo(): void {
         $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
         $this->libraryMapper->method('find')->willReturn($this->makeLibrary(5, 'alice', 'Shared', false));
         $this->memberMapper->method('findMembership')->willReturn($this->makeMembership(5, 'bob', true));
         $this->memberMapper->method('update')->willReturnArgument(0);
-        $this->watchlistMapper->expects($this->never())->method('bumpRegionGeneration');
+        // A call that failed after saving the role is repeated with the same role: it must still queue.
+        $this->watchlistMapper->expects($this->once())->method('bumpRegionGeneration')->with('bob', [5]);
 
         $this->service()->addMember(5, 'alice', 'bob', true);
     }
@@ -365,6 +366,17 @@ class LibraryServiceTest extends TestCase {
             ->with(\OCA\MovieDB\BackgroundJob\DismissLibraryNotificationsJob::class, ['libraryId' => 5, 'userId' => 'bob']); // stable arguments: Nextcloud adds the same job only once
 
         $this->serviceWith($notifications, $jobs)->removeMember(5, 'alice', 'bob');
+    }
+
+    public function testARetryAfterAFailedQueueingOfTheFilmsDoesItAgain(): void {
+        $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
+        $this->libraryMapper->method('find')->willReturn($this->makeLibrary(5, 'alice', 'Shared', false));
+        $this->memberMapper->method('findMembership')->willReturn(null);
+        $notifications = $this->createStub(\OCA\MovieDB\Service\ReleaseNotificationService::class);
+        $notifications->method('isCleanupPending')->willReturn(true);
+        $this->watchlistMapper->expects($this->once())->method('bumpRegionGeneration')->with('bob', [5]);
+
+        $this->serviceWith($notifications, null)->removeMember(5, 'alice', 'bob');
     }
 
     public function testRemovingANonMemberWithNothingPendingQueuesNothing(): void {

@@ -10,6 +10,7 @@ use OCA\MovieDB\Db\LibraryMemberMapper;
 use OCA\MovieDB\Db\MovieWatchMapper;
 use OCA\MovieDB\Db\PlatformMapper;
 use OCA\MovieDB\Db\QuizResultMapper;
+use OCA\MovieDB\Db\WatchlistMapper;
 use OCP\IDBConnection;
 use Psr\Log\LoggerInterface;
 
@@ -19,7 +20,9 @@ use Psr\Log\LoggerInterface;
  * - Personal libraries are purged (they cannot have members).
  * - A shared library owned by the user goes to the oldest member with edit
  *   permission, else to the oldest member; without members it is purged.
- * - Memberships, custom platforms and quiz results of the user are deleted.
+ * - Memberships, custom platforms and quiz results of the user are deleted. Their films in the
+ *   libraries that stay are looked up again for the country that counts from now on (the owner's),
+ *   and so is every film of a library that changed hands.
  *   Watches that referenced a deleted custom platform lose the platform.
  *
  * Rows the user created inside libraries that survive (movies, watches, …)
@@ -36,6 +39,7 @@ class UserDataCleanupService {
         private MovieWatchMapper $watchMapper,
         private QuizResultMapper $quizResultMapper,
         private LibraryService $libraryService,
+        private WatchlistMapper $watchlistMapper,
         private IDBConnection $db,
         private LoggerInterface $logger,
     ) {
@@ -47,6 +51,7 @@ class UserDataCleanupService {
 
         $this->db->beginTransaction();
         try {
+            $libraryIds = array_map(fn ($library) => (int)$library->getId(), $this->libraryMapper->findAccessible($userId));
             foreach ($this->libraryMapper->findByOwner($userId) as $library) {
                 $heir = $library->getIsPersonal() ? null : $this->pickHeir($library->getId());
 
@@ -60,10 +65,12 @@ class UserDataCleanupService {
                 $this->libraryMapper->update($library);
                 // The owner has no member row.
                 $this->memberMapper->delete($heir);
+                $this->watchlistMapper->bumpLibraryRegionGeneration([(int)$library->getId()]);
                 $transferred++;
             }
 
             $this->memberMapper->deleteByUser($userId);
+            $this->watchlistMapper->bumpRegionGeneration($userId, $libraryIds);
 
             $platformIds = $this->platformMapper->findCustomIdsByUser($userId);
             $this->watchMapper->clearPlatforms($platformIds);

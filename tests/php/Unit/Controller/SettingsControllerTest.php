@@ -137,6 +137,28 @@ class SettingsControllerTest extends TestCase {
         $this->controller()->update();
     }
 
+    public function testAFailedQueueingPutsTheOldCountryBackSoTheSameChangeCanBeRepeated(): void {
+        $this->userConfig = $this->createStub(IUserConfig::class);
+        $this->userConfig->method('getValueString')->willReturn('DE');
+        $saved = [];
+        $this->userConfig->method('setValueString')->willReturnCallback(function (string $user, string $app, string $key, string $value) use (&$saved): bool {
+            $saved[] = [$key, $value];
+            return true;
+        });
+        $this->watchlistMapper = $this->createStub(WatchlistMapper::class);
+        $this->watchlistMapper->method('bumpRegionGeneration')->willThrowException(new \RuntimeException('db down'));
+        $this->libraryMapper = $this->createStub(LibraryMapper::class);
+        $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
+
+        try {
+            $this->controller()->update();
+            $this->fail('the failure must reach the caller');
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertSame([['default_region', 'GB'], ['default_region', 'DE']], $saved);
+    }
+
     public function testSavingTheSameCountryAgainQueuesNothing(): void {
         $this->userConfig = $this->createStub(IUserConfig::class);
         $this->userConfig->method('getValueString')->willReturn('GB');

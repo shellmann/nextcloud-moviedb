@@ -151,15 +151,25 @@ class SettingsController extends AuthenticatedController {
         }
 
         if ($region !== null) {
-            $changedRegion = $this->userConfig->getValueString($this->userId, Application::APP_ID, 'default_region', '') !== $region;
+            $previousRegion = $this->userConfig->getValueString($this->userId, Application::APP_ID, 'default_region', '');
             $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_region', $region);
-            if ($changedRegion) {
-                // The release dates of this member's films are looked up once more, in the libraries
-                // where their country counts (owner or editor; a viewer or former member moves nothing),
-                // and every film in the libraries they own: those of former members and viewers follow the owner.
-                $ids = fn (array $libraries): array => array_map(fn ($library) => (int)$library->getId(), $libraries);
-                $this->watchlistMapper->bumpRegionGeneration($this->userId, $ids($this->libraryMapper->findEditable($this->userId)));
-                $this->watchlistMapper->bumpLibraryRegionGeneration($ids($this->libraryMapper->findByOwner($this->userId)));
+            if ($previousRegion !== $region) {
+                try {
+                    // The release dates of this member's films are looked up once more, in the libraries
+                    // where their country counts (owner or editor; a viewer or former member moves nothing),
+                    // and every film in the libraries they own: those of former members and viewers follow the owner.
+                    $ids = fn (array $libraries): array => array_map(fn ($library) => (int)$library->getId(), $libraries);
+                    $this->watchlistMapper->bumpRegionGeneration($this->userId, $ids($this->libraryMapper->findEditable($this->userId)));
+                    $this->watchlistMapper->bumpLibraryRegionGeneration($ids($this->libraryMapper->findByOwner($this->userId)));
+                } catch (\Throwable $e) {
+                    // Not half done: with the old country back, sending the same change again queues the films again.
+                    try {
+                        $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_region', $previousRegion);
+                    } catch (\Throwable) {
+                        // the original error is the one to report
+                    }
+                    throw $e;
+                }
             }
         }
 

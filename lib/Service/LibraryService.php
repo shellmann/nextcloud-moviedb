@@ -374,12 +374,10 @@ class LibraryService {
 
         if ($membership !== null) {
             // Upsert: update permission on the existing row.
-            $roleChanged = $membership->getPermissionEdit() !== $canEdit;
             $membership->setPermissionEdit($canEdit);
             $updated = $this->memberMapper->update($membership);
-            if ($roleChanged) {
-                $this->watchlistMapper->bumpRegionGeneration($memberUserId, [$libraryId]);
-            }
+            // Also when the role stays: if this failed after the update, repeating the call must queue the films.
+            $this->watchlistMapper->bumpRegionGeneration($memberUserId, [$libraryId]);
             return $updated;
         }
 
@@ -420,6 +418,7 @@ class LibraryService {
             // Not a member. Only a cleanup that is still pending (an earlier removal whose
             // cleanup failed) is run again; any other call has nothing to do and costs nothing.
             if ($this->notifications?->isCleanupPending($libraryId, $memberUserId) === true) {
+                $this->watchlistMapper->bumpRegionGeneration($memberUserId, [$libraryId]);
                 $this->cleanUpNotifications($libraryId, $memberUserId);
             }
             return;
@@ -429,7 +428,8 @@ class LibraryService {
         // removal can be repeated to finish the cleanup.
         $this->notifications?->markCleanupPending($libraryId, $memberUserId);
         $this->memberMapper->delete($membership);
-        // Their films follow the owner's country from now on.
+        // Their films follow the owner's country from now on (written before the cleanup, which
+        // clears the pending marker: a failure here leaves it, and the repeated removal does it again).
         $this->watchlistMapper->bumpRegionGeneration($memberUserId, [$libraryId]);
         $this->cleanUpNotifications($libraryId, $memberUserId);
     }
