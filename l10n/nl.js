@@ -77,7 +77,7 @@ OC.L10N.register(
         "The correct answer was {answer}.": "Het juiste antwoord was {answer}.",
         "This deletes all your quiz results for this library. This cannot be undone.": "Hiermee worden al je quizresultaten voor deze bibliotheek verwijderd. Dit kan niet ongedaan worden gemaakt.",
         "Time for some rewatching?": "Tijd om iets opnieuw te kijken?",
-        "Used for streaming offers (Where to watch) and for the release date of films on your watchlist. Automatic follows the TMDB language.": "Gebruikt voor streamingaanbod (Waar te kijken) en voor de releasedatum van films op je kijklijst. ‘Automatisch’ volgt de TMDB-taal.",
+        "Used for streaming offers (Where to watch) and for the release date of films you add to the watchlist. Automatic follows the TMDB language for streaming offers and uses the worldwide release date for films.": "Gebruikt voor streamingaanbod (Waar te kijken) en voor de releasedatum van films die je aan de kijklijst toevoegt. Automatisch volgt voor streamingaanbod de TMDB-taal en gebruikt voor films de wereldwijde releasedatum.",
         "Watch order": "Kijkvolgorde",
         "Watch year": "Kijkjaar",
         "Watched {date}": "Bekeken op {date}",

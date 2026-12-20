@@ -68,7 +68,7 @@
 					:aria-label-combobox="t('moviedb', 'Country')"
 					:placeholder="t('moviedb', 'Select country')" />
 				<p class="hint">
-					{{ t('moviedb', 'Used for streaming offers (Where to watch) and for the release date of films on your watchlist. Automatic follows the TMDB language.') }}
+					{{ t('moviedb', 'Used for streaming offers (Where to watch) and for the release date of films you add to the watchlist. Automatic follows the TMDB language for streaming offers and uses the worldwide release date for films.') }}
 				</p>
 			</div>
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\MovieDB\Controller;
 
 use OCA\MovieDB\AppInfo\Application;
+use OCA\MovieDB\Db\WatchlistMapper;
 use OCA\MovieDB\Service\SettingsService;
 use OCA\MovieDB\Service\TmdbService;
 use OCA\MovieDB\Service\WhatsNewService;
@@ -23,18 +24,21 @@ class SettingsController extends AuthenticatedController {
     private IUserConfig $userConfig;
     private SettingsService $settingsService;
     private TmdbService $tmdbService;
+    private WatchlistMapper $watchlistMapper;
 
     public function __construct(
         IRequest $request,
         IUserConfig $userConfig,
         IUserSession $userSession,
         SettingsService $settingsService,
-        TmdbService $tmdbService
+        TmdbService $tmdbService,
+        WatchlistMapper $watchlistMapper
     ) {
         parent::__construct(Application::APP_ID, $request, $userSession);
         $this->userConfig = $userConfig;
         $this->settingsService = $settingsService;
         $this->tmdbService = $tmdbService;
+        $this->watchlistMapper = $watchlistMapper;
     }
 
     #[NoAdminRequired]
@@ -143,7 +147,12 @@ class SettingsController extends AuthenticatedController {
         }
 
         if ($region !== null) {
+            $changedRegion = $this->userConfig->getValueString($this->userId, Application::APP_ID, 'default_region', '') !== $region;
             $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_region', $region);
+            if ($changedRegion) {
+                // The release dates of this member's films are looked up once more in the new country.
+                $this->watchlistMapper->resetRegionChecked($this->userId);
+            }
         }
 
         if ($appLanguage !== null) {

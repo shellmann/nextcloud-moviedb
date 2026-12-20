@@ -258,7 +258,9 @@ class WatchlistMapper extends QBMapper {
      * Items whose release date can still change at TMDB: no date yet, one that is today or
      * later, or one that passed within the last RELEASE_CORRECTION_DAYS days (a release that
      * was announced and then postponed is noticed and announced again). Titles that have been
-     * out for longer are not asked again.
+     * out for longer are not asked again, except films not yet looked up in the country of
+     * the member who added them (their date there may still lie ahead): once, until the
+     * member changes the country.
      *
      * @return WatchlistItem[]
      */
@@ -271,7 +273,14 @@ class WatchlistMapper extends QBMapper {
             ->where($qb->expr()->isNotNull('tmdb_id'))
             ->andWhere($qb->expr()->orX(
                 $qb->expr()->isNull('release_date'),
-                $qb->expr()->gte('release_date', $qb->createNamedParameter($since))
+                $qb->expr()->gte('release_date', $qb->createNamedParameter($since)),
+                $qb->expr()->andX(
+                    $qb->expr()->eq('media_type', $qb->createNamedParameter('movie')),
+                    $qb->expr()->orX(
+                        $qb->expr()->isNull('release_region_checked'),
+                        $qb->expr()->eq('release_region_checked', $qb->createNamedParameter(false, IQueryBuilder::PARAM_BOOL))
+                    )
+                )
             ))
             // Not looked at today yet: every entry gets its turn, however many there are.
             ->andWhere($qb->expr()->orX(
@@ -285,6 +294,25 @@ class WatchlistMapper extends QBMapper {
             ->setMaxResults($limit);
 
         return $this->findEntities($qb);
+    }
+
+    /** The film was looked up in the country of the member who added it (or needs no lookup). */
+    public function markRegionChecked(int $id): void {
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('release_region_checked', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL))
+            ->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+        $qb->executeStatement();
+    }
+
+    /** The member changed the country: their films are looked up once more. */
+    public function resetRegionChecked(string $userId): void {
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('release_region_checked', $qb->createNamedParameter(false, IQueryBuilder::PARAM_BOOL))
+            ->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
+            ->andWhere($qb->expr()->eq('media_type', $qb->createNamedParameter('movie')));
+        $qb->executeStatement();
     }
 
     /** Records that the release date check looked at an entry (changed or not, key or not). */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\MovieDB\Tests\Unit\Controller;
 
 use OCA\MovieDB\Controller\SettingsController;
+use OCA\MovieDB\Db\WatchlistMapper;
 use OCA\MovieDB\Service\SettingsService;
 use OCA\MovieDB\Service\TmdbService;
 use OCA\MovieDB\Tests\Unit\TestCase;
@@ -21,6 +22,7 @@ class SettingsControllerTest extends TestCase {
     private IUserConfig $userConfig;
     private SettingsService $settingsService;
     private TmdbService $tmdbService;
+    private WatchlistMapper $watchlistMapper;
     private IUserSession&Stub $userSession;
     private ?SettingsController $controller = null;
 
@@ -31,6 +33,7 @@ class SettingsControllerTest extends TestCase {
         $this->userConfig = $this->createStub(IUserConfig::class);
         $this->settingsService = $this->createStub(SettingsService::class);
         $this->tmdbService = $this->createStub(TmdbService::class);
+        $this->watchlistMapper = $this->createStub(WatchlistMapper::class);
 
         $user = $this->createStub(IUser::class);
         $user->method('getUID')->willReturn('alice');
@@ -44,7 +47,8 @@ class SettingsControllerTest extends TestCase {
             $this->userConfig,
             $this->userSession,
             $this->settingsService,
-            $this->tmdbService
+            $this->tmdbService,
+            $this->watchlistMapper
         );
     }
 
@@ -105,6 +109,26 @@ class SettingsControllerTest extends TestCase {
             ->with('alice', 'moviedb', 'default_region', 'GB');
 
         $this->assertSame(Http::STATUS_OK, $this->controller()->update()->getStatus());
+    }
+
+    public function testChangingTheCountryQueuesTheFilmsForANewReleaseDateLookup(): void {
+        $this->userConfig = $this->createStub(IUserConfig::class);
+        $this->userConfig->method('getValueString')->willReturn('');
+        $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
+        $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
+        $this->watchlistMapper->expects($this->once())->method('resetRegionChecked')->with('alice');
+
+        $this->controller()->update();
+    }
+
+    public function testSavingTheSameCountryAgainQueuesNothing(): void {
+        $this->userConfig = $this->createStub(IUserConfig::class);
+        $this->userConfig->method('getValueString')->willReturn('GB');
+        $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
+        $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
+        $this->watchlistMapper->expects($this->never())->method('resetRegionChecked');
+
+        $this->controller()->update();
     }
 
     public function testAnEmptyCountryMeansAutomaticAndIsSaved(): void {

@@ -76,7 +76,7 @@
 		"The correct answer was {answer}.": "La bonne réponse était {answer}.",
 		"This deletes all your quiz results for this library. This cannot be undone.": "Cela supprime tous vos résultats de quiz pour cette bibliothèque. Cette action est irréversible.",
 		"Time for some rewatching?": "Et si vous revoyiez quelques titres ?",
-		"Used for streaming offers (Where to watch) and for the release date of films on your watchlist. Automatic follows the TMDB language.": "Utilisé pour les offres de streaming (Où regarder) et pour la date de sortie des films de ta liste À voir. « Automatique » suit la langue TMDB.",
+		"Used for streaming offers (Where to watch) and for the release date of films you add to the watchlist. Automatic follows the TMDB language for streaming offers and uses the worldwide release date for films.": "Sert aux offres de streaming (Où regarder) et à la date de sortie des films que vous ajoutez à la liste de suivi. Automatique suit la langue TMDB pour les offres de streaming et utilise la date de sortie mondiale pour les films.",
 		"Watch order": "Ordre de visionnage",
 		"Watch year": "Année de visionnage",
 		"Watched {date}": "Vu le {date}",

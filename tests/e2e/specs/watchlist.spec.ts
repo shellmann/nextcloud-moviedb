@@ -1,6 +1,6 @@
 // Flows 6, 8, 24 and the "Where to watch" dialog of 1.12.2 (wiki: nextcloud-moviedb-test-flows.md).
 import { expect, expectNoAxeViolations, openApp, test, useLibrary } from '../helpers/fixtures'
-import { hasTmdbKey } from '../helpers/env'
+import { hasTmdbKey, occ, sql } from '../helpers/env'
 import { DUNE_TWO, INCEPTION, seedBasics } from '../helpers/seed'
 import { choose, pickOption, select } from '../helpers/ui'
 
@@ -127,4 +127,45 @@ test('where to watch: dialog from a watchlist entry, also for viewers', async ({
 	await useLibrary(alice.page, library.id)
 	await openApp(alice.page, '/watchlist')
 	await expect(alice.page.getByRole('main').getByRole('button', { name: `Where to watch: ${DUNE_TWO.title}` })).toBeVisible()
+})
+
+// #183: the country decides which release date a film gets; a film that came out long ago is looked up
+// once more in the country of the member who added it, and again after that member changes the country.
+test('country: choose it in the settings, films are looked up once more in it', async ({ admin, library, instance }) => {
+	test.skip(!hasTmdbKey(), 'needs TMDB_API_KEY in .env.local')
+	const { page, api } = admin
+	const before = await api.settings()
+	const longAgo = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)
+	const item = await api.addWatchlist(library.id, { ...INCEPTION, releaseDate: longAgo, dateWatched: undefined })
+	const regionChecked = () => Number(sql(instance, `SELECT CASE WHEN release_region_checked THEN 1 ELSE 0 END AS c FROM oc_moviedb_watchlist WHERE id = ${item.id}`)[0].c)
+	const runJob = () => {
+		const id = occ(instance, ['background-job:list']).split('\n').find((l) => l.includes('RefreshWatchlistReleaseDatesJob'))?.match(/\d{2,}/)?.[0]
+		expect(id, 'RefreshWatchlistReleaseDatesJob registered').toBeTruthy()
+		occ(instance, ['background-job:execute', id!, '--force-execute'])
+	}
+	try {
+		// Automatic: a long-released film needs no lookup, it is only marked as done.
+		await api.put('/settings', { ...before, defaultRegion: '' })
+		runJob()
+		expect(regionChecked()).toBe(1)
+		expect(sql(instance, `SELECT release_date FROM oc_moviedb_watchlist WHERE id = ${item.id}`)[0].release_date).toBe(longAgo)
+
+		// Choosing a country in the settings saves it and queues the film for a new lookup.
+		await openApp(page, '/settings')
+		const main = page.getByRole('main')
+		await expectNoAxeViolations(page)
+		await choose(page, await select(main, 'Country'), 'Japan')
+		await main.getByRole('button', { name: 'Save Settings' }).click()
+		await expect.poll(async () => (await api.settings()).defaultRegion).toBe('JP')
+		await openApp(page, '/settings', { reload: true })
+		await expect(page.getByRole('main').getByText('Japan', { exact: true })).toBeVisible()
+		expect(regionChecked()).toBe(0)
+
+		// The daily check asks TMDB for the Japanese date and is done with the film.
+		runJob()
+		expect(regionChecked()).toBe(1)
+		expect(sql(instance, `SELECT release_date FROM oc_moviedb_watchlist WHERE id = ${item.id}`)[0].release_date).not.toBeNull()
+	} finally {
+		await api.put('/settings', before)
+	}
 })

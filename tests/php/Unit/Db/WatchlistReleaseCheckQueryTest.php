@@ -54,6 +54,15 @@ class WatchlistReleaseCheckQueryTest extends TestCase {
         $this->assertStringNotContainsString('release_date <', $this->sql());
     }
 
+    public function testPicksFilmsNotYetLookedUpInTheMembersCountryOnce(): void {
+        $sql = $this->sql();
+
+        // A film out for a long time stays due until its country was checked (NULL counts as not checked).
+        $this->assertMatchesRegularExpression('/media_type = :\w+ AND \(release_region_checked IS NULL OR release_region_checked = :\w+\)/', $sql);
+        $this->assertContains('movie', $this->rec->params);
+        $this->assertContains(false, $this->rec->params);
+    }
+
     public function testRotatesThroughAllEntriesInsteadOfAlwaysTakingTheLowestIds(): void {
         $sql = $this->sql();
 

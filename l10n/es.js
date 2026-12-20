@@ -77,7 +77,7 @@ OC.L10N.register(
         "The correct answer was {answer}.": "La respuesta correcta era {answer}.",
         "This deletes all your quiz results for this library. This cannot be undone.": "Esto elimina todos tus resultados del quiz de esta biblioteca. No se puede deshacer.",
         "Time for some rewatching?": "¿Hora de volver a ver algo?",
-        "Used for streaming offers (Where to watch) and for the release date of films on your watchlist. Automatic follows the TMDB language.": "Se usa para las ofertas de streaming (Dónde ver) y para la fecha de estreno de las películas de tu lista de seguimiento. «Automático» sigue el idioma de TMDB.",
+        "Used for streaming offers (Where to watch) and for the release date of films you add to the watchlist. Automatic follows the TMDB language for streaming offers and uses the worldwide release date for films.": "Se usa para las ofertas de streaming (Dónde ver) y para la fecha de estreno de las películas que añades a la lista de seguimiento. Automático sigue el idioma de TMDB para las ofertas de streaming y usa la fecha de estreno mundial para las películas.",
         "Watch order": "Orden de visionado",
         "Watch year": "Año de visionado",
         "Watched {date}": "Visto el {date}",

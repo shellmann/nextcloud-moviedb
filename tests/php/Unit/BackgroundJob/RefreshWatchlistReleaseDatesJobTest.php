@@ -83,7 +83,7 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
         $this->job()->runNow();
     }
 
-    public function testChecksWithTheLibraryOwnersKeyAndLanguage(): void {
+    public function testChecksWithTheOwnersKeyAndLanguageAndTheCountryOfTheMemberWhoAddedIt(): void {
         $this->userConfig = $this->createStub(IUserConfig::class);
         $this->tmdb = $this->createStub(TmdbService::class);
         $this->releaseService = $this->createMock(WatchlistReleaseService::class);
@@ -92,8 +92,14 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
         $this->libraryMapper->method('find')->willReturn($this->library('owner'));
         $this->tmdb->method('hasApiKey')->willReturn(true);
         $this->userConfig->method('getValueString')->willReturnCallback(
-            fn (string $user, string $app, string $key, string $default) => $user === 'owner' && $app === 'moviedb'
-                ? ['default_language' => 'fr-FR', 'default_region' => 'GB'][$key] ?? $default
+            fn (string $user, string $app, string $key, string $default) => $app === 'moviedb'
+                ? match (true) {
+                    $user === 'owner' && $key === 'default_language' => 'fr-FR',
+                    // The entry was added by 'creator': their country counts, not the owner's.
+                    $user === 'creator' && $key === 'default_region' => 'GB',
+                    $user === 'owner' && $key === 'default_region' => 'JP',
+                    default => $default,
+                }
                 : $default
         );
         $this->releaseService->expects($this->once())->method('refresh')
@@ -114,6 +120,52 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
         $this->userConfig->method('getValueString')->willReturnArgument(3);
         $this->releaseService->expects($this->once())->method('refresh')
             ->with($this->anything(), 'owner', 'de-DE', null);
+
+        $this->job()->runNow();
+    }
+
+    private function releasedItem(int $id, string $mediaType = 'movie'): WatchlistItem {
+        $item = $this->item($id);
+        $item->setMediaType($mediaType);
+        $item->setReleaseDate(date('Y-m-d', strtotime('-30 days')));
+        return $item;
+    }
+
+    public function testAFilmReleasedLongAgoIsLookedUpInTheCountryOfTheMemberWhoAddedIt(): void {
+        $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->releaseService = $this->createMock(WatchlistReleaseService::class);
+        $this->mapper->method('findDueForReleaseCheck')->willReturn([$this->releasedItem(1)]);
+        $this->libraryMapper->method('find')->willReturn($this->library('owner'));
+        $this->tmdb->method('hasApiKey')->willReturn(true);
+        $this->userConfig->method('getValueString')->willReturnCallback(
+            fn (string $user, string $app, string $key, string $default) => $user === 'creator' && $key === 'default_region' ? 'DE' : $default
+        );
+        $this->releaseService->expects($this->once())->method('refresh')->with($this->anything(), 'owner', 'de-DE', 'DE');
+        $this->mapper->expects($this->once())->method('markRegionChecked')->with(1);
+
+        $this->job()->runNow();
+    }
+
+    public function testAFilmReleasedLongAgoWithoutACountryIsNotAskedAtTmdb(): void {
+        $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->releaseService = $this->createMock(WatchlistReleaseService::class);
+        $this->mapper->method('findDueForReleaseCheck')->willReturn([$this->releasedItem(1)]);
+        $this->userConfig->method('getValueString')->willReturnArgument(3);
+        $this->releaseService->expects($this->never())->method('refresh');
+        $this->mapper->expects($this->once())->method('markRegionChecked')->with(1);
+
+        $this->job()->runNow();
+    }
+
+    public function testASeriesReleasedLongAgoIsNeverAskedAgain(): void {
+        $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->releaseService = $this->createMock(WatchlistReleaseService::class);
+        $this->mapper->method('findDueForReleaseCheck')->willReturn([$this->releasedItem(1, 'series')]);
+        $this->userConfig->method('getValueString')->willReturnCallback(
+            fn (string $user, string $app, string $key, string $default) => $key === 'default_region' ? 'DE' : $default
+        );
+        $this->releaseService->expects($this->never())->method('refresh');
+        $this->mapper->expects($this->once())->method('markRegionChecked')->with(1);
 
         $this->job()->runNow();
     }
