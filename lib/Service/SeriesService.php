@@ -352,21 +352,27 @@ class SeriesService {
     }
 
     /**
-     * Set a single episode's watched flag. Episodes are a plain
-     * watched/unwatched toggle — no per-episode metadata.
+     * Set a single episode's watched flag and the day it was watched.
+     *
+     * Marking watched stores $watchedAt (Y-m-d), or today when none is given;
+     * unmarking clears the day. For an episode that is already watched, a given
+     * $watchedAt that differs from its stored day changes the day (editing it
+     * afterwards); without one the call changes nothing.
      *
      * @throws DoesNotExistException
      */
-    public function markEpisodeWatched(int $seriesId, int $episodeId, int $libraryId, bool $watched = true): void {
+    public function markEpisodeWatched(int $seriesId, int $episodeId, int $libraryId, bool $watched = true, ?string $watchedAt = null): void {
         $this->mapper->find($seriesId, $libraryId);
         $episode = $this->episodeMapper->find($episodeId);
         if ($episode->getSeriesId() !== $seriesId) {
             throw new DoesNotExistException('Episode does not belong to series');
         }
-        if ($episode->getWatched() === $watched) {
+        if ($episode->getWatched() === $watched
+            && (!$watched || $watchedAt === null || $episode->getWatchedAt() === $watchedAt)) {
             return; // idempotent
         }
         $episode->setWatched($watched);
+        $episode->setWatchedAt($watched ? ($watchedAt ?? $this->today()) : null);
         $episode->setUpdatedAt((new DateTime())->format('Y-m-d H:i:s'));
         $this->episodeMapper->update($episode);
     }
@@ -388,28 +394,34 @@ class SeriesService {
     }
 
     /**
-     * Flip the watched flag on all aired episodes of a season.
+     * Flip the watched flag on all aired episodes of a season. Episodes newly
+     * marked get $watchedAt (today when null); ones already watched keep their day.
      *
      * @throws DoesNotExistException
      */
-    public function markSeasonWatched(int $seriesId, int $seasonNumber, int $libraryId, bool $watched = true): int {
+    public function markSeasonWatched(int $seriesId, int $seasonNumber, int $libraryId, bool $watched = true, ?string $watchedAt = null): int {
         $this->mapper->find($seriesId, $libraryId);
         $episodes = $this->episodeMapper->findBySeriesAndSeason($seriesId, $seasonNumber);
-        return $this->setEpisodesWatched($episodes, $watched);
+        return $this->setEpisodesWatched($episodes, $watched, $watchedAt);
     }
 
     /**
      * Flip the watched flag on all aired episodes of the series (excluding specials).
+     * Episodes newly marked get $watchedAt (today when null).
      *
      * @throws DoesNotExistException
      */
-    public function markSeriesWatched(int $seriesId, int $libraryId, bool $watched = true): int {
+    public function markSeriesWatched(int $seriesId, int $libraryId, bool $watched = true, ?string $watchedAt = null): int {
         $this->mapper->find($seriesId, $libraryId);
         $episodes = array_filter(
             $this->episodeMapper->findBySeries($seriesId),
             static fn (Episode $e): bool => $e->getSeasonNumber() !== 0
         );
-        return $this->setEpisodesWatched($episodes, $watched);
+        return $this->setEpisodesWatched($episodes, $watched, $watchedAt);
+    }
+
+    private function today(): string {
+        return (new DateTime())->format('Y-m-d');
     }
 
     /**
@@ -419,8 +431,8 @@ class SeriesService {
      * @param Episode[] $episodes
      * @return int number of episodes whose flag changed
      */
-    private function setEpisodesWatched(array $episodes, bool $watched): int {
-        $today = (new DateTime())->format('Y-m-d');
+    private function setEpisodesWatched(array $episodes, bool $watched, ?string $watchedAt = null): int {
+        $today = $this->today();
         $ids = [];
         foreach ($episodes as $ep) {
             $aired = $ep->getAirDate() !== null && $ep->getAirDate() <= $today;
@@ -435,7 +447,7 @@ class SeriesService {
         if (empty($ids)) {
             return 0;
         }
-        return $this->episodeMapper->setWatchedForEpisodes($ids, $watched);
+        return $this->episodeMapper->setWatchedForEpisodes($ids, $watched, $watched ? ($watchedAt ?? $today) : null);
     }
 
     private const WATCH_FIELDS = ['rating', 'platformId', 'languageWatched', 'watchedAt', 'review'];

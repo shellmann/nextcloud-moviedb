@@ -253,6 +253,8 @@ class ImportValidator {
             'runtime' => $this->intRange($e['runtime'] ?? null, 0, 100000),
             'stillPath' => $this->tmdbPath($e['stillPath'] ?? null),
             'watched' => ($e['watched'] ?? false) === true,
+            // Added in v1.15; older exports lack it and import as null (day unknown).
+            'watchedAt' => ($e['watched'] ?? false) === true ? $this->date($e['watchedAt'] ?? null) : null,
         ];
     }
 

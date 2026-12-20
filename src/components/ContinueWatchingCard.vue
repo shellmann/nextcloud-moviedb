@@ -68,7 +68,7 @@ import EpisodeProgress from './EpisodeProgress.vue'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
 import api from '../services/api.js'
 import { useSeriesStore } from '../stores/series.js'
-import { episodeCode } from '../utils/formatters.js'
+import { episodeCode, todayLocal } from '../utils/formatters.js'
 
 /**
  * A show on the dashboard "continue watching" row: progress, the next episode
@@ -151,7 +151,7 @@ export default {
 			if (this.busy || !this.next) { return }
 			this.busy = true
 			try {
-				await api.markEpisodeWatched(this.series.id, this.next.id, true, this.libraryId ?? undefined)
+				await api.markEpisodeWatched(this.series.id, this.next.id, true, this.libraryId ?? undefined, todayLocal())
 				this.$emit('changed', this.series)
 			} catch (error) {
 				console.error('Failed to mark episode watched:', error)

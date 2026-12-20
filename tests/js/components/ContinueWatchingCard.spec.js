@@ -83,7 +83,7 @@ describe('ContinueWatchingCard', () => {
 		await wrapper.find('.nc-button').trigger('click')
 		await flushPromises()
 
-		expect(api.markEpisodeWatched).toHaveBeenCalledWith(7, 55, true, 3)
+		expect(api.markEpisodeWatched).toHaveBeenCalledWith(7, 55, true, 3, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
 		expect(wrapper.emitted('changed')[0][0].id).toBe(7)
 		expect(wrapper.emitted('open')).toBeUndefined()
 	})

@@ -37,8 +37,10 @@ class SeriesProgressQueriesTest extends TestCase {
 
     public function testLastWatchActivityCountsEveryWatchedEpisodeOfTheLibrary(): void {
         $this->rec->resultSets = [[
-            ['series_id' => '1', 'last_watched_at' => '2026-11-08 09:00:00'],
-            ['series_id' => '2', 'last_watched_at' => null],
+            ['series_id' => '1', 'last_ticked_at' => '2026-11-08 09:00:00', 'last_watched_on' => null],
+            ['series_id' => '2', 'last_ticked_at' => null, 'last_watched_on' => null],
+            ['series_id' => '3', 'last_ticked_at' => null, 'last_watched_on' => '2019-05-04'],
+            ['series_id' => '4', 'last_ticked_at' => '2019-05-04 09:00:00', 'last_watched_on' => '2026-11-01'],
         ]];
 
         $activity = (new EpisodeMapper($this->db))->lastWatchActivityByLibrary(7);
@@ -50,7 +52,10 @@ class SeriesProgressQueriesTest extends TestCase {
         // Activity, not progress: specials and unaired episodes count too.
         $this->assertStringNotContainsString('e.season_number', $sql);
         $this->assertStringNotContainsString('e.air_date', $sql);
-        $this->assertSame([1 => '2026-11-08 09:00:00', 2 => null], $activity);
+        // An episode with a watched day counts from that day, not from when it was ticked off.
+        $this->assertStringContainsString('CASE WHEN e.watched_at IS NULL THEN e.updated_at END', $sql);
+        $this->assertStringContainsString('MAX(e.watched_at)', $sql);
+        $this->assertSame([1 => '2026-11-08 09:00:00', 2 => null, 3 => '2019-05-04', 4 => '2026-11-01'], $activity);
     }
 
     public function testCreatedAtReadsOnlyIdAndDateOfTheLibrary(): void {
@@ -140,6 +145,22 @@ class SeriesProgressQueriesTest extends TestCase {
         $this->assertStringStartsWith('UPDATE moviedb_episodes SET watched = ', $sql);
         $this->assertSame(1, preg_match('/updated_at = (:p\d+)/', $sql, $m));
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $this->rec->params[$m[1]]);
+    }
+
+    public function testBulkMarkStoresTheWatchedDay(): void {
+        (new EpisodeMapper($this->db))->setWatchedForEpisodes([1, 2], true, '2019-05-04');
+
+        $sql = $this->rec->executed[0];
+        $this->assertSame(1, preg_match('/watched_at = (:p\d+)/', $sql, $m));
+        $this->assertSame('2019-05-04', $this->rec->params[$m[1]]);
+    }
+
+    public function testBulkUnmarkClearsTheWatchedDay(): void {
+        (new EpisodeMapper($this->db))->setWatchedForEpisodes([1, 2], false, '2019-05-04');
+
+        $sql = $this->rec->executed[0];
+        $this->assertSame(1, preg_match('/watched_at = (:p\d+)/', $sql, $m));
+        $this->assertNull($this->rec->params[$m[1]]);
     }
 
     // ---- SeriesMapper status filter ----

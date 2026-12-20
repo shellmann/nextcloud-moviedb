@@ -191,13 +191,15 @@ export default {
 		const data = libraryId !== undefined ? { libraryId } : {}
 		return axios.delete(`${baseUrl}/series/${id}`, { data })
 	},
-	markSeriesWatched(id, watched = true, libraryId = undefined) {
+	markSeriesWatched(id, watched = true, libraryId = undefined, watchedAt = undefined) {
 		const body = { watched }
+		if (watchedAt !== undefined) { body.watchedAt = watchedAt }
 		if (libraryId !== undefined) { body.libraryId = libraryId }
 		return axios.post(`${baseUrl}/series/${id}/watched`, body)
 	},
-	markEpisodeWatched(id, episodeId, watched = true, libraryId = undefined) {
+	markEpisodeWatched(id, episodeId, watched = true, libraryId = undefined, watchedAt = undefined) {
 		const body = { episodeId, watched }
+		if (watchedAt !== undefined) { body.watchedAt = watchedAt }
 		if (libraryId !== undefined) { body.libraryId = libraryId }
 		return axios.post(`${baseUrl}/series/${id}/watched`, body)
 	},
@@ -222,8 +224,9 @@ export default {
 		if (libraryId !== undefined) { body.libraryId = libraryId }
 		return axios.post(`${baseUrl}/series/${id}/refresh`, body)
 	},
-	markSeasonWatched(id, seasonNumber, watched = true, libraryId = undefined) {
+	markSeasonWatched(id, seasonNumber, watched = true, libraryId = undefined, watchedAt = undefined) {
 		const body = { watched }
+		if (watchedAt !== undefined) { body.watchedAt = watchedAt }
 		if (libraryId !== undefined) { body.libraryId = libraryId }
 		return axios.post(`${baseUrl}/series/${id}/seasons/${seasonNumber}/watched`, body)
 	},

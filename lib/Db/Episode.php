@@ -30,6 +30,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setStillPath(?string $stillPath)
  * @method bool getWatched()
  * @method void setWatched(bool $watched)
+ * @method string|null getWatchedAt()
+ * @method void setWatchedAt(?string $watchedAt)
  * @method string getCreatedAt()
  * @method void setCreatedAt(string $createdAt)
  * @method string|null getUpdatedAt()
@@ -48,6 +50,7 @@ class Episode extends Entity implements JsonSerializable {
     protected ?int $runtime = null;
     protected ?string $stillPath = null;
     protected bool $watched = false;
+    protected ?string $watchedAt = null;
     protected string $createdAt = '';
     protected ?string $updatedAt = null;
     protected ?string $notifiedAt = null;
@@ -75,6 +78,7 @@ class Episode extends Entity implements JsonSerializable {
             'runtime' => $this->runtime,
             'stillPath' => $this->stillPath,
             'watched' => $this->watched,
+            'watchedAt' => $this->watchedAt,
             'createdAt' => $this->createdAt,
             'updatedAt' => $this->updatedAt,
         ];

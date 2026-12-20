@@ -287,7 +287,7 @@ class ExportServiceTest extends TestCase {
             array_keys($data['series'][0])
         );
         $this->assertSame(
-            ['tmdbId', 'season', 'episode', 'name', 'overview', 'airDate', 'runtime', 'stillPath', 'watched'],
+            ['tmdbId', 'season', 'episode', 'name', 'overview', 'airDate', 'runtime', 'stillPath', 'watched', 'watchedAt'],
             array_keys($data['series'][0]['episodes'][0])
         );
         $this->assertSame(
@@ -347,6 +347,7 @@ class ExportServiceTest extends TestCase {
         $e1->setEpisodeNumber(1);
         $e1->setName('Secrets');
         $e1->setWatched(true);
+        $e1->setWatchedAt('2019-05-04');
         $e2 = new Episode();
         $e2->setSeriesId(10);
         $e2->setSeasonNumber(1);
@@ -394,6 +395,7 @@ class ExportServiceTest extends TestCase {
 
         $this->assertSame(['Secrets', 'Lies'], array_map(fn ($e) => $e->getName(), $of(Episode::class)));
         $this->assertSame([true, false], array_map(fn ($e) => $e->getWatched(), $of(Episode::class)));
+        $this->assertSame(['2019-05-04', null], array_map(fn ($e) => $e->getWatchedAt(), $of(Episode::class)));
         $this->assertSame('with friends', $of(WatchlistItem::class)[0]->getNotes());
         $this->assertSame([9, 8, 10], array_map(fn ($w) => $w->getRating(), $of(MovieWatch::class)));
     }

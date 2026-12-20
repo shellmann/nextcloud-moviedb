@@ -106,6 +106,7 @@ class ExportService {
                 'runtime' => $e->getRuntime(),
                 'stillPath' => $e->getStillPath(),
                 'watched' => (bool)$e->getWatched(),
+                'watchedAt' => $this->date($e->getWatchedAt()),
             ];
         }
 

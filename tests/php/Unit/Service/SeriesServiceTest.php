@@ -322,6 +322,110 @@ class SeriesServiceTest extends TestCase {
         $this->service()->markEpisodeWatched($seriesId, 11, self::LIBRARY_ID, false);
     }
 
+    public function testMarkEpisodeWatchedStoresTodayWhenNoDayIsGiven(): void {
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $episode = $this->makeEpisode(11, 1, 1, 1, '2000-01-02', false);
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->method('find')->willReturn($episode);
+        $this->episodeMapper->expects($this->once())->method('update')->willReturnArgument(0);
+
+        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID);
+
+        $this->assertSame((new \DateTime())->format('Y-m-d'), $episode->getWatchedAt());
+    }
+
+    public function testMarkEpisodeWatchedStoresTheGivenDay(): void {
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $episode = $this->makeEpisode(11, 1, 1, 1, '2000-01-02', false);
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->method('find')->willReturn($episode);
+        $this->episodeMapper->expects($this->once())->method('update')->willReturnArgument(0);
+
+        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2019-05-04');
+
+        $this->assertSame('2019-05-04', $episode->getWatchedAt());
+    }
+
+    public function testMarkEpisodeUnwatchedClearsTheDay(): void {
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $episode = $this->makeEpisode(11, 1, 1, 1, '2000-01-02', true);
+        $episode->setWatchedAt('2019-05-04');
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->method('find')->willReturn($episode);
+        $this->episodeMapper->expects($this->once())->method('update')->willReturnArgument(0);
+
+        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, false);
+
+        $this->assertNull($episode->getWatchedAt());
+    }
+
+    public function testEditingTheDayOfAWatchedEpisodeUpdatesIt(): void {
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $episode = $this->makeEpisode(11, 1, 1, 1, '2000-01-02', true);
+        $episode->setWatchedAt('2019-05-04');
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->method('find')->willReturn($episode);
+        $this->episodeMapper->expects($this->once())->method('update')->willReturnArgument(0);
+
+        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2020-01-01');
+
+        $this->assertTrue($episode->getWatched());
+        $this->assertSame('2020-01-01', $episode->getWatchedAt());
+    }
+
+    public function testSameDayForAWatchedEpisodeChangesNothing(): void {
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $episode = $this->makeEpisode(11, 1, 1, 1, '2000-01-02', true);
+        $episode->setWatchedAt('2019-05-04');
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->method('find')->willReturn($episode);
+        $this->episodeMapper->expects($this->never())->method('update');
+
+        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2019-05-04');
+    }
+
+    public function testMarkSeasonWatchedGivesNewlyMarkedEpisodesTheDay(): void {
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $episodes = [
+            $this->makeEpisode(11, 1, 1, 1, '2000-01-02', true),  // already watched → keeps its day
+            $this->makeEpisode(12, 1, 1, 2, '2000-01-03', false),
+        ];
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->method('findBySeriesAndSeason')->willReturn($episodes);
+        $this->episodeMapper->expects($this->once())
+            ->method('setWatchedForEpisodes')
+            ->with([12], true, '2018-03-02')
+            ->willReturn(1);
+
+        $this->service()->markSeasonWatched(1, 1, self::LIBRARY_ID, true, '2018-03-02');
+    }
+
+    public function testMarkSeasonWatchedDefaultsToToday(): void {
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->method('findBySeriesAndSeason')
+            ->willReturn([$this->makeEpisode(12, 1, 1, 2, '2000-01-03', false)]);
+        $this->episodeMapper->expects($this->once())
+            ->method('setWatchedForEpisodes')
+            ->with([12], true, (new \DateTime())->format('Y-m-d'))
+            ->willReturn(1);
+
+        $this->service()->markSeasonWatched(1, 1, self::LIBRARY_ID);
+    }
+
+    public function testUnmarkingASeasonClearsTheDay(): void {
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->method('findBySeriesAndSeason')
+            ->willReturn([$this->makeEpisode(12, 1, 1, 2, '2000-01-03', true)]);
+        $this->episodeMapper->expects($this->once())
+            ->method('setWatchedForEpisodes')
+            ->with([12], false, null)
+            ->willReturn(1);
+
+        $this->service()->markSeasonWatched(1, 1, self::LIBRARY_ID, false, '2018-03-02');
+    }
+
     public function testMarkEpisodeWatchedIsIdempotent(): void {
         $this->episodeMapper = $this->createMock(EpisodeMapper::class);
         $seriesId = 1;

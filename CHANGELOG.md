@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A "Today" button on every date field** (#195): add and edit movies and shows, mark a watchlist
+  entry as watched and log another viewing all have a button that sets the date to today.
+- **Watched dates for episodes** (#194): an episode you tick off gets today's date. *Mark season watched* and
+  *Mark series watched* ask for the date (today by default) and give it to the episodes that were not watched yet.
+  The pencil next to a watched episode changes its date, so you can build up an older viewing history. "Recently
+  Watched" on the dashboard follows these dates. They are part of the export and import. Episodes watched before
+  this version have no date until you set one.
+
 ## [1.14.0] - 2026-12-12
 
 ### Added

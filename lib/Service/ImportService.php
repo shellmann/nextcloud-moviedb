@@ -167,6 +167,7 @@ class ImportService {
                     $episode->setRuntime($e['runtime']);
                     $episode->setStillPath($e['stillPath']);
                     $episode->setWatched($e['watched']);
+                    $episode->setWatchedAt($e['watchedAt'] ?? null);
                     $episode->setCreatedAt($now);
                     $this->episodeMapper->insert($episode);
                     $imported['episodes']++;

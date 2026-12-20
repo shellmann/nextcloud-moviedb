@@ -243,6 +243,54 @@ class SeriesControllerTest extends TestCase {
         $this->assertSame('tmdb_busy', $this->controller()->refresh(1)->getData()['code']);
     }
 
+    public function testMarkWatchedPassesTheDayToTheEpisode(): void {
+        $this->service = $this->createMock(SeriesService::class);
+        $this->params(['episodeId' => '11', 'watchedAt' => '2019-05-04']);
+        $this->libraryService->method('resolveLibraryId')->willReturn(self::LIB);
+        $this->libraryService->method('canEdit')->willReturn(true);
+        $this->service->expects($this->once())->method('markEpisodeWatched')->with(1, 11, self::LIB, true, '2019-05-04');
+        $this->service->method('findWithProgress')->willReturn(['id' => 1]);
+
+        $this->assertSame(Http::STATUS_OK, $this->controller()->markWatched(1)->getStatus());
+    }
+
+    public function testMarkWatchedWithoutADayPassesNull(): void {
+        $this->service = $this->createMock(SeriesService::class);
+        $this->params(['episodeId' => '11']);
+        $this->libraryService->method('resolveLibraryId')->willReturn(self::LIB);
+        $this->libraryService->method('canEdit')->willReturn(true);
+        $this->service->expects($this->once())->method('markEpisodeWatched')->with(1, 11, self::LIB, true, null);
+        $this->service->method('findWithProgress')->willReturn(['id' => 1]);
+
+        $this->controller()->markWatched(1);
+    }
+
+    public function testMarkSeasonWatchedPassesTheDay(): void {
+        $this->service = $this->createMock(SeriesService::class);
+        $this->params(['watchedAt' => '2018-03-02']);
+        $this->libraryService->method('resolveLibraryId')->willReturn(self::LIB);
+        $this->libraryService->method('canEdit')->willReturn(true);
+        $this->service->expects($this->once())->method('markSeasonWatched')->with(1, 2, self::LIB, true, '2018-03-02');
+        $this->service->method('findWithProgress')->willReturn(['id' => 1]);
+
+        $this->assertSame(Http::STATUS_OK, $this->controller()->markSeasonWatched(1, 2)->getStatus());
+    }
+
+    #[DataProvider('invalidDayProvider')]
+    public function testMarkWatchedRejectsAnInvalidDay(string $day): void {
+        $this->service = $this->createMock(SeriesService::class);
+        $this->params(['episodeId' => '11', 'watchedAt' => $day]);
+        $this->libraryService->method('resolveLibraryId')->willReturn(self::LIB);
+        $this->libraryService->method('canEdit')->willReturn(true);
+        $this->service->expects($this->never())->method('markEpisodeWatched');
+
+        $this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller()->markWatched(1)->getStatus());
+    }
+
+    public static function invalidDayProvider(): array {
+        return [['yesterday'], ['2019-02-31'], ['04.05.2019']];
+    }
+
     public function testStoppedRequiresEditPermission(): void {
         $this->service = $this->createMock(SeriesService::class);
         $this->params(['stopped' => 'true']);

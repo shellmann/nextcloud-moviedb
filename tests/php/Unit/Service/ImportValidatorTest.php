@@ -155,6 +155,24 @@ class ImportValidatorTest extends TestCase {
         $this->assertSame(1, $r['invalid']['episodes']);
     }
 
+    public function testEpisodeWatchedDayIsKeptOnlyForWatchedEpisodes(): void {
+        $r = $this->validator->validate($this->file(['series' => [[
+            'title' => 'Show',
+            'episodes' => [
+                ['season' => 1, 'episode' => 1, 'watched' => true, 'watchedAt' => '2019-05-04'],
+                ['season' => 1, 'episode' => 2, 'watched' => true, 'watchedAt' => 'yesterday'],
+                ['season' => 1, 'episode' => 3, 'watched' => true],
+                ['season' => 1, 'episode' => 4, 'watched' => false, 'watchedAt' => '2019-05-04'],
+            ],
+        ]]]));
+
+        $eps = $r['series'][0]['episodes'];
+        $this->assertSame('2019-05-04', $eps[0]['watchedAt']);
+        $this->assertNull($eps[1]['watchedAt']);
+        $this->assertNull($eps[2]['watchedAt']);
+        $this->assertNull($eps[3]['watchedAt']);
+    }
+
     public function testStoppedWatchingIsKeptAndDefaultsToFalse(): void {
         $r = $this->validator->validate($this->file(['series' => [
             ['title' => 'Dropped', 'stoppedWatching' => true],

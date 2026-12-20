@@ -10,6 +10,7 @@ use OCA\MovieDB\Service\SeriesProgressService;
 use OCA\MovieDB\Service\SeriesRefreshService;
 use OCA\MovieDB\Service\ImportLockedException;
 use OCA\MovieDB\Service\SeriesService;
+use OCA\MovieDB\Util\DateValue;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -263,13 +264,15 @@ class SeriesController extends AuthenticatedController {
         $watched = $this->parseWatchedFlag($this->request->getParam('watched'));
 
         try {
+            // Optional day (Y-m-d) the episode(s) were watched; today when omitted.
+            $watchedAt = $this->parseWatchedAt($this->request->getParam('watchedAt'));
             $episodeId = $this->request->getParam('episodeId');
             if ($episodeId !== null && $episodeId !== '') {
                 // Single episode.
-                $this->service->markEpisodeWatched($id, (int)$episodeId, $libraryId, $watched);
+                $this->service->markEpisodeWatched($id, (int)$episodeId, $libraryId, $watched, $watchedAt);
             } else {
                 // Whole series.
-                $this->service->markSeriesWatched($id, $libraryId, $watched);
+                $this->service->markSeriesWatched($id, $libraryId, $watched, $watchedAt);
             }
             $series = $this->service->findWithProgress($id, $libraryId);
             return new JSONResponse(['series' => $series]);
@@ -306,7 +309,8 @@ class SeriesController extends AuthenticatedController {
         $watched = $this->parseWatchedFlag($this->request->getParam('watched'));
 
         try {
-            $this->service->markSeasonWatched($id, $seasonNumber, $libraryId, $watched);
+            $watchedAt = $this->parseWatchedAt($this->request->getParam('watchedAt'));
+            $this->service->markSeasonWatched($id, $seasonNumber, $libraryId, $watched, $watchedAt);
             $series = $this->service->findWithProgress($id, $libraryId);
             return new JSONResponse(['series' => $series]);
         } catch (DoesNotExistException $e) {
@@ -443,6 +447,23 @@ class SeriesController extends AuthenticatedController {
             ]);
             return new JSONResponse(['error' => 'Failed to update the show. Please try again.'], Http::STATUS_BAD_REQUEST);
         }
+    }
+
+    /**
+     * The day an episode was watched: null when the request has none, a strict
+     * Y-m-d date otherwise.
+     *
+     * @throws \InvalidArgumentException when a value is sent that is not a date
+     */
+    private function parseWatchedAt(mixed $raw): ?string {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+        $date = DateValue::normalize($raw);
+        if ($date === null) {
+            throw new \InvalidArgumentException('watchedAt must be a date (YYYY-MM-DD).');
+        }
+        return $date;
     }
 
     /**
