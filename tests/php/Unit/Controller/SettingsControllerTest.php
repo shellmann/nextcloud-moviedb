@@ -162,20 +162,20 @@ class SettingsControllerTest extends TestCase {
         }
 
         // The country stays as saved (a newer change of another request is never overwritten).
-        $this->assertSame([['region_requeue_pending', '1'], ['default_region', 'GB']], $saved);
+        $this->assertSame([['region_requeue_pending_GB', '1'], ['default_region', 'GB']], $saved);
     }
 
     public function testSendingTheSameCountryAgainQueuesTheFilmsWhileAQueueingIsPending(): void {
         $this->userConfig = $this->createMock(IUserConfig::class);
         $this->userConfig->method('getValueString')->willReturnCallback(
-            fn (string $user, string $app, string $key, string $default) => $key === 'region_requeue_pending' ? '1' : ($key === 'default_region' ? 'GB' : $default)
+            fn (string $user, string $app, string $key, string $default) => $key === 'region_requeue_pending_GB' ? '1' : ($key === 'default_region' ? 'GB' : $default)
         );
         $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
         $this->libraryMapper = $this->createStub(LibraryMapper::class);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
         $this->watchlistMapper->expects($this->once())->method('bumpRegionGeneration');
         $this->watchlistMapper->expects($this->once())->method('bumpLibraryRegionGeneration');
-        $this->userConfig->expects($this->once())->method('deleteUserConfig')->with('alice', 'moviedb', 'region_requeue_pending');
+        $this->userConfig->expects($this->once())->method('deleteUserConfig')->with('alice', 'moviedb', 'region_requeue_pending_GB');
 
         $this->controller()->update();
     }
@@ -186,7 +186,21 @@ class SettingsControllerTest extends TestCase {
         $this->watchlistMapper = $this->createStub(WatchlistMapper::class);
         $this->libraryMapper = $this->createStub(LibraryMapper::class);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
-        $this->userConfig->expects($this->once())->method('deleteUserConfig')->with('alice', 'moviedb', 'region_requeue_pending');
+        $this->userConfig->expects($this->once())->method('deleteUserConfig')->with('alice', 'moviedb', 'region_requeue_pending_GB');
+
+        $this->controller()->update();
+    }
+
+    public function testAMarkerOfAnotherCountryIsNeitherUsedNorCleared(): void {
+        $this->userConfig = $this->createMock(IUserConfig::class);
+        // A request for JP failed to queue and left its marker; the saved country is GB now.
+        $this->userConfig->method('getValueString')->willReturnCallback(
+            fn (string $user, string $app, string $key, string $default) => $key === 'region_requeue_pending_JP' ? '1' : ($key === 'default_region' ? 'GB' : $default)
+        );
+        $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
+        $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
+        $this->watchlistMapper->expects($this->never())->method('bumpRegionGeneration');
+        $this->userConfig->expects($this->never())->method('deleteUserConfig');
 
         $this->controller()->update();
     }

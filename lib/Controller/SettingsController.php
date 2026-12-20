@@ -20,8 +20,8 @@ use OCP\IRequest;
 use OCP\IUserSession;
 
 class SettingsController extends AuthenticatedController {
-    /** Set while the films of a country change are not queued yet (see update()). */
-    private const REGION_REQUEUE_PENDING = 'region_requeue_pending';
+    /** Prefix of the marker that is set while the films of a country change are not queued yet (see update()). */
+    private const REGION_REQUEUE_PENDING = 'region_requeue_pending_';
 
     use VerifiesTmdbApiKey;
 
@@ -157,11 +157,13 @@ class SettingsController extends AuthenticatedController {
             $previousRegion = $this->userConfig->getValueString($this->userId, Application::APP_ID, 'default_region', '');
             // A change whose films could not be queued is remembered, so that sending the same
             // country again does it (the saved country already matches then). No rollback: a newer
-            // change from another request must not be overwritten.
-            $queuePending = $this->userConfig->getValueString($this->userId, Application::APP_ID, self::REGION_REQUEUE_PENDING, '') === '1';
+            // change from another request must not be overwritten. One marker per country, so a
+            // request can only ever clear its own.
+            $marker = self::REGION_REQUEUE_PENDING . ($region === '' ? 'auto' : $region);
+            $queuePending = $this->userConfig->getValueString($this->userId, Application::APP_ID, $marker, '') === '1';
             $requeue = $previousRegion !== $region || $queuePending;
             if ($requeue && !$queuePending) {
-                $this->userConfig->setValueString($this->userId, Application::APP_ID, self::REGION_REQUEUE_PENDING, '1');
+                $this->userConfig->setValueString($this->userId, Application::APP_ID, $marker, '1');
             }
             $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_region', $region);
             if ($requeue) {
@@ -171,7 +173,7 @@ class SettingsController extends AuthenticatedController {
                 $ids = fn (array $libraries): array => array_map(fn ($library) => (int)$library->getId(), $libraries);
                 $this->watchlistMapper->bumpRegionGeneration($this->userId, $ids($this->libraryMapper->findEditable($this->userId)));
                 $this->watchlistMapper->bumpLibraryRegionGeneration($ids($this->libraryMapper->findByOwner($this->userId)));
-                $this->userConfig->deleteUserConfig($this->userId, Application::APP_ID, self::REGION_REQUEUE_PENDING);
+                $this->userConfig->deleteUserConfig($this->userId, Application::APP_ID, $marker);
             }
         }
 
