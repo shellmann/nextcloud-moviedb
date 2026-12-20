@@ -150,7 +150,7 @@ test('flow 33: release notifications, once per release, gone with the item', asy
 		return ((await res.json()).ocs.data as any[]).filter((n) => n.app === 'moviedb' && JSON.stringify(n).includes(item.title))
 	}
 	const runJob = () => {
-		const id = occ(instance, ['background-job:list']).split('\n').find((l) => l.includes('ReleaseNotificationJob'))?.match(/\d{2,}/)?.[0]
+		const id = occ(instance, ['background-job:list', '--class=OCA\\MovieDB\\BackgroundJob\\ReleaseNotificationJob']).split('\n').find((l) => l.includes('ReleaseNotificationJob'))?.match(/\d{2,}/)?.[0]
 		expect(id, 'ReleaseNotificationJob registered').toBeTruthy()
 		occ(instance, ['background-job:execute', id!, '--force-execute'])
 	}

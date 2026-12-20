@@ -121,6 +121,7 @@ namespace OCP\Config {
         public function getValueString(string $userId, string $app, string $key, string $default = '', bool $lazy = false): string;
         public function setValueString(string $userId, string $app, string $key, string $value, bool $lazy = false, int $flags = 0): bool;
         public function deleteUserConfig(string $userId, string $app, string $key): void;
+        public function clearCache(string $userId, bool $reload = false): void;
     }
 }
 

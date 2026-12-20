@@ -24,6 +24,8 @@ function fromServer(data) {
 		isAdmin: Boolean(data.isAdmin),
 		/** @type {string} Default language for TMDB metadata (BCP 47 format) */
 		defaultLanguage: data.defaultLanguage || 'de-DE',
+		/** @type {string} Country (ISO 3166-1) for streaming offers and film release dates; '' = follows the language */
+		defaultRegion: data.defaultRegion || '',
 		/** @type {string} Application UI language preference ('auto' or locale code) */
 		appLanguage: data.appLanguage || 'auto',
 		/** @type {boolean} Whether the dashboard shows the "continue watching" row (on unless switched off) */
@@ -91,6 +93,7 @@ export const useSettingsStore = defineStore('settings', {
 		 * @param {object} data - Settings to update
 		 * @param {string} [data.tmdbApiKey] - TMDB API key
 		 * @param {string} [data.defaultLanguage] - Default TMDB language
+		 * @param {string} [data.defaultRegion] - Country code, or '' for automatic
 		 * @param {string} [data.appLanguage] - App UI language
 		 * @return {Promise<void>}
 		 * @throws {Error} When the API request fails

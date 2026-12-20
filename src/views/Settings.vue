@@ -59,6 +59,19 @@
 				</p>
 			</div>
 
+			<div class="form-group">
+				<label>{{ t('moviedb', 'Country') }}</label>
+				<NcSelect
+					v-model="selectedRegion"
+					:options="regionOptions"
+					:clearable="false"
+					:aria-label-combobox="t('moviedb', 'Country')"
+					:placeholder="t('moviedb', 'Select country')" />
+				<p class="hint">
+					{{ t('moviedb', 'Used for streaming offers (Where to watch) and for the release date of films you add to the watchlist. Automatic follows the TMDB language for streaming offers and uses the worldwide release date for films.') }}
+				</p>
+			</div>
+
 			<NcButton variant="primary" :disabled="saving" @click="saveSettings">
 				<template #icon>
 					<ContentSave :size="20" />
@@ -336,7 +349,7 @@ import EyeOff from 'vue-material-design-icons/EyeOff.vue'
 import Plus from 'vue-material-design-icons/Plus.vue'
 import Upload from 'vue-material-design-icons/Upload.vue'
 import ApiKeyAdminHint from '../components/ApiKeyAdminHint.vue'
-import { getTmdbLanguageOptions } from '../constants.js'
+import { getRegionOptions, getTmdbLanguageOptions } from '../constants.js'
 import api from '../services/api.js'
 import { useLibrariesStore } from '../stores/libraries.js'
 import { useMoviesStore } from '../stores/movies.js'
@@ -383,6 +396,8 @@ export default {
 			repoUrl: 'https://github.com/shellmann/nextcloud-moviedb',
 			selectedLanguage: null,
 			languageOptions: getTmdbLanguageOptions(),
+			selectedRegion: null,
+			regionOptions: getRegionOptions(),
 			newPlatformName: '',
 			saving: false,
 			showContinueWatching: this.settingsStore.showContinueWatching,
@@ -472,6 +487,7 @@ export default {
 		// Set initial language from store
 		const defaultLang = this.settingsStore.defaultLanguage
 		this.selectedLanguage = this.languageOptions.find((l) => l.id === defaultLang) || this.languageOptions[0]
+		this.selectedRegion = this.regionOptions.find((r) => r.id === this.settingsStore.defaultRegion) || this.regionOptions[0]
 	},
 
 	methods: {
@@ -481,6 +497,7 @@ export default {
 				await this.settingsStore.update({
 					tmdbApiKey: this.tmdbApiKey || undefined,
 					defaultLanguage: this.selectedLanguage?.id,
+					defaultRegion: this.selectedRegion?.id ?? '',
 				})
 				showSuccess(t('moviedb', 'Settings saved successfully.'))
 				this.tmdbApiKey = '' // Clear the field after save

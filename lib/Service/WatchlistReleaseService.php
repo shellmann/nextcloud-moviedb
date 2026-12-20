@@ -26,10 +26,14 @@ class WatchlistReleaseService {
 
     /**
      * @param string|null $keyUserId whose TMDB key to use (falls back to the instance key)
+     * @param string|null $region country chosen in the settings: a film then takes the day it comes
+     *                            out there, when TMDB has one (shows keep their first air date)
+     * @param int|null $regionGen country generation the lookup was started for; the date is only
+     *                            written while it is still current (see WatchlistMapper::updateReleaseDate)
      * @return bool whether the release date changed
      * @throws \Exception TMDB errors; the item is left unchanged then
      */
-    public function refresh(WatchlistItem $item, ?string $keyUserId, string $language): bool {
+    public function refresh(WatchlistItem $item, ?string $keyUserId, string $language, ?string $region = null, ?int $regionGen = null): bool {
         $tmdbId = $item->getTmdbId();
         if ($tmdbId === null) {
             return false;
@@ -39,8 +43,8 @@ class WatchlistReleaseService {
             $details = $this->tmdbService->getSeriesDetails($tmdbId, $keyUserId, $language, true);
             $raw = $details['first_air_date'] ?? null;
         } else {
-            $details = $this->tmdbService->getMovieDetails($tmdbId, $keyUserId, $language, true);
-            $raw = $details['release_date'] ?? null;
+            $details = $this->tmdbService->getMovieDetails($tmdbId, $keyUserId, $language, true, $region);
+            $raw = ($region !== null ? ($details['regional_release_date'] ?? null) : null) ?? $details['release_date'] ?? null;
         }
 
         $date = DateValue::normalize($raw);
@@ -51,7 +55,9 @@ class WatchlistReleaseService {
         $now = (new DateTime())->format('Y-m-d H:i:s');
         // One statement: new date, "new date" marker and - a postponed title that was already
         // announced is announced again on the new date - the forgotten announcement stamp.
-        $this->mapper->updateReleaseDate((int)$item->getId(), $date, $now);
+        if (!$this->mapper->updateReleaseDate((int)$item->getId(), $date, $now, $regionGen)) {
+            return false; // the country changed meanwhile: the entry is looked up again for the new one
+        }
         $item->setReleaseDate($date);
         $item->setReleaseDateChangedAt($now);
         $item->setReleaseNotifiedAt(null);

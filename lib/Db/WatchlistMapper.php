@@ -258,7 +258,9 @@ class WatchlistMapper extends QBMapper {
      * Items whose release date can still change at TMDB: no date yet, one that is today or
      * later, or one that passed within the last RELEASE_CORRECTION_DAYS days (a release that
      * was announced and then postponed is noticed and announced again). Titles that have been
-     * out for longer are not asked again.
+     * out for longer are not asked again, except films not yet looked up for the current country
+     * generation of the member who added them (their date there may differ): once, and again
+     * after the member changes the country.
      *
      * @return WatchlistItem[]
      */
@@ -271,7 +273,14 @@ class WatchlistMapper extends QBMapper {
             ->where($qb->expr()->isNotNull('tmdb_id'))
             ->andWhere($qb->expr()->orX(
                 $qb->expr()->isNull('release_date'),
-                $qb->expr()->gte('release_date', $qb->createNamedParameter($since))
+                $qb->expr()->gte('release_date', $qb->createNamedParameter($since)),
+                $qb->expr()->andX(
+                    $qb->expr()->eq('media_type', $qb->createNamedParameter('movie')),
+                    $qb->expr()->orX(
+                        $qb->expr()->isNull('release_region_checked_gen'),
+                        $qb->expr()->neq('release_region_checked_gen', 'release_region_gen')
+                    )
+                )
             ))
             // Not looked at today yet: every entry gets its turn, however many there are.
             ->andWhere($qb->expr()->orX(
@@ -287,12 +296,73 @@ class WatchlistMapper extends QBMapper {
         return $this->findEntities($qb);
     }
 
-    /** Records that the release date check looked at an entry (changed or not, key or not). */
-    public function markReleaseChecked(int $id, string $now): void {
+    /**
+     * The film was looked up for country generation $gen. Only counts while that generation is
+     * still current: a country change that came in during the lookup bumped it, and the film
+     * stays due for the new country.
+     */
+    public function markRegionChecked(int $id, int $gen): void {
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('release_region_checked_gen', $qb->createNamedParameter($gen, IQueryBuilder::PARAM_INT))
+            ->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->eq('release_region_gen', $qb->createNamedParameter($gen, IQueryBuilder::PARAM_INT)));
+        $qb->executeStatement();
+    }
+
+    /**
+     * The member changed the country: their films in these libraries (the ones they are still a
+     * member of) are looked up once more. One statement, so a lookup in progress cannot overwrite it.
+     *
+     * @param int[] $libraryIds
+     */
+    public function bumpRegionGeneration(string $userId, array $libraryIds): void {
+        if ($libraryIds === []) {
+            return;
+        }
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('release_region_gen', $qb->createFunction('release_region_gen + 1'))
+            // Due again at the next run, even if the daily check already looked at the entry today.
+            ->set('release_checked_at', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+            ->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
+            ->andWhere($qb->expr()->eq('media_type', $qb->createNamedParameter('movie')))
+            ->andWhere($qb->expr()->in('library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)));
+        $qb->executeStatement();
+    }
+
+    /**
+     * Every film of these libraries is looked up once more: the country that counts for entries
+     * whose creator is no longer an editor (the owner's) changed.
+     *
+     * @param int[] $libraryIds
+     */
+    public function bumpLibraryRegionGeneration(array $libraryIds): void {
+        if ($libraryIds === []) {
+            return;
+        }
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('release_region_gen', $qb->createFunction('release_region_gen + 1'))
+            ->set('release_checked_at', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+            ->where($qb->expr()->eq('media_type', $qb->createNamedParameter('movie')))
+            ->andWhere($qb->expr()->in('library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)));
+        $qb->executeStatement();
+    }
+
+    /**
+     * Records that the release date check looked at an entry (changed or not, key or not).
+     * With $gen only while that country generation is still current: a country change that came
+     * in during the lookup cleared the mark and must not be overwritten.
+     */
+    public function markReleaseChecked(int $id, string $now, ?int $gen = null): void {
         $qb = $this->db->getQueryBuilder();
         $qb->update($this->getTableName())
             ->set('release_checked_at', $qb->createNamedParameter($now))
             ->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+        if ($gen !== null) {
+            $qb->andWhere($qb->expr()->eq('release_region_gen', $qb->createNamedParameter($gen, IQueryBuilder::PARAM_INT)));
+        }
         $qb->executeStatement();
     }
 
@@ -300,15 +370,23 @@ class WatchlistMapper extends QBMapper {
      * Moves a release date in ONE statement together with the "new date" marker and the
      * forgotten "announced" stamp: nothing can slip in between (a notification run stamping the
      * entry, a failure after the date was saved but before the stamp was cleared).
+     *
+     * With $gen only while that country generation is still current: a lookup that started for
+     * the old country must not write its date after the country changed.
+     *
+     * @return bool whether the date was written
      */
-    public function updateReleaseDate(int $id, string $date, string $now): void {
+    public function updateReleaseDate(int $id, string $date, string $now, ?int $gen = null): bool {
         $qb = $this->db->getQueryBuilder();
         $qb->update($this->getTableName())
             ->set('release_date', $qb->createNamedParameter($date))
             ->set('release_date_changed_at', $qb->createNamedParameter($now))
             ->set('release_notified_at', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
             ->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
-        $qb->executeStatement();
+        if ($gen !== null) {
+            $qb->andWhere($qb->expr()->eq('release_region_gen', $qb->createNamedParameter($gen, IQueryBuilder::PARAM_INT)));
+        }
+        return $qb->executeStatement() > 0;
     }
 
     /**

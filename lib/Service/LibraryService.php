@@ -375,7 +375,10 @@ class LibraryService {
         if ($membership !== null) {
             // Upsert: update permission on the existing row.
             $membership->setPermissionEdit($canEdit);
-            return $this->memberMapper->update($membership);
+            $updated = $this->memberMapper->update($membership);
+            // Also when the role stays: if this failed after the update, repeating the call must queue the films.
+            $this->watchlistMapper->bumpRegionGeneration($memberUserId, [$libraryId]);
+            return $updated;
         }
 
         $member = new LibraryMember();
@@ -384,7 +387,11 @@ class LibraryService {
         $member->setPermissionEdit($canEdit);
         $member->setCreatedAt($now);
 
-        return $this->memberMapper->insert($member);
+        $inserted = $this->memberMapper->insert($member);
+        // Films this user added earlier count with their country again (as an editor).
+        $this->watchlistMapper->bumpRegionGeneration($memberUserId, [$libraryId]);
+
+        return $inserted;
     }
 
     /**
@@ -411,6 +418,7 @@ class LibraryService {
             // Not a member. Only a cleanup that is still pending (an earlier removal whose
             // cleanup failed) is run again; any other call has nothing to do and costs nothing.
             if ($this->notifications?->isCleanupPending($libraryId, $memberUserId) === true) {
+                $this->watchlistMapper->bumpRegionGeneration($memberUserId, [$libraryId]);
                 $this->cleanUpNotifications($libraryId, $memberUserId);
             }
             return;
@@ -420,6 +428,9 @@ class LibraryService {
         // removal can be repeated to finish the cleanup.
         $this->notifications?->markCleanupPending($libraryId, $memberUserId);
         $this->memberMapper->delete($membership);
+        // Their films follow the owner's country from now on (written before the cleanup, which
+        // clears the pending marker: a failure here leaves it, and the repeated removal does it again).
+        $this->watchlistMapper->bumpRegionGeneration($memberUserId, [$libraryId]);
         $this->cleanUpNotifications($libraryId, $memberUserId);
     }
 

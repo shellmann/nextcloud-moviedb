@@ -193,6 +193,7 @@ class SqlRecordingQB implements IQueryBuilder {
     public function expr(): mixed {
         return new class {
             public function eq($a, $b): string { return "$a = $b"; }
+            public function neq($a, $b): string { return "$a <> $b"; }
             public function lte($a, $b): string { return "$a <= $b"; }
             public function lt($a, $b): string { return "$a < $b"; }
             public function gt($a, $b): string { return "$a > $b"; }

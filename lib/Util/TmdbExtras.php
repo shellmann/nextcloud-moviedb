@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace OCA\MovieDB\Util;
 
 /**
- * Maps the `videos` and `watch/providers` parts of a TMDB details response to
+ * Maps the `videos`, `watch/providers` and `release_dates` parts of a TMDB details response to
  * the small, validated shape the frontend shows. Nothing from TMDB reaches the
  * browser unchecked: video keys, logo paths and links are validated here.
  */
@@ -89,6 +89,41 @@ final class TmdbExtras {
             'rent' => self::providers($entry['rent'] ?? []),
             'buy' => self::providers($entry['buy'] ?? []),
         ];
+    }
+
+    /**
+     * The day a movie comes out in one country, from TMDB `release_dates.results`.
+     * A cinema release counts first (type 3, then limited 2), then digital, physical
+     * and TV (4, 5, 6), a premiere (1) last; the earliest date of the first type
+     * that exists wins. Null when TMDB has no usable date for the country.
+     *
+     * @param mixed $results TMDB `release_dates.results`: [{iso_3166_1, release_dates: [{type, release_date}]}]
+     */
+    public static function regionalReleaseDate(mixed $results, string $region): ?string {
+        if (!is_array($results)) {
+            return null;
+        }
+        $byType = [];
+        foreach ($results as $country) {
+            if (!is_array($country) || ($country['iso_3166_1'] ?? null) !== $region || !is_array($country['release_dates'] ?? null)) {
+                continue;
+            }
+            foreach ($country['release_dates'] as $release) {
+                $type = is_array($release) ? ($release['type'] ?? null) : null;
+                $date = is_array($release) ? DateValue::normalize(is_string($release['release_date'] ?? null) ? substr($release['release_date'], 0, 10) : null) : null;
+                if (is_int($type) && $date !== null) {
+                    $byType[$type][] = $date;
+                }
+            }
+        }
+        foreach ([3, 2, 4, 5, 6, 1] as $type) {
+            if (!empty($byType[$type])) {
+                sort($byType[$type]);
+                return $byType[$type][0];
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\MovieDB\Service;
 
 use OCA\MovieDB\AppInfo\Application;
+use OCA\MovieDB\Util\WatchRegion;
 use OCP\Config\IUserConfig;
 use OCP\IGroupManager;
 
@@ -34,6 +35,8 @@ class SettingsService {
             'hasInstanceApiKey' => $hasInstanceApiKey,
             'isAdmin' => $this->groupManager->isAdmin($userId),
             'defaultLanguage' => $this->userConfig->getValueString($userId, Application::APP_ID, 'default_language', 'de-DE'),
+            // Country (ISO 3166-1) for streaming offers and film release dates; '' = follow the language (#183).
+            'defaultRegion' => WatchRegion::normalize($this->userConfig->getValueString($userId, Application::APP_ID, 'default_region', '')) ?? '',
             'appLanguage' => $this->userConfig->getValueString($userId, Application::APP_ID, 'app_language', 'auto'),
             // Stored as '1'/'0'; on unless the user switched it off.
             'showContinueWatching' => $this->userConfig->getValueString($userId, Application::APP_ID, 'show_continue_watching', '1') !== '0',

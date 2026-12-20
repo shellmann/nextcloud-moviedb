@@ -11,6 +11,7 @@ use OCA\MovieDB\Db\LibraryMemberMapper;
 use OCA\MovieDB\Db\MovieWatchMapper;
 use OCA\MovieDB\Db\PlatformMapper;
 use OCA\MovieDB\Db\QuizResultMapper;
+use OCA\MovieDB\Db\WatchlistMapper;
 use OCA\MovieDB\Service\LibraryService;
 use OCA\MovieDB\Service\UserDataCleanupService;
 use OCA\MovieDB\Tests\Unit\TestCase;
@@ -27,6 +28,7 @@ class UserDataCleanupServiceTest extends TestCase {
     private MovieWatchMapper&Stub $watchMapper;
     private QuizResultMapper&Stub $quizResultMapper;
     private LibraryService&Stub $libraryService;
+    private WatchlistMapper&Stub $watchlistMapper;
     private IDBConnection&Stub $db;
     private ?UserDataCleanupService $service = null;
 
@@ -39,6 +41,7 @@ class UserDataCleanupServiceTest extends TestCase {
         $this->watchMapper      = $this->createStub(MovieWatchMapper::class);
         $this->quizResultMapper = $this->createStub(QuizResultMapper::class);
         $this->libraryService   = $this->createStub(LibraryService::class);
+        $this->watchlistMapper  = $this->createStub(WatchlistMapper::class);
         $this->db               = $this->createStub(IDBConnection::class);
     }
 
@@ -50,6 +53,7 @@ class UserDataCleanupServiceTest extends TestCase {
             $this->watchMapper,
             $this->quizResultMapper,
             $this->libraryService,
+            $this->watchlistMapper,
             $this->db,
             $this->createStub(LoggerInterface::class),
         );
@@ -169,6 +173,33 @@ class UserDataCleanupServiceTest extends TestCase {
         $this->db->expects($this->once())->method('rollBack');
         $this->db->expects($this->never())->method('commit');
         $this->expectException(\RuntimeException::class);
+
+        $this->service()->deleteUserData('alice');
+    }
+
+    public function testTheFilmsOfTheDeletedUserAndOfATransferredLibraryAreQueuedForTheNewCountry(): void {
+        $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
+                $owned = $this->library(2, false);
+        $other = $this->library(3, false);
+        $this->libraryMapper->method('findAccessible')->willReturn([$owned, $other]);
+        $this->libraryMapper->method('findByOwner')->willReturn([$owned]);
+        $this->memberMapper->method('findByLibrary')->willReturn([$this->member(11, 'editor', true, '2026-02-01 00:00:00')]);
+        // The library changed hands: every film in it follows the new owner. The user's own films in the
+        // libraries that stay follow the owner too, now that they are no longer a member.
+        $this->watchlistMapper->expects($this->once())->method('bumpLibraryRegionGeneration')->with([2]);
+        $this->watchlistMapper->expects($this->once())->method('bumpRegionGeneration')->with('alice', [2, 3]);
+
+        $this->service()->deleteUserData('alice');
+    }
+
+    public function testAFailedQueueingDoesNotUndoTheCleanupOfAnAccountThatIsAlreadyGone(): void {
+        $this->db = $this->createMock(IDBConnection::class);
+        $this->libraryMapper->method('findByOwner')->willReturn([]);
+        $this->watchlistMapper->method('bumpRegionGeneration')->willThrowException(new \RuntimeException('boom'));
+
+        // The queueing comes after the commit: a failure there is logged, the deletion stands.
+        $this->db->expects($this->once())->method('commit');
+        $this->db->expects($this->never())->method('rollBack');
 
         $this->service()->deleteUserData('alice');
     }

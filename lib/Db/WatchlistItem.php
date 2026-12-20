@@ -35,6 +35,10 @@ use OCP\AppFramework\Db\Entity;
  * @method string|null getReleaseDateChangedAt()
  * @method void setReleaseDateChangedAt(?string $releaseDateChangedAt)
  * @method void setReleaseCheckedAt(?string $releaseCheckedAt)
+ * @method int getReleaseRegionGen()
+ * @method void setReleaseRegionGen(int $releaseRegionGen)
+ * @method int|null getReleaseRegionCheckedGen()
+ * @method void setReleaseRegionCheckedGen(?int $releaseRegionCheckedGen)
  * @method int|null getLibraryId()
  * @method void setLibraryId(?int $libraryId)
  * @method ?string getReleaseNotifiedAt()
@@ -59,6 +63,8 @@ class WatchlistItem extends Entity implements JsonSerializable {
     protected string $mediaType = 'movie';
     protected ?string $releaseNotifiedAt = null;
     protected ?string $releaseCheckedAt = null;
+    protected int $releaseRegionGen = 0;
+    protected ?int $releaseRegionCheckedGen = null;
 
     public function __construct() {
         $this->addType('id', 'integer');
@@ -66,6 +72,8 @@ class WatchlistItem extends Entity implements JsonSerializable {
         $this->addType('tmdbId', 'integer');
         $this->addType('genreIds', 'json');
         $this->addType('priority', 'integer');
+        $this->addType('releaseRegionGen', 'integer');
+        $this->addType('releaseRegionCheckedGen', 'integer');
     }
 
     /** True while a release date set or moved by the TMDB check is recent news. */

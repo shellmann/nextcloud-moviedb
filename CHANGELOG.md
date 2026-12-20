@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The pencil next to a watched episode changes its date, so you can build up an older viewing history. "Recently
   Watched" on the dashboard follows these dates. They are part of the export and import. Episodes watched before
   this version have no date until you set one.
+- **Choose your country** (#183): *Settings → Country* sets whose streaming offers ("Where to watch") are shown and,
+  for films on the watchlist, which cinema release date is used (checked once a day, shows keep their first air
+  date). Until now the country was taken from the TMDB language, so every English-language user got the United
+  States. "Automatic" keeps that behaviour.
 
 ## [1.14.0] - 2026-12-12
 

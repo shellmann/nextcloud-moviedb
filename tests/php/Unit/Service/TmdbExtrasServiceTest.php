@@ -8,6 +8,7 @@ use OCA\MovieDB\Service\TmdbExtrasService;
 use OCA\MovieDB\Service\TmdbExtrasUnavailableException;
 use OCA\MovieDB\Service\TmdbService;
 use OCA\MovieDB\Tests\Unit\TestCase;
+use OCP\Config\IUserConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\L10N\IFactory;
@@ -17,6 +18,7 @@ class TmdbExtrasServiceTest extends TestCase {
     private ICache $cache;
     private ICacheFactory $cacheFactory;
     private IFactory $l10nFactory;
+    private IUserConfig $userConfig;
     private ?TmdbExtrasService $service = null;
 
     private const EXTRAS = ['trailer' => null, 'watch' => ['region' => 'DE', 'link' => null, 'stream' => [], 'free' => [], 'rent' => [], 'buy' => []]];
@@ -29,10 +31,12 @@ class TmdbExtrasServiceTest extends TestCase {
         $this->cacheFactory->method('createDistributed')->willReturnCallback(fn () => $this->cache);
         $this->l10nFactory = $this->createStub(IFactory::class);
         $this->l10nFactory->method('findLocale')->willReturn('en_US');
+        $this->userConfig = $this->createStub(IUserConfig::class);
+        $this->userConfig->method('getValueString')->willReturnArgument(3);
     }
 
     private function service(): TmdbExtrasService {
-        return $this->service ??= new TmdbExtrasService($this->tmdb, $this->cacheFactory, $this->l10nFactory);
+        return $this->service ??= new TmdbExtrasService($this->tmdb, $this->cacheFactory, $this->l10nFactory, $this->userConfig);
     }
 
     public function testMissWithoutCacheFetchesAndStores(): void {
@@ -69,6 +73,32 @@ class TmdbExtrasServiceTest extends TestCase {
         $this->cache->method('get')->willReturn(null);
 
         $this->service()->get('movie', 1, null, 'de');
+    }
+
+    public function testTheCountryFromTheSettingsWinsAndHasItsOwnCacheEntry(): void {
+        $this->userConfig = $this->createStub(IUserConfig::class);
+        $this->userConfig->method('getValueString')->willReturnCallback(
+            fn (string $user, string $app, string $key, string $default) => $key === 'default_region' ? 'GB' : $default
+        );
+        $this->tmdb = $this->createMock(TmdbService::class);
+        $this->tmdb->expects($this->once())->method('getExtras')
+            ->with('movie', 1, 'alice', 'en-US', 'GB')->willReturn(self::EXTRAS);
+        $this->cache = $this->createMock(ICache::class);
+        $this->cache->expects($this->atLeastOnce())->method('get')->with('extras-movie-1-en-US-GB')->willReturn(null);
+        $this->cache->expects($this->once())->method('set')->with('extras-movie-1-en-US-GB', self::EXTRAS, TmdbExtrasService::TTL);
+
+        $this->service()->get('movie', 1, 'alice', 'en-US');
+    }
+
+    public function testAnEmptyChoiceMeansAutomatic(): void {
+        $this->userConfig = $this->createStub(IUserConfig::class);
+        $this->userConfig->method('getValueString')->willReturn('');
+        $this->tmdb = $this->createMock(TmdbService::class);
+        $this->tmdb->expects($this->once())->method('getExtras')
+            ->with('movie', 1, 'alice', 'en-GB', 'GB')->willReturn(self::EXTRAS);
+        $this->cache->method('get')->willReturn(null);
+
+        $this->service()->get('movie', 1, 'alice', 'en-GB');
     }
 
     public function testFailureIsRememberedForFiveMinutes(): void {

@@ -74,6 +74,28 @@ class SettingsServiceTest extends TestCase {
         $this->assertSame('auto', $settings['appLanguage']);
     }
 
+    public function testCountryIsAutomaticByDefault(): void {
+        $this->givenUserKey('');
+
+        $this->assertSame('', $this->service()->getUserSettings('alice')['defaultRegion']);
+    }
+
+    public function testChosenCountryIsReturned(): void {
+        $this->userConfig->method('getValueString')->willReturnCallback(
+            fn (string $user, string $app, string $key, string $default) => $key === 'default_region' ? 'GB' : $default
+        );
+
+        $this->assertSame('GB', $this->service()->getUserSettings('alice')['defaultRegion']);
+    }
+
+    public function testAStoredGarbageCountryCountsAsAutomatic(): void {
+        $this->userConfig->method('getValueString')->willReturnCallback(
+            fn (string $user, string $app, string $key, string $default) => $key === 'default_region' ? 'xx!' : $default
+        );
+
+        $this->assertSame('', $this->service()->getUserSettings('alice')['defaultRegion']);
+    }
+
     public function testContinueWatchingIsOnByDefault(): void {
         $this->givenUserKey('');
 

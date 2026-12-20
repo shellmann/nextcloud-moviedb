@@ -21,6 +21,7 @@ class WatchlistReleaseServiceTest extends TestCase {
     protected function setUp(): void {
         parent::setUp();
         $this->mapper = $this->createStub(WatchlistMapper::class);
+        $this->mapper->method('updateReleaseDate')->willReturn(true);
         $this->tmdb = $this->createStub(TmdbService::class);
     }
 
@@ -40,6 +41,7 @@ class WatchlistReleaseServiceTest extends TestCase {
     public function testTakesOverANewDateAndMarksItAsNews(): void {
         $this->tmdb = $this->createMock(TmdbService::class);
         $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->mapper->method('updateReleaseDate')->willReturn(true);
         $item = $this->item(null);
         $this->tmdb->expects($this->atLeastOnce())->method('getMovieDetails')->with(42, 'owner', 'de-DE')->willReturn(['release_date' => '2027-03-12']);
         $this->mapper->expects($this->once())->method('updateReleaseDate')->with((int)$item->getId(), '2027-03-12', $this->anything());
@@ -49,8 +51,52 @@ class WatchlistReleaseServiceTest extends TestCase {
         $this->assertTrue($item->hasReleaseDateNews());
     }
 
+    public function testAFilmTakesTheDateOfTheChosenCountry(): void {
+        $this->tmdb = $this->createMock(TmdbService::class);
+        $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->mapper->method('updateReleaseDate')->willReturn(true);
+        $item = $this->item('2027-03-12');
+        $this->tmdb->expects($this->atLeastOnce())->method('getMovieDetails')->with(42, 'owner', 'en-US', true, 'GB')
+            ->willReturn(['release_date' => '2027-03-12', 'regional_release_date' => '2027-03-19']);
+        $this->mapper->expects($this->once())->method('updateReleaseDate')->with((int)$item->getId(), '2027-03-19', $this->anything());
+
+        $this->assertTrue($this->service()->refresh($item, 'owner', 'en-US', 'GB'));
+        $this->assertSame('2027-03-19', $item->getReleaseDate());
+    }
+
+    public function testAFilmWithoutADateInTheCountryKeepsTheGlobalOne(): void {
+        $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->mapper->method('updateReleaseDate')->willReturn(true);
+        $item = $this->item(null);
+        $this->tmdb->method('getMovieDetails')->willReturn(['release_date' => '2027-03-12', 'regional_release_date' => null]);
+        $this->mapper->expects($this->once())->method('updateReleaseDate')->with((int)$item->getId(), '2027-03-12', $this->anything());
+
+        $this->assertTrue($this->service()->refresh($item, 'owner', 'en-US', 'GB'));
+    }
+
+    public function testWithoutACountryTheRegionalDateIsIgnored(): void {
+        $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->mapper->method('updateReleaseDate')->willReturn(true);
+        $item = $this->item('2027-03-12');
+        $this->tmdb->method('getMovieDetails')->willReturn(['release_date' => '2027-03-12', 'regional_release_date' => '2027-03-19']);
+        $this->mapper->expects($this->never())->method('updateReleaseDate');
+
+        $this->assertFalse($this->service()->refresh($item, 'owner', 'en-US'));
+    }
+
+    public function testShowsKeepTheirFirstAirDateWhateverTheCountry(): void {
+        $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->mapper->method('updateReleaseDate')->willReturn(true);
+        $item = $this->item('2027-03-12', 'series');
+        $this->tmdb->method('getSeriesDetails')->willReturn(['first_air_date' => '2027-03-12']);
+        $this->mapper->expects($this->never())->method('updateReleaseDate');
+
+        $this->assertFalse($this->service()->refresh($item, 'owner', 'en-US', 'GB'));
+    }
+
     public function testTakesOverAMovedDate(): void {
         $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->mapper->method('updateReleaseDate')->willReturn(true);
         $item = $this->item('2027-03-12');
         $this->tmdb->method('getMovieDetails')->willReturn(['release_date' => '2027-06-01']);
         $this->mapper->expects($this->once())->method('updateReleaseDate');
@@ -62,6 +108,7 @@ class WatchlistReleaseServiceTest extends TestCase {
 
     public function testDoesNothingWhenTheDateIsTheSame(): void {
         $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->mapper->method('updateReleaseDate')->willReturn(true);
         $item = $this->item('2027-03-12');
         $this->tmdb->method('getMovieDetails')->willReturn(['release_date' => '2027-03-12']);
         $this->mapper->expects($this->never())->method('updateReleaseDate');
@@ -73,6 +120,7 @@ class WatchlistReleaseServiceTest extends TestCase {
     #[DataProvider('noDateProvider')]
     public function testKeepsTheStoredDateWhenTmdbHasNone(array $details): void {
         $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->mapper->method('updateReleaseDate')->willReturn(true);
         $item = $this->item('2027-03-12');
         $this->tmdb->method('getMovieDetails')->willReturn($details);
         $this->mapper->expects($this->never())->method('updateReleaseDate');
@@ -92,6 +140,7 @@ class WatchlistReleaseServiceTest extends TestCase {
     public function testUsesTheFirstAirDateForSeries(): void {
         $this->tmdb = $this->createMock(TmdbService::class);
         $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->mapper->method('updateReleaseDate')->willReturn(true);
         $item = $this->item(null, 'series');
         $this->tmdb->expects($this->never())->method('getMovieDetails');
         $this->tmdb->expects($this->atLeastOnce())->method('getSeriesDetails')->with(42, 'owner', 'de-DE')->willReturn(['first_air_date' => '2027-01-15']);
@@ -110,6 +159,7 @@ class WatchlistReleaseServiceTest extends TestCase {
 
     public function testAPostponedTitleThatWasAlreadyAnnouncedIsAnnouncedAgain(): void {
         $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->mapper->method('updateReleaseDate')->willReturn(true);
         $item = $this->item('2027-03-12');
         $item->setReleaseNotifiedAt('2027-03-12 08:00:00');
         $this->tmdb->method('getMovieDetails')->willReturn(['release_date' => '2027-06-01']);
@@ -119,5 +169,28 @@ class WatchlistReleaseServiceTest extends TestCase {
         $this->service()->refresh($item, 'owner', 'de-DE');
 
         $this->assertNull($item->getReleaseNotifiedAt());
+    }
+
+    public function testTheDateIsOnlyWrittenForTheCountryGenerationTheLookupStartedWith(): void {
+        $this->mapper = $this->createMock(WatchlistMapper::class);
+        $item = $this->item(null);
+        $this->tmdb->method('getMovieDetails')->willReturn(['release_date' => '2027-03-12']);
+        $this->mapper->expects($this->once())->method('updateReleaseDate')->with(1, '2027-03-12', $this->anything(), 4)->willReturn(true);
+
+        $this->assertTrue($this->service()->refresh($item, 'owner', 'de-DE', 'GB', 4));
+    }
+
+    public function testALookupForAnOutdatedCountryWritesNothingAndChangesNothing(): void {
+        $this->mapper = $this->createMock(WatchlistMapper::class);
+        $item = $this->item('2027-01-01');
+        $item->setReleaseNotifiedAt('2027-01-01 08:00:00');
+        $this->tmdb->method('getMovieDetails')->willReturn(['release_date' => '2027-03-12']);
+        // The country changed while TMDB was asked: the update matches no row.
+        $this->mapper->expects($this->once())->method('updateReleaseDate')->willReturn(false);
+
+        $this->assertFalse($this->service()->refresh($item, 'owner', 'de-DE', 'GB', 4));
+        $this->assertSame('2027-01-01', $item->getReleaseDate());
+        $this->assertSame('2027-01-01 08:00:00', $item->getReleaseNotifiedAt());
+        $this->assertFalse($item->hasReleaseDateNews());
     }
 }

@@ -157,4 +157,43 @@ class TmdbExtrasTest extends TestCase {
         $this->assertCount(TmdbExtras::MAX_PROVIDERS, $mapped['stream']);
         $this->assertSame('P1', $mapped['stream'][0]['name']);
     }
+
+    private function releases(): array {
+        return [
+            ['iso_3166_1' => 'US', 'release_dates' => [
+                ['type' => 3, 'release_date' => '2027-03-12T00:00:00.000Z'],
+            ]],
+            ['iso_3166_1' => 'GB', 'release_dates' => [
+                ['type' => 1, 'release_date' => '2027-03-01T00:00:00.000Z'],
+                ['type' => 4, 'release_date' => '2027-05-20T00:00:00.000Z'],
+                ['type' => 3, 'release_date' => '2027-03-19T00:00:00.000Z'],
+                ['type' => 3, 'release_date' => '2027-03-17T00:00:00.000Z'],
+            ]],
+            ['iso_3166_1' => 'FR', 'release_dates' => [
+                ['type' => 4, 'release_date' => '2027-06-01T00:00:00.000Z'],
+                ['type' => 5, 'release_date' => '2027-07-01T00:00:00.000Z'],
+            ]],
+            ['iso_3166_1' => 'ES', 'release_dates' => [
+                ['type' => 1, 'release_date' => '2027-02-01T00:00:00.000Z'],
+            ]],
+        ];
+    }
+
+    public function testRegionalReleaseDateIsTheEarliestCinemaReleaseOfTheCountry(): void {
+        $this->assertSame('2027-03-17', TmdbExtras::regionalReleaseDate($this->releases(), 'GB'));
+        $this->assertSame('2027-03-12', TmdbExtras::regionalReleaseDate($this->releases(), 'US'));
+    }
+
+    public function testRegionalReleaseDateFallsBackToDigitalThenAPremiere(): void {
+        $this->assertSame('2027-06-01', TmdbExtras::regionalReleaseDate($this->releases(), 'FR'));
+        $this->assertSame('2027-02-01', TmdbExtras::regionalReleaseDate($this->releases(), 'ES'));
+    }
+
+    public function testRegionalReleaseDateIsNullWithoutUsableData(): void {
+        $this->assertNull(TmdbExtras::regionalReleaseDate($this->releases(), 'JP'));
+        $this->assertNull(TmdbExtras::regionalReleaseDate(null, 'GB'));
+        $this->assertNull(TmdbExtras::regionalReleaseDate('x', 'GB'));
+        $this->assertNull(TmdbExtras::regionalReleaseDate([['iso_3166_1' => 'GB', 'release_dates' => [['type' => 3, 'release_date' => '']]]], 'GB'));
+        $this->assertNull(TmdbExtras::regionalReleaseDate([['iso_3166_1' => 'GB', 'release_dates' => [['type' => 3, 'release_date' => 'soon']]]], 'GB'));
+    }
 }
