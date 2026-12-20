@@ -192,14 +192,14 @@ class UserDataCleanupServiceTest extends TestCase {
         $this->service()->deleteUserData('alice');
     }
 
-    public function testAFailedQueueingRollsTheWholeDeletionBack(): void {
+    public function testAFailedQueueingDoesNotUndoTheCleanupOfAnAccountThatIsAlreadyGone(): void {
         $this->db = $this->createMock(IDBConnection::class);
         $this->libraryMapper->method('findByOwner')->willReturn([]);
         $this->watchlistMapper->method('bumpRegionGeneration')->willThrowException(new \RuntimeException('boom'));
 
-        $this->db->expects($this->once())->method('rollBack');
-        $this->db->expects($this->never())->method('commit');
-        $this->expectException(\RuntimeException::class);
+        // The queueing comes after the commit: a failure there is logged, the deletion stands.
+        $this->db->expects($this->once())->method('commit');
+        $this->db->expects($this->never())->method('rollBack');
 
         $this->service()->deleteUserData('alice');
     }

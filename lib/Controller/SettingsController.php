@@ -20,6 +20,9 @@ use OCP\IRequest;
 use OCP\IUserSession;
 
 class SettingsController extends AuthenticatedController {
+    /** Set while the films of a country change are not queued yet (see update()). */
+    private const REGION_REQUEUE_PENDING = 'region_requeue_pending';
+
     use VerifiesTmdbApiKey;
 
     private IUserConfig $userConfig;
@@ -152,24 +155,23 @@ class SettingsController extends AuthenticatedController {
 
         if ($region !== null) {
             $previousRegion = $this->userConfig->getValueString($this->userId, Application::APP_ID, 'default_region', '');
+            // A change whose films could not be queued is remembered, so that sending the same
+            // country again does it (the saved country already matches then). No rollback: a newer
+            // change from another request must not be overwritten.
+            $queuePending = $this->userConfig->getValueString($this->userId, Application::APP_ID, self::REGION_REQUEUE_PENDING, '') === '1';
+            $requeue = $previousRegion !== $region || $queuePending;
+            if ($requeue && !$queuePending) {
+                $this->userConfig->setValueString($this->userId, Application::APP_ID, self::REGION_REQUEUE_PENDING, '1');
+            }
             $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_region', $region);
-            if ($previousRegion !== $region) {
-                try {
-                    // The release dates of this member's films are looked up once more, in the libraries
-                    // where their country counts (owner or editor; a viewer or former member moves nothing),
-                    // and every film in the libraries they own: those of former members and viewers follow the owner.
-                    $ids = fn (array $libraries): array => array_map(fn ($library) => (int)$library->getId(), $libraries);
-                    $this->watchlistMapper->bumpRegionGeneration($this->userId, $ids($this->libraryMapper->findEditable($this->userId)));
-                    $this->watchlistMapper->bumpLibraryRegionGeneration($ids($this->libraryMapper->findByOwner($this->userId)));
-                } catch (\Throwable $e) {
-                    // Not half done: with the old country back, sending the same change again queues the films again.
-                    try {
-                        $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_region', $previousRegion);
-                    } catch (\Throwable) {
-                        // the original error is the one to report
-                    }
-                    throw $e;
-                }
+            if ($requeue) {
+                // The release dates of this member's films are looked up once more, in the libraries
+                // where their country counts (owner or editor; a viewer or former member moves nothing),
+                // and every film in the libraries they own: those of former members and viewers follow the owner.
+                $ids = fn (array $libraries): array => array_map(fn ($library) => (int)$library->getId(), $libraries);
+                $this->watchlistMapper->bumpRegionGeneration($this->userId, $ids($this->libraryMapper->findEditable($this->userId)));
+                $this->watchlistMapper->bumpLibraryRegionGeneration($ids($this->libraryMapper->findByOwner($this->userId)));
+                $this->userConfig->deleteUserConfig($this->userId, Application::APP_ID, self::REGION_REQUEUE_PENDING);
             }
         }
 

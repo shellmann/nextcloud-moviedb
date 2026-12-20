@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
  *   permission, else to the oldest member; without members it is purged.
  * - Memberships, custom platforms and quiz results of the user are deleted. Their films in the
  *   libraries that stay are looked up again for the country that counts from now on (the owner's),
- *   and so is every film of a library that changed hands.
+ *   and so is every film of a library that changed hands (after the commit, best effort).
  *   Watches that referenced a deleted custom platform lose the platform.
  *
  * Rows the user created inside libraries that survive (movies, watches, …)
@@ -47,6 +47,7 @@ class UserDataCleanupService {
 
     public function deleteUserData(string $userId): void {
         $purged = 0;
+        $handedOver = [];
         $transferred = 0;
 
         $this->db->beginTransaction();
@@ -65,12 +66,11 @@ class UserDataCleanupService {
                 $this->libraryMapper->update($library);
                 // The owner has no member row.
                 $this->memberMapper->delete($heir);
-                $this->watchlistMapper->bumpLibraryRegionGeneration([(int)$library->getId()]);
+                $handedOver[] = (int)$library->getId();
                 $transferred++;
             }
 
             $this->memberMapper->deleteByUser($userId);
-            $this->watchlistMapper->bumpRegionGeneration($userId, $libraryIds);
 
             $platformIds = $this->platformMapper->findCustomIdsByUser($userId);
             $this->watchMapper->clearPlatforms($platformIds);
@@ -84,12 +84,31 @@ class UserDataCleanupService {
             throw $e;
         }
 
+        $this->requeueFilms($userId, $libraryIds, $handedOver);
+
         $this->logger->info('MovieDB: cleaned up data of deleted user', [
             'userId' => $userId,
             'librariesPurged' => $purged,
             'librariesTransferred' => $transferred,
             'platformsDeleted' => count($platformIds),
         ]);
+    }
+
+    /**
+     * After the commit, and not part of the transaction: the Nextcloud account is gone by then
+     * and the listener does not run the cleanup again, so a failure here must not undo it. The
+     * films then keep their dates until their country is looked up again for another reason.
+     *
+     * @param int[] $libraryIds libraries the user belonged to
+     * @param int[] $handedOver libraries that went to a new owner
+     */
+    private function requeueFilms(string $userId, array $libraryIds, array $handedOver): void {
+        try {
+            $this->watchlistMapper->bumpRegionGeneration($userId, $libraryIds);
+            $this->watchlistMapper->bumpLibraryRegionGeneration($handedOver);
+        } catch (\Throwable $e) {
+            $this->logger->warning('MovieDB: could not queue the release dates of a deleted user\'s films for the new country', ['exception' => $e, 'userId' => $userId]);
+        }
     }
 
     /**
