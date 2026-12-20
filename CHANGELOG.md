@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-20
+
 ### Added
 - **A "Today" button on every date field** (#195): add and edit movies and shows, mark a watchlist
   entry as watched and log another viewing all have a button that sets the date to today.
@@ -19,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for films on the watchlist, which cinema release date is used (checked once a day, shows keep their first air
   date). Until now the country was taken from the TMDB language, so every English-language user got the United
   States. "Automatic" keeps that behaviour.
+
+### Dependencies
+- Updated Nextcloud Vue, Vue Router, Vite, ESLint, typescript-eslint, Playwright and jsdom.
+
+### Upgrade notes
+- Two database migrations: watched dates for episodes and the country check of watchlist films.
 
 ## [1.14.0] - 2026-12-12
 

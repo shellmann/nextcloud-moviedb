@@ -629,6 +629,9 @@ OC.L10N.register(
         "{count} of {total} selected.": "{count} sur {total} sélectionnés.",
         "The titles are added to the library “{name}”.": "Les titres sont ajoutés à la bibliothèque « {name} ».",
         "Import a list of titles from a CSV or text file: MovieDB finds each one on TMDB and you choose which to add.": "Importez une liste de titres depuis un fichier CSV ou texte : MovieDB recherche chacun sur TMDB et vous choisissez ceux à ajouter.",
-        "Find it under Settings → Import / Export, or follow the link on the add pages.": "Vous le trouverez dans Paramètres → Importer / Exporter, ou via le lien sur les pages d’ajout."
+        "Find it under Settings → Import / Export, or follow the link on the add pages.": "Vous le trouverez dans Paramètres → Importer / Exporter, ou via le lien sur les pages d’ajout.",
+        "Every date field has a Today button.": "Chaque champ de date a un bouton « Aujourd'hui ».",
+        "Episodes remember the day you watched them: choose it when you mark a season or a whole show, and change it with the pencil next to an episode.": "Les épisodes retiennent le jour où vous les avez vus : choisissez-le en marquant une saison ou une série entière, et modifiez-le avec le crayon à côté d'un épisode.",
+        "Choose your country under Settings: it decides which streaming offers you see and which cinema release date the films on your watchlist get.": "Choisissez votre pays dans les Paramètres : il détermine les offres de streaming affichées et la date de sortie en salle des films de votre liste à voir."
     },
 "nplurals=2; plural=(n > 1);");

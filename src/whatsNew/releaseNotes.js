@@ -18,6 +18,15 @@ import { translate as t } from '@nextcloud/l10n'
 export function releaseNotes() {
 	return [
 		{
+			version: '1.15.0',
+			rateInAppStore: true,
+			items: [
+				t('moviedb', 'Every date field has a Today button.'),
+				t('moviedb', 'Episodes remember the day you watched them: choose it when you mark a season or a whole show, and change it with the pencil next to an episode.'),
+				t('moviedb', 'Choose your country under Settings: it decides which streaming offers you see and which cinema release date the films on your watchlist get.'),
+			],
+		},
+		{
 			version: '1.14.0',
 			rateInAppStore: true,
 			items: [
