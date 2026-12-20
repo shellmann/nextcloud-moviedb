@@ -140,16 +140,25 @@ class SettingsControllerTest extends TestCase {
         $this->controller()->update();
     }
 
-    public function testAFailedQueueingIsRememberedAndNothingIsRolledBack(): void {
-        $this->userConfig = $this->createMock(IUserConfig::class);
-        $this->userConfig->method('getValueString')->willReturn('DE');
-        $saved = [];
-        $this->userConfig->method('setValueString')->willReturnCallback(function (string $user, string $app, string $key, string $value) use (&$saved): bool {
-            $saved[] = [$key, $value];
+    /** A config that really stores what is written, so markers can be read back. @param array<string, string> $store */
+    private function storingConfig(array &$store): IUserConfig {
+        $config = $this->createStub(IUserConfig::class);
+        $config->method('getValueString')->willReturnCallback(function (string $user, string $app, string $key, string $default) use (&$store): string {
+            return $store[$key] ?? $default;
+        });
+        $config->method('setValueString')->willReturnCallback(function (string $user, string $app, string $key, string $value) use (&$store): bool {
+            $store[$key] = $value;
             return true;
         });
-        // The marker stays: only a successful queueing removes it.
-        $this->userConfig->expects($this->never())->method('deleteUserConfig');
+        $config->method('deleteUserConfig')->willReturnCallback(function (string $user, string $app, string $key) use (&$store): void {
+            unset($store[$key]);
+        });
+        return $config;
+    }
+
+    public function testAFailedQueueingIsRememberedAndNothingIsRolledBack(): void {
+        $store = ['default_region' => 'DE'];
+        $this->userConfig = $this->storingConfig($store);
         $this->watchlistMapper = $this->createStub(WatchlistMapper::class);
         $this->watchlistMapper->method('bumpRegionGeneration')->willThrowException(new \RuntimeException('db down'));
         $this->libraryMapper = $this->createStub(LibraryMapper::class);
@@ -161,53 +170,70 @@ class SettingsControllerTest extends TestCase {
         } catch (\RuntimeException) {
         }
 
-        // The country stays as saved (a newer change of another request is never overwritten).
-        $this->assertSame([['region_requeue_pending_GB', '1'], ['default_region', 'GB']], $saved);
+        // The country stays as saved (a newer change of another request is never overwritten), the marker stays too.
+        $this->assertSame('GB', $store['default_region']);
+        $this->assertNotSame('', $store['region_requeue_pending_GB'] ?? '');
     }
 
     public function testSendingTheSameCountryAgainQueuesTheFilmsWhileAQueueingIsPending(): void {
-        $this->userConfig = $this->createMock(IUserConfig::class);
-        $this->userConfig->method('getValueString')->willReturnCallback(
-            fn (string $user, string $app, string $key, string $default) => $key === 'region_requeue_pending_GB' ? '1' : ($key === 'default_region' ? 'GB' : $default)
-        );
+        $store = ['default_region' => 'GB', 'region_requeue_pending_GB' => 'token-of-the-failed-request'];
+        $this->userConfig = $this->storingConfig($store);
         $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
         $this->libraryMapper = $this->createStub(LibraryMapper::class);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
         $this->watchlistMapper->expects($this->once())->method('bumpRegionGeneration');
         $this->watchlistMapper->expects($this->once())->method('bumpLibraryRegionGeneration');
-        $this->userConfig->expects($this->once())->method('deleteUserConfig')->with('alice', 'moviedb', 'region_requeue_pending_GB');
 
         $this->controller()->update();
+
+        $this->assertArrayNotHasKey('region_requeue_pending_GB', $store);
     }
 
     public function testASuccessfulQueueingRemovesTheMarker(): void {
-        $this->userConfig = $this->createMock(IUserConfig::class);
-        $this->userConfig->method('getValueString')->willReturn('');
+        $store = [];
+        $this->userConfig = $this->storingConfig($store);
         $this->watchlistMapper = $this->createStub(WatchlistMapper::class);
         $this->libraryMapper = $this->createStub(LibraryMapper::class);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
-        $this->userConfig->expects($this->once())->method('deleteUserConfig')->with('alice', 'moviedb', 'region_requeue_pending_GB');
 
         $this->controller()->update();
+
+        $this->assertSame(['default_region' => 'GB'], $store);
+    }
+
+    public function testAnOverlappingRequestForTheSameCountryKeepsItsMarker(): void {
+        // GB, then FR, then GB again: the second GB request fails to queue and leaves its marker
+        // while the first GB request is still running. The first one must not clear it.
+        $store = [];
+        $this->userConfig = $this->storingConfig($store);
+        $this->watchlistMapper = $this->createStub(WatchlistMapper::class);
+        $this->watchlistMapper->method('bumpRegionGeneration')->willReturnCallback(function () use (&$store): void {
+            $store['region_requeue_pending_GB'] = 'token-of-the-second-gb-request';
+        });
+        $this->libraryMapper = $this->createStub(LibraryMapper::class);
+        $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
+
+        $this->controller()->update();
+
+        $this->assertSame('token-of-the-second-gb-request', $store['region_requeue_pending_GB']);
     }
 
     public function testAMarkerOfAnotherCountryIsNeitherUsedNorCleared(): void {
-        $this->userConfig = $this->createMock(IUserConfig::class);
         // A request for JP failed to queue and left its marker; the saved country is GB now.
-        $this->userConfig->method('getValueString')->willReturnCallback(
-            fn (string $user, string $app, string $key, string $default) => $key === 'region_requeue_pending_JP' ? '1' : ($key === 'default_region' ? 'GB' : $default)
-        );
+        $store = ['default_region' => 'GB', 'region_requeue_pending_JP' => 'token'];
+        $this->userConfig = $this->storingConfig($store);
         $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
         $this->watchlistMapper->expects($this->never())->method('bumpRegionGeneration');
-        $this->userConfig->expects($this->never())->method('deleteUserConfig');
 
         $this->controller()->update();
+
+        $this->assertSame('token', $store['region_requeue_pending_JP']);
     }
 
     public function testSavingTheSameCountryAgainQueuesNothing(): void {
-        $this->userConfig = $this->createStub(IUserConfig::class);
-        $this->userConfig->method('getValueString')->willReturn('GB');
+        $store = ['default_region' => 'GB'];
+        $this->userConfig = $this->storingConfig($store);
         $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
         $this->watchlistMapper->expects($this->never())->method('bumpRegionGeneration');

@@ -157,13 +157,15 @@ class SettingsController extends AuthenticatedController {
             $previousRegion = $this->userConfig->getValueString($this->userId, Application::APP_ID, 'default_region', '');
             // A change whose films could not be queued is remembered, so that sending the same
             // country again does it (the saved country already matches then). No rollback: a newer
-            // change from another request must not be overwritten. One marker per country, so a
-            // request can only ever clear its own.
+            // change from another request must not be overwritten. The marker is per country and
+            // carries a token of its own request: a request only clears the marker it wrote, never
+            // one that an overlapping request for the same country left behind.
             $marker = self::REGION_REQUEUE_PENDING . ($region === '' ? 'auto' : $region);
-            $queuePending = $this->userConfig->getValueString($this->userId, Application::APP_ID, $marker, '') === '1';
-            $requeue = $previousRegion !== $region || $queuePending;
-            if ($requeue && !$queuePending) {
-                $this->userConfig->setValueString($this->userId, Application::APP_ID, $marker, '1');
+            $requeue = $previousRegion !== $region
+                || $this->userConfig->getValueString($this->userId, Application::APP_ID, $marker, '') !== '';
+            $token = bin2hex(random_bytes(8));
+            if ($requeue) {
+                $this->userConfig->setValueString($this->userId, Application::APP_ID, $marker, $token);
             }
             $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_region', $region);
             if ($requeue) {
@@ -173,7 +175,9 @@ class SettingsController extends AuthenticatedController {
                 $ids = fn (array $libraries): array => array_map(fn ($library) => (int)$library->getId(), $libraries);
                 $this->watchlistMapper->bumpRegionGeneration($this->userId, $ids($this->libraryMapper->findEditable($this->userId)));
                 $this->watchlistMapper->bumpLibraryRegionGeneration($ids($this->libraryMapper->findByOwner($this->userId)));
-                $this->userConfig->deleteUserConfig($this->userId, Application::APP_ID, $marker);
+                if ($this->userConfig->getValueString($this->userId, Application::APP_ID, $marker, '') === $token) {
+                    $this->userConfig->deleteUserConfig($this->userId, Application::APP_ID, $marker);
+                }
             }
         }
 
