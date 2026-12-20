@@ -23,7 +23,7 @@ export function releaseNotes() {
 			items: [
 				t('moviedb', 'Every date field has a Today button.'),
 				t('moviedb', 'Episodes remember the day you watched them: choose it when you mark a season or a whole show, and change it with the pencil next to an episode.'),
-				t('moviedb', 'Choose your country under Settings: it decides which streaming offers you see and which cinema release date the films on your watchlist get.'),
+				t('moviedb', 'Choose your country under Settings: it decides which streaming offers you see and which release date the films you add to the watchlist get.'),
 			],
 		},
 		{

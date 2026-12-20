@@ -632,6 +632,6 @@ OC.L10N.register(
         "Find it under Settings → Import / Export, or follow the link on the add pages.": "Lo encontrarás en Configuración → Importar / Exportar, o en el enlace de las páginas para añadir.",
         "Every date field has a Today button.": "Cada campo de fecha tiene un botón «Hoy».",
         "Episodes remember the day you watched them: choose it when you mark a season or a whole show, and change it with the pencil next to an episode.": "Los episodios recuerdan el día en que los viste: elígelo al marcar una temporada o una serie entera, y cámbialo con el lápiz junto a un episodio.",
-        "Choose your country under Settings: it decides which streaming offers you see and which cinema release date the films on your watchlist get.": "Elige tu país en Configuración: decide qué ofertas de streaming ves y qué fecha de estreno en cines reciben las películas de tu lista de pendientes."
+        "Choose your country under Settings: it decides which streaming offers you see and which release date the films you add to the watchlist get.": "Elige tu país en Configuración: decide qué ofertas de streaming ves y qué fecha de estreno reciben las películas que añades a tu lista de seguimiento."
     },
 "nplurals=2; plural=(n != 1);");

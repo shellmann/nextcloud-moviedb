@@ -631,7 +631,7 @@
 		"Find it under Settings → Import / Export, or follow the link on the add pages.": "Du findest das unter Einstellungen → Import / Export oder über den Link auf den Seiten zum Hinzufügen.",
 		"Every date field has a Today button.": "Jedes Datumsfeld hat eine Schaltfläche „Heute“.",
 		"Episodes remember the day you watched them: choose it when you mark a season or a whole show, and change it with the pencil next to an episode.": "Folgen merken sich, an welchem Tag du sie gesehen hast: Wähle ihn, wenn du eine Staffel oder eine ganze Serie markierst, und ändere ihn mit dem Stift neben einer Folge.",
-		"Choose your country under Settings: it decides which streaming offers you see and which cinema release date the films on your watchlist get.": "Wähle dein Land in den Einstellungen: Es bestimmt, welche Streaming-Angebote du siehst und welchen Kinostart die Filme auf deiner Merkliste bekommen."
+		"Choose your country under Settings: it decides which streaming offers you see and which release date the films you add to the watchlist get.": "Wähle dein Land in den Einstellungen: Es bestimmt, welche Streaming-Angebote du siehst und welches Erscheinungsdatum die Filme bekommen, die du auf die Merkliste setzt."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

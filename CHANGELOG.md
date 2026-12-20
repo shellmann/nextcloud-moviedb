@@ -18,8 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Watched" on the dashboard follows these dates. They are part of the export and import. Episodes watched before
   this version have no date until you set one.
 - **Choose your country** (#183): *Settings → Country* sets whose streaming offers ("Where to watch") are shown and,
-  for films on the watchlist, which cinema release date is used (checked once a day, shows keep their first air
-  date). Until now the country was taken from the TMDB language, so every English-language user got the United
+  for the films you add to the watchlist, which release date they get: the cinema release in that country, else its
+  digital, disc or TV release (checked once a day; shows keep their first air date). In a shared library each film
+  follows the country of the member who added it, the owner's once that member has left or only views. Until now the country was taken from the TMDB language, so every English-language user got the United
   States. "Automatic" keeps that behaviour.
 
 ### Dependencies
