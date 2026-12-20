@@ -11,6 +11,8 @@ vi.mock('@nextcloud/vue', () => ({
 	NcButton: { template: '<button><slot /></button>' },
 	NcLoadingIcon: { template: '<span></span>' },
 	NcCheckboxRadioSwitch: { template: '<div><slot /></div>' },
+	NcRadioGroup: { template: '<fieldset><slot /></fieldset>' },
+	NcRadioGroupButton: { template: '<div></div>' },
 }))
 
 vi.mock('@/services/api.js', () => ({

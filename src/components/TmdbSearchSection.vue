@@ -3,26 +3,14 @@
 		<h3>{{ t('moviedb', 'Search TMDB') }}</h3>
 
 		<div v-if="allowTypeToggle" class="media-type-toggle">
-			<NcCheckboxRadioSwitch
+			<NcRadioGroup
 				:modelValue="mediaType"
-				value="movie"
-				name="media-type"
-				type="radio"
-				buttonVariant
-				buttonVariantGrouped="horizontal"
+				:label="t('moviedb', 'Type')"
+				hideLabel
 				@update:modelValue="switchMediaType">
-				{{ t('moviedb', 'Movies') }}
-			</NcCheckboxRadioSwitch>
-			<NcCheckboxRadioSwitch
-				:modelValue="mediaType"
-				value="series"
-				name="media-type"
-				type="radio"
-				buttonVariant
-				buttonVariantGrouped="horizontal"
-				@update:modelValue="switchMediaType">
-				{{ t('moviedb', 'TV Shows') }}
-			</NcCheckboxRadioSwitch>
+				<NcRadioGroupButton value="movie" :label="t('moviedb', 'Movies')" />
+				<NcRadioGroupButton value="series" :label="t('moviedb', 'TV Shows')" />
+			</NcRadioGroup>
 		</div>
 
 		<div class="search-form">
@@ -140,7 +128,7 @@
 
 <script>
 import { showError } from '@nextcloud/dialogs'
-import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcTextField } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcLoadingIcon, NcRadioGroup, NcRadioGroupButton, NcTextField } from '@nextcloud/vue'
 import Magnify from 'vue-material-design-icons/Magnify.vue'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
 import { useSearchSelection } from '../composables/useSearchSelection.js'
@@ -159,6 +147,8 @@ export default {
 		NcButton,
 		NcLoadingIcon,
 		NcCheckboxRadioSwitch,
+		NcRadioGroup,
+		NcRadioGroupButton,
 		Magnify,
 	},
 

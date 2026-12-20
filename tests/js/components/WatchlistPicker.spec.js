@@ -7,6 +7,8 @@ import { useWatchlistStore } from '@/stores/watchlist.js'
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: { props: ['disabled'], emits: ['click'], template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>' },
 	NcCheckboxRadioSwitch: { props: ['modelValue', 'value'], template: '<div class="radio"><slot /></div>' },
+	NcRadioGroup: { props: ['modelValue', 'label'], template: '<fieldset class="radio-group"><slot /></fieldset>' },
+	NcRadioGroupButton: { props: ['value', 'label'], template: '<div class="radio">{{ label }}</div>' },
 	NcDialog: { props: ['open', 'name'], template: '<div v-if="open" class="dialog"><slot /><slot name="actions" /></div>' },
 	NcLoadingIcon: { template: '<span class="loading"></span>' },
 	NcSelect: { template: '<div class="select"></div>' },

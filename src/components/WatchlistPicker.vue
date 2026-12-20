@@ -6,20 +6,18 @@
 		@update:open="$emit('update:open', $event)">
 		<div class="watchlist-picker">
 			<div class="picker-filters">
-				<div class="picker-type" role="radiogroup" :aria-label="t('moviedb', 'Filter by type')">
-					<NcCheckboxRadioSwitch
+				<NcRadioGroup
+					class="picker-type"
+					:modelValue="mediaType"
+					:label="t('moviedb', 'Filter by type')"
+					hideLabel
+					@update:modelValue="onTypeChange">
+					<NcRadioGroupButton
 						v-for="option in typeOptions"
 						:key="option.id"
-						:modelValue="mediaType"
 						:value="option.id"
-						name="picker-media-type"
-						type="radio"
-						buttonVariant
-						buttonVariantGrouped="horizontal"
-						@update:modelValue="onTypeChange">
-						{{ option.label }}
-					</NcCheckboxRadioSwitch>
-				</div>
+						:label="option.label" />
+				</NcRadioGroup>
 				<NcSelect
 					v-model="genre"
 					class="picker-genre"
@@ -103,7 +101,7 @@
 </template>
 
 <script>
-import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcSelect } from '@nextcloud/vue'
+import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcRadioGroup, NcRadioGroupButton, NcSelect } from '@nextcloud/vue'
 import FerrisWheel from 'vue-material-design-icons/FerrisWheel.vue'
 import WatchlistWheel from './WatchlistWheel.vue'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
@@ -118,6 +116,8 @@ export default {
 	components: {
 		NcButton,
 		NcCheckboxRadioSwitch,
+		NcRadioGroup,
+		NcRadioGroupButton,
 		NcDialog,
 		FerrisWheel,
 		NcLoadingIcon,
