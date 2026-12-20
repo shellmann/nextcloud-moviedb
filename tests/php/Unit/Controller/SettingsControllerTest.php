@@ -8,6 +8,7 @@ use OCA\MovieDB\Controller\SettingsController;
 use OCA\MovieDB\Db\Library;
 use OCA\MovieDB\Db\LibraryMapper;
 use OCA\MovieDB\Db\WatchlistMapper;
+use OCA\MovieDB\Service\ImportLockService;
 use OCA\MovieDB\Service\SettingsService;
 use OCA\MovieDB\Service\TmdbService;
 use OCA\MovieDB\Tests\Unit\TestCase;
@@ -26,6 +27,7 @@ class SettingsControllerTest extends TestCase {
     private TmdbService $tmdbService;
     private WatchlistMapper $watchlistMapper;
     private LibraryMapper $libraryMapper;
+    private ImportLockService&Stub $importLock;
     private IUserSession&Stub $userSession;
     private ?SettingsController $controller = null;
 
@@ -38,6 +40,8 @@ class SettingsControllerTest extends TestCase {
         $this->tmdbService = $this->createStub(TmdbService::class);
         $this->watchlistMapper = $this->createStub(WatchlistMapper::class);
         $this->libraryMapper = $this->createStub(LibraryMapper::class);
+        $this->importLock = $this->createStub(ImportLockService::class);
+        $this->importLock->method('tryAcquire')->willReturn('token');
 
         $user = $this->createStub(IUser::class);
         $user->method('getUID')->willReturn('alice');
@@ -53,7 +57,8 @@ class SettingsControllerTest extends TestCase {
             $this->settingsService,
             $this->tmdbService,
             $this->watchlistMapper,
-            $this->libraryMapper
+            $this->libraryMapper,
+            $this->importLock
         );
     }
 
@@ -172,11 +177,11 @@ class SettingsControllerTest extends TestCase {
 
         // The country stays as saved (a newer change of another request is never overwritten), the marker stays too.
         $this->assertSame('GB', $store['default_region']);
-        $this->assertNotSame('', $store['region_requeue_pending_GB'] ?? '');
+        $this->assertSame('1', $store['region_requeue_pending'] ?? '');
     }
 
     public function testSendingTheSameCountryAgainQueuesTheFilmsWhileAQueueingIsPending(): void {
-        $store = ['default_region' => 'GB', 'region_requeue_pending_GB' => 'token-of-the-failed-request'];
+        $store = ['default_region' => 'GB', 'region_requeue_pending' => '1'];
         $this->userConfig = $this->storingConfig($store);
         $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
         $this->libraryMapper = $this->createStub(LibraryMapper::class);
@@ -186,7 +191,7 @@ class SettingsControllerTest extends TestCase {
 
         $this->controller()->update();
 
-        $this->assertArrayNotHasKey('region_requeue_pending_GB', $store);
+        $this->assertArrayNotHasKey('region_requeue_pending', $store);
     }
 
     public function testASuccessfulQueueingRemovesTheMarker(): void {
@@ -201,34 +206,44 @@ class SettingsControllerTest extends TestCase {
         $this->assertSame(['default_region' => 'GB'], $store);
     }
 
-    public function testAnOverlappingRequestForTheSameCountryKeepsItsMarker(): void {
-        // GB, then FR, then GB again: the second GB request fails to queue and leaves its marker
-        // while the first GB request is still running. The first one must not clear it.
-        $store = [];
-        $this->userConfig = $this->storingConfig($store);
-        $this->watchlistMapper = $this->createStub(WatchlistMapper::class);
-        $this->watchlistMapper->method('bumpRegionGeneration')->willReturnCallback(function () use (&$store): void {
-            $store['region_requeue_pending_GB'] = 'token-of-the-second-gb-request';
-        });
-        $this->libraryMapper = $this->createStub(LibraryMapper::class);
+    public function testTheSettingsAreReadAnewUnderTheLockAndTheLockIsReleased(): void {
+        $this->userConfig = $this->createMock(IUserConfig::class);
+        $this->userConfig->method('getValueString')->willReturn('');
+        $this->importLock = $this->createMock(ImportLockService::class);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
+        $order = [];
+        $this->importLock->expects($this->once())->method('tryAcquire')->with('region:alice', $this->anything())
+            ->willReturnCallback(function () use (&$order): string {
+                $order[] = 'lock';
+                return 'tok';
+            });
+        // Nextcloud caches the settings per request: what an overlapping request stored must be read from the database.
+        $this->userConfig->expects($this->once())->method('clearCache')->with('alice')
+            ->willReturnCallback(function () use (&$order): void {
+                $order[] = 'fresh';
+            });
+        $this->importLock->expects($this->once())->method('release')->with('region:alice', 'tok')
+            ->willReturnCallback(function () use (&$order): void {
+                $order[] = 'release';
+            });
 
         $this->controller()->update();
 
-        $this->assertSame('token-of-the-second-gb-request', $store['region_requeue_pending_GB']);
+        $this->assertSame(['lock', 'fresh', 'release'], $order);
     }
 
-    public function testAMarkerOfAnotherCountryIsNeitherUsedNorCleared(): void {
-        // A request for JP failed to queue and left its marker; the saved country is GB now.
-        $store = ['default_region' => 'GB', 'region_requeue_pending_JP' => 'token'];
-        $this->userConfig = $this->storingConfig($store);
+    public function testWhileAnotherChangeOfTheCountryRunsNothingIsSavedOrQueued(): void {
+        $this->userConfig = $this->createMock(IUserConfig::class);
+        $this->importLock = $this->createStub(ImportLockService::class);
+        $this->importLock->method('tryAcquire')->willReturn(null);
         $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
+        $this->userConfig->expects($this->never())->method('setValueString');
         $this->watchlistMapper->expects($this->never())->method('bumpRegionGeneration');
+        $controller = $this->controller();
+        (new \ReflectionProperty($controller, 'regionLockWait'))->setValue($controller, 0.0);
 
-        $this->controller()->update();
-
-        $this->assertSame('token', $store['region_requeue_pending_JP']);
+        $this->assertSame(Http::STATUS_CONFLICT, $controller->update()->getStatus());
     }
 
     public function testSavingTheSameCountryAgainQueuesNothing(): void {

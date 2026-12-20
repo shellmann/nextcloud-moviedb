@@ -7,6 +7,7 @@ namespace OCA\MovieDB\Controller;
 use OCA\MovieDB\AppInfo\Application;
 use OCA\MovieDB\Db\LibraryMapper;
 use OCA\MovieDB\Db\WatchlistMapper;
+use OCA\MovieDB\Service\ImportLockService;
 use OCA\MovieDB\Service\SettingsService;
 use OCA\MovieDB\Service\TmdbService;
 use OCA\MovieDB\Service\WhatsNewService;
@@ -20,8 +21,9 @@ use OCP\IRequest;
 use OCP\IUserSession;
 
 class SettingsController extends AuthenticatedController {
-    /** Prefix of the marker that is set while the films of a country change are not queued yet (see update()). */
-    private const REGION_REQUEUE_PENDING = 'region_requeue_pending_';
+    /** Set while the films of a country change are not queued yet (see saveRegion()). */
+    private const REGION_REQUEUE_PENDING = 'region_requeue_pending';
+    private const REGION_LOCK_TTL = 30;
 
     use VerifiesTmdbApiKey;
 
@@ -30,6 +32,7 @@ class SettingsController extends AuthenticatedController {
     private TmdbService $tmdbService;
     private WatchlistMapper $watchlistMapper;
     private LibraryMapper $libraryMapper;
+    private float $regionLockWait = 5.0;
 
     public function __construct(
         IRequest $request,
@@ -38,7 +41,8 @@ class SettingsController extends AuthenticatedController {
         SettingsService $settingsService,
         TmdbService $tmdbService,
         WatchlistMapper $watchlistMapper,
-        LibraryMapper $libraryMapper
+        LibraryMapper $libraryMapper,
+        private ImportLockService $importLock
     ) {
         parent::__construct(Application::APP_ID, $request, $userSession);
         $this->userConfig = $userConfig;
@@ -154,30 +158,19 @@ class SettingsController extends AuthenticatedController {
         }
 
         if ($region !== null) {
-            $previousRegion = $this->userConfig->getValueString($this->userId, Application::APP_ID, 'default_region', '');
-            // A change whose films could not be queued is remembered, so that sending the same
-            // country again does it (the saved country already matches then). No rollback: a newer
-            // change from another request must not be overwritten. The marker is per country and
-            // carries a token of its own request: a request only clears the marker it wrote, never
-            // one that an overlapping request for the same country left behind.
-            $marker = self::REGION_REQUEUE_PENDING . ($region === '' ? 'auto' : $region);
-            $requeue = $previousRegion !== $region
-                || $this->userConfig->getValueString($this->userId, Application::APP_ID, $marker, '') !== '';
-            $token = bin2hex(random_bytes(8));
-            if ($requeue) {
-                $this->userConfig->setValueString($this->userId, Application::APP_ID, $marker, $token);
-            }
-            $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_region', $region);
-            if ($requeue) {
-                // The release dates of this member's films are looked up once more, in the libraries
-                // where their country counts (owner or editor; a viewer or former member moves nothing),
-                // and every film in the libraries they own: those of former members and viewers follow the owner.
-                $ids = fn (array $libraries): array => array_map(fn ($library) => (int)$library->getId(), $libraries);
-                $this->watchlistMapper->bumpRegionGeneration($this->userId, $ids($this->libraryMapper->findEditable($this->userId)));
-                $this->watchlistMapper->bumpLibraryRegionGeneration($ids($this->libraryMapper->findByOwner($this->userId)));
-                if ($this->userConfig->getValueString($this->userId, Application::APP_ID, $marker, '') === $token) {
-                    $this->userConfig->deleteUserConfig($this->userId, Application::APP_ID, $marker);
+            // Overlapping changes of the country are handled one after the other (see saveRegion()).
+            $deadline = microtime(true) + $this->regionLockWait;
+            $key = 'region:' . $this->userId;
+            while (($token = $this->importLock->tryAcquire($key, self::REGION_LOCK_TTL)) === null) {
+                if (microtime(true) >= $deadline) {
+                    return new JSONResponse(['error' => 'The country is being changed right now, please try again'], Http::STATUS_CONFLICT);
                 }
+                usleep(100000);
+            }
+            try {
+                $this->saveRegion($region);
+            } finally {
+                $this->importLock->release($key, $token);
             }
         }
 
@@ -194,5 +187,38 @@ class SettingsController extends AuthenticatedController {
         }
 
         return new JSONResponse(['success' => true]);
+    }
+
+    /**
+     * Saves the country and queues the member's films for a new release date lookup. Runs under a
+     * lock per user, and reads the settings anew first (Nextcloud caches them per request): the
+     * overlapping request that held the lock before has finished by then, so what it saved and
+     * left behind is seen, and nothing can be cleared that it set meanwhile.
+     *
+     * A change whose films could not be queued leaves a marker, so that sending the same
+     * country again does it (the saved country already matches then). No rollback: a newer
+     * change must not be overwritten. Any successful queueing covers all pending changes, it
+     * queues the films whatever the country is.
+     */
+    private function saveRegion(string $region): void {
+        $this->userConfig->clearCache($this->userId);
+        $previousRegion = $this->userConfig->getValueString($this->userId, Application::APP_ID, 'default_region', '');
+        $requeue = $previousRegion !== $region
+            || $this->userConfig->getValueString($this->userId, Application::APP_ID, self::REGION_REQUEUE_PENDING, '') === '1';
+        if ($requeue) {
+            $this->userConfig->setValueString($this->userId, Application::APP_ID, self::REGION_REQUEUE_PENDING, '1');
+        }
+        $this->userConfig->setValueString($this->userId, Application::APP_ID, 'default_region', $region);
+        if (!$requeue) {
+            return;
+        }
+
+        // The release dates of this member's films are looked up once more, in the libraries
+        // where their country counts (owner or editor; a viewer or former member moves nothing),
+        // and every film in the libraries they own: those of former members and viewers follow the owner.
+        $ids = fn (array $libraries): array => array_map(fn ($library) => (int)$library->getId(), $libraries);
+        $this->watchlistMapper->bumpRegionGeneration($this->userId, $ids($this->libraryMapper->findEditable($this->userId)));
+        $this->watchlistMapper->bumpLibraryRegionGeneration($ids($this->libraryMapper->findByOwner($this->userId)));
+        $this->userConfig->deleteUserConfig($this->userId, Application::APP_ID, self::REGION_REQUEUE_PENDING);
     }
 }
