@@ -21,15 +21,15 @@ Track all the movies and TV shows you've watched with rich metadata from TMDB.
 ## Features
 
 - **Movie Tracking**: Log movies with platform (Netflix, Disney+, etc.), language, and date watched
-- **TV Show Tracking**: Track series at the episode level — season progress, "up next" card, and bulk-mark seasons as watched
+- **TV Show Tracking**: Track series at the episode level — season progress, "up next" card, and bulk-mark seasons as watched, with the day you watched each episode (editable with the pencil next to it)
 - **Add several at once**: Click the covers of several search results and add them together, on the movie, TV show and watchlist pages
 - **Import a list of titles**: Turn a CSV or text file of titles into watched movies and shows or watchlist entries; every title is matched on TMDB and you pick which ones to add
 - **Continue Watching**: The dashboard lists the shows you are in the middle of with the next episode; stop watching a show you gave up on, and filter the TV list by in progress, finished and stopped
-- **Release dates stay current**: Watchlist titles without a release date (or with one still ahead) get it from TMDB by themselves, and a "New date" badge shows when a date was set or moved
+- **Release dates stay current**: Watchlist titles without a release date (or with one still ahead) get it from TMDB by themselves, films with the release date of the country chosen by the member who added them, and a "New date" badge shows when a date was set or moved
 - **Coming up & always up to date**: The dashboard lists the shows you are up to date on whose next episode airs soon; new seasons and episodes come in from TMDB by themselves, or with "Update from TMDB" on the show page
 - **Never miss an episode**: Nextcloud notifications when an episode airs or a watchlist title comes out, and a read-only "MovieDB – Upcoming" calendar in the Calendar app and on synced devices; both can be switched off per user
 - **More show details**: Type, network (with its logo), TMDB score and cast on the TV show page, and when it was last synced with TMDB
-- **Trailer and where to watch**: A "Play trailer" link and the streaming services that offer the title in your country (the country of your TMDB language in Settings, e.g. `de-DE` → Germany) on the movie and TV show pages and behind a button on every watchlist entry; fetched from TMDB when you open a page or the button and kept for 12 hours
+- **Trailer and where to watch**: A "Play trailer" link and the streaming services that offer the title in your country (chosen under **Settings → Country**; "Automatic" uses the country of your TMDB language, e.g. `de-DE` → Germany) on the movie and TV show pages and behind a button on every watchlist entry; fetched from TMDB when you open a page or the button and kept for 12 hours
 - **Rewatch Support**: Log multiple viewings with separate ratings, platforms, and dates
 - **TMDB Integration**: Automatically fetch movie and TV posters, cast, plot, and episode data
 - **Personal Ratings**: Rate movies and shows 1–10 and write your own reviews

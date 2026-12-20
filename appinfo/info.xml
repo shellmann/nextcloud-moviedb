@@ -12,7 +12,7 @@ Track all the movies and TV shows you've watched with rich metadata from TMDB.
 ## Features
 
 - **Movie Tracking**: Log movies with where you watched them (Netflix, Disney+, cinema, etc.)
-- **TV Show Tracking**: Track series at the episode level — see progress per season, an "up next" card, and bulk-mark whole seasons or series as watched
+- **TV Show Tracking**: Track series at the episode level — see progress per season, an "up next" card, and bulk-mark whole seasons or series as watched, with the day you watched each episode
 - **Add several at once**: Click the covers of several search results and add them together, on the movie, TV show and watchlist pages
 - **Import a list of titles**: Turn a CSV or text file of titles into watched movies and shows or watchlist entries; every title is matched on TMDB and you pick which ones to add
 - **Continue Watching**: The dashboard lists the shows you are in the middle of with the next episode; stop watching a show you gave up on, and filter the TV list by in progress, finished and stopped
@@ -20,7 +20,7 @@ Track all the movies and TV shows you've watched with rich metadata from TMDB.
 - **Release dates stay current**: Watchlist titles without a release date get it from TMDB by themselves, with a "New date" badge on the poster
 - **Never miss an episode**: Get a Nextcloud notification when an episode of one of your shows airs or a watchlist title comes out, and see it all in a read-only "MovieDB – Upcoming" calendar in the Calendar app and on devices that sync your calendars (both can be switched off per user)
 - **More show details**: Type, network (with its logo), TMDB score and cast on the TV show page, and when it was last synced with TMDB
-- **Trailer and where to watch**: A "Play trailer" link and the streaming services that offer a title in your country, on the movie and TV show pages and on the watchlist
+- **Trailer and where to watch**: A "Play trailer" link and the streaming services that offer a title in your country (chosen in the settings), on the movie and TV show pages and on the watchlist
 - **Rewatch Support**: Log multiple viewings of the same movie with separate ratings and dates
 - **TMDB Integration**: Automatically fetch posters, cast, plot, and episode data
 - **Personal Ratings**: Rate movies and shows 1–10 and write your own reviews
@@ -43,7 +43,7 @@ Track all the movies and TV shows you've watched with rich metadata from TMDB.
 
 Movie and TV show data is provided by [The Movie Database (TMDB)](https://www.themoviedb.org/). This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming availability is provided by [JustWatch](https://www.justwatch.com/), via TMDB.
     ]]></description>
-    <version>1.14.0</version>
+    <version>1.15.0</version>
     <licence>AGPL-3.0-or-later</licence>
     <author>shellmann</author>
     <namespace>MovieDB</namespace>

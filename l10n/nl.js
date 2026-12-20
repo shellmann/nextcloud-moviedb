@@ -629,6 +629,9 @@ OC.L10N.register(
         "{count} of {total} selected.": "{count} van {total} geselecteerd.",
         "The titles are added to the library “{name}”.": "De titels worden toegevoegd aan de bibliotheek “{name}”.",
         "Import a list of titles from a CSV or text file: MovieDB finds each one on TMDB and you choose which to add.": "Importeer een lijst met titels uit een CSV- of tekstbestand: MovieDB zoekt elke titel op TMDB en jij kiest welke je toevoegt.",
-        "Find it under Settings → Import / Export, or follow the link on the add pages.": "Je vindt het onder Instellingen → Importeren / Exporteren, of via de link op de pagina’s om toe te voegen."
+        "Find it under Settings → Import / Export, or follow the link on the add pages.": "Je vindt het onder Instellingen → Importeren / Exporteren, of via de link op de pagina’s om toe te voegen.",
+        "Every date field has a Today button.": "Elk datumveld heeft een knop \"Vandaag\".",
+        "Episodes remember the day you watched them: choose it when you mark a season or a whole show, and change it with the pencil next to an episode.": "Afleveringen onthouden op welke dag je ze hebt gekeken: kies die dag als je een seizoen of een hele serie markeert, en wijzig hem met het potlood naast een aflevering.",
+        "Choose your country under Settings: it decides which streaming offers you see and which release date the films you add to the watchlist get.": "Kies je land in de Instellingen: het bepaalt welk streamingaanbod je ziet en welke releasedatum de films krijgen die je aan je kijklijst toevoegt."
     },
 "nplurals=2; plural=(n != 1);");
