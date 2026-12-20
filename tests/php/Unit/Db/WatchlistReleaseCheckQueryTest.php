@@ -58,9 +58,8 @@ class WatchlistReleaseCheckQueryTest extends TestCase {
         $sql = $this->sql();
 
         // A film out for a long time stays due until its country was checked (NULL counts as not checked).
-        $this->assertMatchesRegularExpression('/media_type = :\w+ AND \(release_region_checked IS NULL OR release_region_checked = :\w+\)/', $sql);
+        $this->assertMatchesRegularExpression('/media_type = :\w+ AND \(release_region_checked_gen IS NULL OR release_region_checked_gen <> release_region_gen\)/', $sql);
         $this->assertContains('movie', $this->rec->params);
-        $this->assertContains(false, $this->rec->params);
     }
 
     public function testRotatesThroughAllEntriesInsteadOfAlwaysTakingTheLowestIds(): void {
@@ -73,5 +72,39 @@ class WatchlistReleaseCheckQueryTest extends TestCase {
         // ... never checked first, then the longest waiting, then by id
         $this->assertStringContainsString('CASE WHEN release_checked_at IS NULL THEN 0 ELSE 1 END ASC, release_checked_at ASC, id ASC', $sql);
         $this->assertStringContainsString('LIMIT 500', $sql);
+    }
+
+    private function mapper(): WatchlistMapper {
+        $db = $this->createStub(IDBConnection::class);
+        $db->method('getQueryBuilder')->willReturnCallback(fn () => new SqlRecordingQB($this->rec));
+        return new WatchlistMapper($db);
+    }
+
+    public function testACheckOnlyCountsWhileItsCountryGenerationIsStillCurrent(): void {
+        $this->mapper()->markRegionChecked(7, 3);
+
+        $sql = $this->rec->executed[0];
+        // A country change during the lookup bumped the generation: the update then matches no row.
+        $this->assertSame(1, preg_match('/SET release_region_checked_gen = (:p\d+) WHERE id = :p\d+ AND release_region_gen = (:p\d+)/', $sql, $m));
+        $this->assertSame(3, $this->rec->params[$m[1]]);
+        $this->assertSame(3, $this->rec->params[$m[2]]);
+    }
+
+    public function testChangingTheCountryBumpsTheGenerationOfTheMembersFilmsInTheirLibrariesOnly(): void {
+        $this->mapper()->bumpRegionGeneration('alice', [4, 5]);
+
+        $sql = $this->rec->executed[0];
+        $this->assertStringContainsString('SET release_region_gen = release_region_gen + 1', $sql);
+        $this->assertMatchesRegularExpression('/release_checked_at = (:p\\d+)/', $sql); // due at the next run
+        $this->assertStringContainsString('user_id = ', $sql);
+        $this->assertStringContainsString('media_type = ', $sql);
+        $this->assertMatchesRegularExpression('/library_id IN \(:p\d+\)/', $sql);
+        $this->assertContains([4, 5], $this->rec->params);
+    }
+
+    public function testNoLibrariesNoUpdate(): void {
+        $this->mapper()->bumpRegionGeneration('alice', []);
+
+        $this->assertSame([], $this->rec->executed);
     }
 }

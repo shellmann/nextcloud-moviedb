@@ -7,6 +7,8 @@ namespace OCA\MovieDB\Tests\Unit\BackgroundJob;
 use OCA\MovieDB\BackgroundJob\RefreshWatchlistReleaseDatesJob;
 use OCA\MovieDB\Db\Library;
 use OCA\MovieDB\Db\LibraryMapper;
+use OCA\MovieDB\Db\LibraryMember;
+use OCA\MovieDB\Db\LibraryMemberMapper;
 use OCA\MovieDB\Db\WatchlistItem;
 use OCA\MovieDB\Db\WatchlistMapper;
 use OCA\MovieDB\Service\TmdbService;
@@ -22,6 +24,7 @@ use Psr\Log\LoggerInterface;
 class RefreshWatchlistReleaseDatesJobTest extends TestCase {
     private WatchlistMapper&Stub $mapper;
     private LibraryMapper&Stub $libraryMapper;
+    private LibraryMemberMapper&Stub $memberMapper;
     private WatchlistReleaseService&Stub $releaseService;
     private TmdbService&Stub $tmdb;
     private IUserConfig&Stub $userConfig;
@@ -31,6 +34,8 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
         parent::setUp();
         $this->mapper = $this->createStub(WatchlistMapper::class);
         $this->libraryMapper = $this->createStub(LibraryMapper::class);
+        $this->memberMapper = $this->createStub(LibraryMemberMapper::class);
+        $this->memberMapper->method('findMembership')->willReturn(new LibraryMember());
         $this->releaseService = $this->createStub(WatchlistReleaseService::class);
         $this->tmdb = $this->createStub(TmdbService::class);
         $this->userConfig = $this->createStub(IUserConfig::class);
@@ -42,6 +47,7 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
             $this->createStub(ITimeFactory::class),
             $this->mapper,
             $this->libraryMapper,
+            $this->memberMapper,
             $this->releaseService,
             $this->tmdb,
             $this->userConfig,
@@ -141,7 +147,7 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
             fn (string $user, string $app, string $key, string $default) => $user === 'creator' && $key === 'default_region' ? 'DE' : $default
         );
         $this->releaseService->expects($this->once())->method('refresh')->with($this->anything(), 'owner', 'de-DE', 'DE');
-        $this->mapper->expects($this->once())->method('markRegionChecked')->with(1);
+        $this->mapper->expects($this->once())->method('markRegionChecked')->with(1, 0);
 
         $this->job()->runNow();
     }
@@ -149,10 +155,41 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
     public function testAFilmReleasedLongAgoWithoutACountryIsNotAskedAtTmdb(): void {
         $this->mapper = $this->createMock(WatchlistMapper::class);
         $this->releaseService = $this->createMock(WatchlistReleaseService::class);
+        $this->libraryMapper->method('find')->willReturn($this->library('owner'));
         $this->mapper->method('findDueForReleaseCheck')->willReturn([$this->releasedItem(1)]);
         $this->userConfig->method('getValueString')->willReturnArgument(3);
         $this->releaseService->expects($this->never())->method('refresh');
-        $this->mapper->expects($this->once())->method('markRegionChecked')->with(1);
+        $this->mapper->expects($this->once())->method('markRegionChecked')->with(1, 0);
+
+        $this->job()->runNow();
+    }
+
+    public function testSwitchingBackToAutomaticRestoresTheWorldwideDateOfALongReleasedFilm(): void {
+        $this->mapper = $this->createMock(WatchlistMapper::class);
+        $this->releaseService = $this->createMock(WatchlistReleaseService::class);
+        $item = $this->releasedItem(1);
+        $item->setReleaseRegionGen(2); // the member changed the country twice: a lookup is due, now without a country
+        $this->mapper->method('findDueForReleaseCheck')->willReturn([$item]);
+        $this->libraryMapper->method('find')->willReturn($this->library('owner'));
+        $this->tmdb->method('hasApiKey')->willReturn(true);
+        $this->userConfig->method('getValueString')->willReturnArgument(3);
+        $this->releaseService->expects($this->once())->method('refresh')->with($this->anything(), 'owner', 'de-DE', null);
+        $this->mapper->expects($this->once())->method('markRegionChecked')->with(1, 2);
+
+        $this->job()->runNow();
+    }
+
+    public function testAMemberWhoLeftTheLibraryNoLongerSetsTheCountryOfTheirEntries(): void {
+        $this->memberMapper = $this->createStub(LibraryMemberMapper::class);
+        $this->memberMapper->method('findMembership')->willReturn(null); // 'creator' is no member any more
+        $this->releaseService = $this->createMock(WatchlistReleaseService::class);
+        $this->mapper->method('findDueForReleaseCheck')->willReturn([$this->item(1, 9)]);
+        $this->libraryMapper->method('find')->willReturn($this->library('owner'));
+        $this->tmdb->method('hasApiKey')->willReturn(true);
+        $this->userConfig->method('getValueString')->willReturnCallback(
+            fn (string $user, string $app, string $key, string $default) => $key === 'default_region' ? ($user === 'creator' ? 'JP' : 'GB') : $default
+        );
+        $this->releaseService->expects($this->once())->method('refresh')->with($this->anything(), 'owner', 'de-DE', 'GB');
 
         $this->job()->runNow();
     }
@@ -160,12 +197,13 @@ class RefreshWatchlistReleaseDatesJobTest extends TestCase {
     public function testASeriesReleasedLongAgoIsNeverAskedAgain(): void {
         $this->mapper = $this->createMock(WatchlistMapper::class);
         $this->releaseService = $this->createMock(WatchlistReleaseService::class);
+        $this->libraryMapper->method('find')->willReturn($this->library('owner'));
         $this->mapper->method('findDueForReleaseCheck')->willReturn([$this->releasedItem(1, 'series')]);
         $this->userConfig->method('getValueString')->willReturnCallback(
             fn (string $user, string $app, string $key, string $default) => $key === 'default_region' ? 'DE' : $default
         );
         $this->releaseService->expects($this->never())->method('refresh');
-        $this->mapper->expects($this->once())->method('markRegionChecked')->with(1);
+        $this->mapper->expects($this->once())->method('markRegionChecked')->with(1, 0);
 
         $this->job()->runNow();
     }

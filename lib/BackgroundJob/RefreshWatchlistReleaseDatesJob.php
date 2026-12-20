@@ -7,6 +7,7 @@ namespace OCA\MovieDB\BackgroundJob;
 use DateTime;
 use OCA\MovieDB\AppInfo\Application;
 use OCA\MovieDB\Db\LibraryMapper;
+use OCA\MovieDB\Db\LibraryMemberMapper;
 use OCA\MovieDB\Db\WatchlistItem;
 use OCA\MovieDB\Db\WatchlistMapper;
 use OCA\MovieDB\Service\SeriesRefreshService;
@@ -27,9 +28,10 @@ use Psr\Log\LoggerInterface;
  * short pause between items, far below its rate limit, and the run stops when
  * TMDB asks to slow down. The library owner's TMDB key is used, or the
  * instance-wide one. A film's release date is stored once per entry, so it follows the
- * country of the member who added it. A film that came out long ago is looked up once
- * more in that country (its date there may still lie ahead), and again after the member
- * changes the country.
+ * country of the member who added it (the owner's when that member has left the library).
+ * A film that came out long ago is looked up once more for that country (its date there may
+ * differ; "Automatic" restores the worldwide date), and again after the member changes the
+ * country (see WatchlistMapper::bumpRegionGeneration).
  */
 class RefreshWatchlistReleaseDatesJob extends TimedJob {
     public const INTERVAL_SECONDS = 24 * 3600;
@@ -43,6 +45,7 @@ class RefreshWatchlistReleaseDatesJob extends TimedJob {
         ITimeFactory $time,
         private WatchlistMapper $watchlistMapper,
         private LibraryMapper $libraryMapper,
+        private LibraryMemberMapper $memberMapper,
         private WatchlistReleaseService $releaseService,
         private TmdbService $tmdbService,
         private IUserConfig $userConfig,
@@ -62,15 +65,16 @@ class RefreshWatchlistReleaseDatesJob extends TimedJob {
         $changed = 0;
         $skipped = 0;
         foreach ($due as $item) {
-            $region = WatchRegion::normalize($this->userConfig->getValueString($item->getUserId(), Application::APP_ID, 'default_region', ''));
+            $owner = $this->ownerOf($item->getLibraryId(), $item->getUserId());
+            $region = WatchRegion::normalize($this->userConfig->getValueString($this->countryOwnerOf($item, $owner), Application::APP_ID, 'default_region', ''));
+            $gen = $item->getReleaseRegionGen();
             $released = $item->getReleaseDate() !== null && $item->getReleaseDate() < $windowStart;
-            if ($released && ($region === null || $item->getMediaType() !== 'movie')) {
-                // Out for a long time and no country to look it up in: nothing to ask TMDB.
-                $this->markRegionChecked($item);
+            if ($released && ($item->getMediaType() !== 'movie' || ($region === null && $gen === 0))) {
+                // Out for a long time and never looked up in a country (or not a film): nothing to ask TMDB.
+                $this->markRegionChecked($item, $gen);
                 continue;
             }
 
-            $owner = $this->ownerOf($item->getLibraryId(), $item->getUserId());
             if (!$this->tmdbService->hasApiKey($owner)) {
                 $skipped++;
                 $this->markChecked($item);
@@ -83,7 +87,7 @@ class RefreshWatchlistReleaseDatesJob extends TimedJob {
                     $changed++;
                 }
                 $checked++;
-                $this->markRegionChecked($item);
+                $this->markRegionChecked($item, $gen);
             } catch (\Throwable $e) {
                 if (SeriesRefreshService::isRateLimited($e)) {
                     $this->logger->warning('TMDB asked to slow down; the release date check continues in the next run.', ['checked' => $checked]);
@@ -102,9 +106,9 @@ class RefreshWatchlistReleaseDatesJob extends TimedJob {
         $this->logger->debug('Watchlist release date check finished.', ['checked' => $checked, 'changed' => $changed, 'skippedWithoutKey' => $skipped]);
     }
 
-    private function markRegionChecked(WatchlistItem $item): void {
+    private function markRegionChecked(WatchlistItem $item, int $gen): void {
         try {
-            $this->watchlistMapper->markRegionChecked((int)$item->getId());
+            $this->watchlistMapper->markRegionChecked((int)$item->getId(), $gen);
         } catch (\Throwable $e) {
             $this->logger->warning('Could not record the country check.', ['exception' => $e, 'itemId' => $item->getId()]);
         }
@@ -122,6 +126,20 @@ class RefreshWatchlistReleaseDatesJob extends TimedJob {
     /** Overridden in tests. */
     protected function pause(): void {
         usleep(self::PAUSE_MICROSECONDS);
+    }
+
+    /**
+     * Whose country counts for an entry: the member who added it, as long as they still belong
+     * to the library. Once they have left, their setting must not move dates that others see:
+     * the owner's counts then.
+     */
+    private function countryOwnerOf(WatchlistItem $item, string $owner): string {
+        $creator = $item->getUserId();
+        $libraryId = $item->getLibraryId();
+        if ($libraryId === null || $creator === $owner || $this->memberMapper->findMembership($libraryId, $creator) !== null) {
+            return $creator;
+        }
+        return $owner;
     }
 
     private function ownerOf(?int $libraryId, string $fallback): string {

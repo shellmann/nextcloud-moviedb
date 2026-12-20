@@ -137,9 +137,9 @@ test('country: choose it in the settings, films are looked up once more in it', 
 	const before = await api.settings()
 	const longAgo = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10)
 	const item = await api.addWatchlist(library.id, { ...INCEPTION, releaseDate: longAgo, dateWatched: undefined })
-	const regionChecked = () => Number(sql(instance, `SELECT CASE WHEN release_region_checked THEN 1 ELSE 0 END AS c FROM oc_moviedb_watchlist WHERE id = ${item.id}`)[0].c)
+	const regionChecked = () => Number(sql(instance, `SELECT CASE WHEN release_region_checked_gen = release_region_gen THEN 1 ELSE 0 END AS c FROM oc_moviedb_watchlist WHERE id = ${item.id}`)[0].c)
 	const runJob = () => {
-		const id = occ(instance, ['background-job:list']).split('\n').find((l) => l.includes('RefreshWatchlistReleaseDatesJob'))?.match(/\d{2,}/)?.[0]
+		const id = occ(instance, ['background-job:list', '--class=OCA\\MovieDB\\BackgroundJob\\RefreshWatchlistReleaseDatesJob']).split('\n').find((l) => l.includes('RefreshWatchlistReleaseDatesJob'))?.match(/\d{2,}/)?.[0]
 		expect(id, 'RefreshWatchlistReleaseDatesJob registered').toBeTruthy()
 		occ(instance, ['background-job:execute', id!, '--force-execute'])
 	}
@@ -164,7 +164,20 @@ test('country: choose it in the settings, films are looked up once more in it', 
 		// The daily check asks TMDB for the Japanese date and is done with the film.
 		runJob()
 		expect(regionChecked()).toBe(1)
-		expect(sql(instance, `SELECT release_date FROM oc_moviedb_watchlist WHERE id = ${item.id}`)[0].release_date).not.toBeNull()
+		const dateIn = () => sql(instance, `SELECT release_date FROM oc_moviedb_watchlist WHERE id = ${item.id}`)[0].release_date
+		const japanese = dateIn()
+		expect(japanese).not.toBeNull()
+		expect(japanese).not.toBe(longAgo)
+
+		// Back to Automatic: the film is looked up once more and gets its worldwide date back.
+		await openApp(page, '/settings')
+		await choose(page, await select(page.getByRole('main'), 'Country'), 'Automatic (follows the language)')
+		await page.getByRole('main').getByRole('button', { name: 'Save Settings' }).click()
+		await expect.poll(async () => (await api.settings()).defaultRegion).toBe('')
+		expect(regionChecked()).toBe(0)
+		runJob()
+		expect(regionChecked()).toBe(1)
+		expect(dateIn()).not.toBe(japanese)
 	} finally {
 		await api.put('/settings', before)
 	}

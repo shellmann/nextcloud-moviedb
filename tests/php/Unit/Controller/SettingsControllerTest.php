@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OCA\MovieDB\Tests\Unit\Controller;
 
 use OCA\MovieDB\Controller\SettingsController;
+use OCA\MovieDB\Db\Library;
+use OCA\MovieDB\Db\LibraryMapper;
 use OCA\MovieDB\Db\WatchlistMapper;
 use OCA\MovieDB\Service\SettingsService;
 use OCA\MovieDB\Service\TmdbService;
@@ -23,6 +25,7 @@ class SettingsControllerTest extends TestCase {
     private SettingsService $settingsService;
     private TmdbService $tmdbService;
     private WatchlistMapper $watchlistMapper;
+    private LibraryMapper $libraryMapper;
     private IUserSession&Stub $userSession;
     private ?SettingsController $controller = null;
 
@@ -34,6 +37,7 @@ class SettingsControllerTest extends TestCase {
         $this->settingsService = $this->createStub(SettingsService::class);
         $this->tmdbService = $this->createStub(TmdbService::class);
         $this->watchlistMapper = $this->createStub(WatchlistMapper::class);
+        $this->libraryMapper = $this->createStub(LibraryMapper::class);
 
         $user = $this->createStub(IUser::class);
         $user->method('getUID')->willReturn('alice');
@@ -48,7 +52,8 @@ class SettingsControllerTest extends TestCase {
             $this->userSession,
             $this->settingsService,
             $this->tmdbService,
-            $this->watchlistMapper
+            $this->watchlistMapper,
+            $this->libraryMapper
         );
     }
 
@@ -115,8 +120,13 @@ class SettingsControllerTest extends TestCase {
         $this->userConfig = $this->createStub(IUserConfig::class);
         $this->userConfig->method('getValueString')->willReturn('');
         $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
+        $this->libraryMapper = $this->createStub(LibraryMapper::class);
+        $library = new Library();
+        $library->setId(4);
+        $this->libraryMapper->method('findAccessible')->willReturn([$library]);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
-        $this->watchlistMapper->expects($this->once())->method('resetRegionChecked')->with('alice');
+        // Only the libraries the member still belongs to: a former member's entries stay as they are.
+        $this->watchlistMapper->expects($this->once())->method('bumpRegionGeneration')->with('alice', [4]);
 
         $this->controller()->update();
     }
@@ -126,7 +136,7 @@ class SettingsControllerTest extends TestCase {
         $this->userConfig->method('getValueString')->willReturn('GB');
         $this->watchlistMapper = $this->createMock(WatchlistMapper::class);
         $this->request->method('getParams')->willReturn(['defaultRegion' => 'GB']);
-        $this->watchlistMapper->expects($this->never())->method('resetRegionChecked');
+        $this->watchlistMapper->expects($this->never())->method('bumpRegionGeneration');
 
         $this->controller()->update();
     }

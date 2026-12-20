@@ -11,13 +11,14 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * v1.15 — moviedb_watchlist.release_region_checked (#183).
+ * v1.15 — moviedb_watchlist.release_region_gen / release_region_checked_gen (#183).
  *
- * Whether the daily release date check has looked up a film with the country of the member who
- * added it. A film that came out long ago is not asked again, but its date in that country may
- * still lie ahead; until this flag is set (and again after the member changes the country) the
- * film stays due once. NULL counts as "not checked". One added column on one table, safe for
- * SQLite batch mode and can be re-run.
+ * The daily release date check looks a film up in the country of the member who added it.
+ * A film that came out long ago is not asked again, but its date in that country may differ,
+ * so it stays due until release_region_checked_gen equals release_region_gen. The generation
+ * is bumped when the member changes the country; the check stores the generation it read
+ * when it started, and only if it is still current, so a change made during a lookup is
+ * never lost. Two added columns on one table, safe for SQLite batch mode and can be re-run.
  */
 class Version000016Date20261222 extends SimpleMigrationStep {
 
@@ -29,12 +30,16 @@ class Version000016Date20261222 extends SimpleMigrationStep {
         }
 
         $table = $schema->getTable('moviedb_watchlist');
-        if ($table->hasColumn('release_region_checked')) {
-            return null;
+        $changed = false;
+        if (!$table->hasColumn('release_region_gen')) {
+            $table->addColumn('release_region_gen', Types::INTEGER, ['notnull' => true, 'default' => 0]);
+            $changed = true;
+        }
+        if (!$table->hasColumn('release_region_checked_gen')) {
+            $table->addColumn('release_region_checked_gen', Types::INTEGER, ['notnull' => false]);
+            $changed = true;
         }
 
-        $table->addColumn('release_region_checked', Types::BOOLEAN, ['notnull' => false, 'default' => false]);
-
-        return $schema;
+        return $changed ? $schema : null;
     }
 }
