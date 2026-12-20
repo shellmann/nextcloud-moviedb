@@ -5,9 +5,9 @@ import { expectNoAxeViolations } from '../a11y.js'
 
 vi.mock('@nextcloud/vue', () => ({
 	NcTextField: {
-		props: ['modelValue', 'type'],
+		props: ['modelValue', 'type', 'disabled'],
 		emits: ['update:modelValue'],
-		template: '<input :type="type" :value="modelValue" aria-label="Date" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+		template: '<input :type="type" :value="modelValue" :disabled="disabled" aria-label="Date" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 	},
 	NcButton: {
 		props: ['disabled'],
@@ -45,6 +45,14 @@ describe('DateField', () => {
 		const wrapper = mountField({ modelValue: '2020-05-05' })
 		await wrapper.find('button').trigger('click')
 		expect(wrapper.emitted('update:modelValue')).toEqual([['2026-12-20']])
+	})
+
+	it('disables the input and the Today button', async () => {
+		const wrapper = mountField({ modelValue: '', disabled: true })
+		expect(wrapper.find('input').attributes('disabled')).toBeDefined()
+		expect(wrapper.find('button').attributes('disabled')).toBeDefined()
+		await wrapper.find('button').trigger('click')
+		expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 	})
 
 	it('passes typed values through', async () => {

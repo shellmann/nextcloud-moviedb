@@ -3,6 +3,7 @@
 		<NcTextField
 			v-bind="$attrs"
 			:modelValue="modelValue"
+			:disabled="disabled"
 			type="date"
 			labelOutside
 			@update:modelValue="$emit('update:modelValue', $event)" />
