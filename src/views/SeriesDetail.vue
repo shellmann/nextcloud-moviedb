@@ -149,7 +149,7 @@
 							<NcButton
 								v-if="hasAiredEpisodes"
 								:disabled="series.caughtUp || marking"
-								@click="markSeriesWatched(true)">
+								@click="openDateDialog({ kind: 'series' })">
 								<template #icon>
 									<CheckAll :size="20" />
 								</template>
@@ -230,7 +230,7 @@
 								<NcButton
 									v-if="season.seasonNumber !== 0 && activeCanEdit"
 									:disabled="marking || season.watchedCount >= season.airedCount"
-									@click="markSeasonWatched(season.seasonNumber, true)">
+									@click="openDateDialog({ kind: 'season', seasonNumber: season.seasonNumber })">
 									{{ t('moviedb', 'Mark season watched') }}
 								</NcButton>
 							</div>
@@ -254,8 +254,23 @@
 									<span class="episode-code">{{ ep.episodeNumber }}</span>
 									<span class="episode-name">{{ ep.name || t('moviedb', 'Episode {n}', { n: ep.episodeNumber }) }}</span>
 									<span v-if="ep.airDate" class="episode-air">{{ formatDate(ep.airDate) }}</span>
+									<span v-if="ep.watched && ep.watchedAt" class="episode-watched-at">
+										{{ t('moviedb', 'Watched {date}', { date: formatDate(ep.watchedAt) }) }}
+									</span>
 									<span v-if="ep.runtime" class="episode-runtime">{{ formatRuntime(ep.runtime) }}</span>
 									<span v-if="!ep.aired" class="episode-badge unaired-badge">{{ t('moviedb', 'Unaired') }}</span>
+									<NcButton
+										v-if="ep.watched && activeCanEdit"
+										class="episode-date-edit"
+										variant="tertiary"
+										size="small"
+										:disabled="marking"
+										:aria-label="t('moviedb', 'Change watched date of {episode}', { episode: episodeCode(ep) + ' ' + (ep.name || t('moviedb', 'Episode {n}', { n: ep.episodeNumber })) })"
+										@click="openDateDialog({ kind: 'episode', episode: ep })">
+										<template #icon>
+											<Pencil :size="16" />
+										</template>
+									</NcButton>
 								</li>
 							</ul>
 						</div>
@@ -273,6 +288,28 @@
 				<Television :size="64" />
 			</template>
 		</NcEmptyContent>
+
+		<!-- Watched date: for a season or the series (new episodes only) or to change one episode's day -->
+		<NcDialog
+			:open="dateDialog !== null"
+			:name="dateDialogTitle"
+			@update:open="closeDateDialog">
+			<div class="watched-date-form">
+				<label for="moviedb-watched-date-dialog">{{ t('moviedb', 'Date Watched') }}</label>
+				<DateField id="moviedb-watched-date-dialog" v-model="dateValue" />
+				<p v-if="dateDialog && dateDialog.kind !== 'episode'" class="watched-date-hint">
+					{{ t('moviedb', 'Episodes you already marked as watched keep their date.') }}
+				</p>
+			</div>
+			<template #actions>
+				<NcButton @click="closeDateDialog">
+					{{ t('moviedb', 'Cancel') }}
+				</NcButton>
+				<NcButton variant="primary" :disabled="!dateValue || marking" @click="confirmDateDialog">
+					{{ dateDialog && dateDialog.kind === 'episode' ? t('moviedb', 'Save') : t('moviedb', 'Mark as watched') }}
+				</NcButton>
+			</template>
+		</NcDialog>
 
 		<!-- Delete Confirmation Dialog -->
 		<NcDialog
@@ -307,6 +344,7 @@ import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
 import Refresh from 'vue-material-design-icons/Refresh.vue'
 import Television from 'vue-material-design-icons/Television.vue'
 import CastList from '../components/CastList.vue'
+import DateField from '../components/DateField.vue'
 import WhereToWatch from '../components/WhereToWatch.vue'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
 import { useTmdbExtras } from '../composables/useTmdbExtras.js'
@@ -314,7 +352,7 @@ import { getLanguageFlag, LANGUAGE_OPTIONS } from '../constants.js'
 import { useLibrariesStore } from '../stores/libraries.js'
 import { useSeriesStore } from '../stores/series.js'
 import { useSettingsStore } from '../stores/settings.js'
-import { episodeCode, formatDate, formatRuntime } from '../utils/formatters.js'
+import { episodeCode, formatDate, formatRuntime, todayLocal } from '../utils/formatters.js'
 import { statusLabel, typeLabel } from '../utils/tmdbLabels.js'
 
 export default {
@@ -327,6 +365,7 @@ export default {
 		NcProgressBar,
 		NcCheckboxRadioSwitch,
 		CastList,
+		DateField,
 		WhereToWatch,
 		Play,
 		Pencil,
@@ -373,10 +412,21 @@ export default {
 			marking: false,
 			refreshing: false,
 			expandedSeasons: [],
+			// What the watched-date dialog is for: { kind: 'season' | 'series' | 'episode', ... } or null when closed.
+			dateDialog: null,
+			dateValue: '',
 		}
 	},
 
 	computed: {
+		dateDialogTitle() {
+			switch (this.dateDialog?.kind) {
+				case 'season': return this.t('moviedb', 'Mark season watched')
+				case 'series': return this.t('moviedb', 'Mark series watched')
+				default: return this.t('moviedb', 'Change watched date')
+			}
+		},
+
 		series() {
 			// Only the show of this route: while another id is loading, the previous show must not
 			// be shown (and its Delete / Mark buttons must not act on the new id).
@@ -458,6 +508,7 @@ export default {
 		id() {
 			// An open dialog belongs to the previous show: confirming must not delete the new one.
 			this.showDeleteDialog = false
+			this.closeDateDialog()
 			this.loadSeries()
 		},
 	},
@@ -542,11 +593,36 @@ export default {
 			this.marking = false
 		},
 
-		async markSeasonWatched(seasonNumber, watched) {
-			if (this.marking) { return }
+		openDateDialog(target) {
+			this.dateValue = target.kind === 'episode' && target.episode.watchedAt ? target.episode.watchedAt : todayLocal()
+			// The show the dialog was opened for: it must not act on another one later.
+			this.dateDialog = { ...target, seriesId: this.id }
+		},
+
+		closeDateDialog() {
+			this.dateDialog = null
+		},
+
+		async confirmDateDialog() {
+			const target = this.dateDialog
+			if (!target || !this.dateValue || this.marking) { return }
 			this.marking = true
-			await this.seriesStore.markSeasonWatched(this.id, seasonNumber, watched)
-			this.marking = false
+			let result
+			try {
+				if (target.kind === 'season') {
+					result = await this.seriesStore.markSeasonWatched(target.seriesId, target.seasonNumber, true, this.dateValue)
+				} else if (target.kind === 'series') {
+					result = await this.seriesStore.markSeriesWatched(target.seriesId, true, this.dateValue)
+				} else {
+					result = await this.seriesStore.setEpisodeWatchedDate(target.seriesId, target.episode.id, this.dateValue)
+				}
+			} finally {
+				this.marking = false
+			}
+			// A failed save (e.g. the day was changed by someone else) keeps the dialog and the input.
+			if (result !== null) {
+				this.dateDialog = null
+			}
 		},
 
 		async markSeriesWatched(watched) {
@@ -912,7 +988,8 @@ export default {
 .episode-row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    flex-wrap: wrap; /* narrow screens: air date, watched date and edit button wrap instead of being clipped */
+    gap: 4px 12px;
     padding: 8px 16px;
     border-top: 1px solid var(--color-border);
     font-size: 14px;
@@ -937,7 +1014,7 @@ export default {
     }
 
     .episode-name {
-        flex: 1;
+        flex: 1 1 120px;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -945,9 +1022,14 @@ export default {
     }
 
     .episode-air,
+    .episode-watched-at,
     .episode-runtime {
         font-size: 12px;
         color: var(--color-text-maxcontrast);
+        flex-shrink: 0;
+    }
+
+    .episode-date-edit {
         flex-shrink: 0;
     }
 
@@ -961,6 +1043,18 @@ export default {
     .unaired-badge {
         background: var(--color-background-darker);
         color: var(--color-text-lighter);
+    }
+}
+.watched-date-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 8px;
+
+    .watched-date-hint {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--color-text-maxcontrast);
     }
 }
 </style>

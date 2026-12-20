@@ -100,9 +100,13 @@ class EpisodeMapper extends QBMapper {
      * verified by the caller before invoking this. Returns the number of rows
      * changed. A no-op (empty id list) returns 0 without touching the DB.
      *
+     * $watchedAt (Y-m-d) is the day they were watched; it is stored for watched
+     * episodes and cleared when they are unmarked. Only rows whose flag differs are
+     * touched, so an episode another request flipped in the meantime keeps its day.
+     *
      * @param int[] $episodeIds
      */
-    public function setWatchedForEpisodes(array $episodeIds, bool $watched): int {
+    public function setWatchedForEpisodes(array $episodeIds, bool $watched, ?string $watchedAt = null): int {
         if (empty($episodeIds)) {
             return 0;
         }
@@ -110,9 +114,50 @@ class EpisodeMapper extends QBMapper {
 
         $qb->update($this->getTableName())
             ->set('watched', $qb->createNamedParameter($watched, IQueryBuilder::PARAM_BOOL))
+            ->set('watched_at', $watched && $watchedAt !== null
+                ? $qb->createNamedParameter($watchedAt)
+                : $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
             // Bulk marks count as activity for "continue watching", like single toggles.
             ->set('updated_at', $qb->createNamedParameter((new \DateTime())->format('Y-m-d H:i:s')))
-            ->where($qb->expr()->in('id', $qb->createNamedParameter($episodeIds, IQueryBuilder::PARAM_INT_ARRAY)));
+            ->where($qb->expr()->in('id', $qb->createNamedParameter($episodeIds, IQueryBuilder::PARAM_INT_ARRAY)))
+            ->andWhere($qb->expr()->eq('watched', $qb->createNamedParameter(!$watched, IQueryBuilder::PARAM_BOOL)));
+
+        return $qb->executeStatement();
+    }
+
+    /**
+     * Flip the watched flag of ONE episode, but only while it still has the state the
+     * caller read ($expectedWatched). Another request that changed it in the meantime
+     * wins and keeps its day. Returns the rows changed (0 = lost the race).
+     */
+    public function changeWatched(int $episodeId, bool $expectedWatched, bool $watched, ?string $watchedAt): int {
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('watched', $qb->createNamedParameter($watched, IQueryBuilder::PARAM_BOOL))
+            ->set('watched_at', $watched && $watchedAt !== null
+                ? $qb->createNamedParameter($watchedAt)
+                : $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
+            ->set('updated_at', $qb->createNamedParameter((new \DateTime())->format('Y-m-d H:i:s')))
+            ->where($qb->expr()->eq('id', $qb->createNamedParameter($episodeId, IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->eq('watched', $qb->createNamedParameter($expectedWatched, IQueryBuilder::PARAM_BOOL)));
+
+        return $qb->executeStatement();
+    }
+
+    /**
+     * Replace the day of ONE watched episode, but only while it still has the day the
+     * caller read ($expectedWatchedAt, null = none). Returns the rows changed.
+     */
+    public function replaceWatchedAt(int $episodeId, ?string $expectedWatchedAt, string $watchedAt): int {
+        $qb = $this->db->getQueryBuilder();
+        $qb->update($this->getTableName())
+            ->set('watched_at', $qb->createNamedParameter($watchedAt))
+            ->set('updated_at', $qb->createNamedParameter((new \DateTime())->format('Y-m-d H:i:s')))
+            ->where($qb->expr()->eq('id', $qb->createNamedParameter($episodeId, IQueryBuilder::PARAM_INT)))
+            ->andWhere($qb->expr()->eq('watched', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
+            ->andWhere($expectedWatchedAt === null
+                ? $qb->expr()->isNull('watched_at')
+                : $qb->expr()->eq('watched_at', $qb->createNamedParameter($expectedWatchedAt)));
 
         return $qb->executeStatement();
     }
@@ -159,8 +204,8 @@ class EpisodeMapper extends QBMapper {
 
     /**
      * Shows of a library with at least one watched episode, and the latest
-     * change to one of them (null when no episode carries a timestamp, as after
-     * an import). Unlike progressByLibrary this counts every watched episode,
+     * activity on one of them: its watched day, or for an episode without one the
+     * time it was ticked off (null when neither exists, as after an old import). Unlike progressByLibrary this counts every watched episode,
      * specials and not yet aired ones included: it is about activity, not progress.
      *
      * @return array<int, ?string> series id => 'Y-m-d H:i:s' or null
@@ -168,8 +213,12 @@ class EpisodeMapper extends QBMapper {
     public function lastWatchActivityByLibrary(int $libraryId): array {
         $qb = $this->db->getQueryBuilder();
 
+        // An episode with a watched day counts from that day; only one without
+        // (watched before #194, or imported) falls back to when it was ticked off.
+        // CASE keeps the two date types apart: they are compared in PHP, never in SQL.
         $qb->select('e.series_id')
-            ->selectAlias($qb->func()->max('e.updated_at'), 'last_watched_at')
+            ->selectAlias($qb->createFunction('MAX(CASE WHEN e.watched_at IS NULL THEN e.updated_at END)'), 'last_ticked_at')
+            ->selectAlias($qb->func()->max('e.watched_at'), 'last_watched_on')
             ->from($this->getTableName(), 'e')
             ->innerJoin('e', 'moviedb_series', 's', $qb->expr()->eq('e.series_id', 's.id'))
             ->where($qb->expr()->eq('s.library_id', $qb->createNamedParameter($libraryId, IQueryBuilder::PARAM_INT)))
@@ -179,7 +228,9 @@ class EpisodeMapper extends QBMapper {
         $activity = [];
         $result = $qb->executeQuery();
         while ($row = $result->fetch()) {
-            $activity[(int)$row['series_id']] = $row['last_watched_at'] !== null ? (string)$row['last_watched_at'] : null;
+            $dates = array_filter([$row['last_ticked_at'], $row['last_watched_on']], static fn ($d) => $d !== null);
+            // Y-m-d and Y-m-d H:i:s compare correctly as strings.
+            $activity[(int)$row['series_id']] = $dates === [] ? null : max(array_map('strval', $dates));
         }
         $result->closeCursor();
 

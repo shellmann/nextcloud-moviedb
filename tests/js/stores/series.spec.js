@@ -3,6 +3,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLibrariesStore } from '@/stores/libraries.js'
 import { refreshMessage, useSeriesStore } from '@/stores/series.js'
+import { todayLocal } from '@/utils/formatters.js'
+
+const TODAY = todayLocal()
 
 vi.mock('@/services/api.js', () => ({
 	default: {
@@ -12,6 +15,7 @@ vi.mock('@/services/api.js', () => ({
 		updateSeries: vi.fn(),
 		deleteSeries: vi.fn(),
 		markEpisodeWatched: vi.fn(),
+		setEpisodeWatchedDate: vi.fn(),
 		markSeasonWatched: vi.fn(),
 		markSeriesWatched: vi.fn(),
 		setSeriesStopped: vi.fn(),
@@ -217,13 +221,36 @@ describe('Series Store', () => {
 	})
 
 	describe('mark-watched actions refresh currentSeries from server', () => {
+		it('setEpisodeWatchedDate sends the day as a deliberate replacement', async () => {
+			const refreshed = { id: 5, title: 'Silo' }
+			api.setEpisodeWatchedDate.mockResolvedValue({ data: { series: refreshed } })
+			const store = useSeriesStore()
+
+			const result = await store.setEpisodeWatchedDate(5, 101, '2019-05-04')
+
+			expect(api.setEpisodeWatchedDate).toHaveBeenCalledWith(5, 101, '2019-05-04', undefined)
+			expect(result).toEqual(refreshed)
+		})
+
+		it('setEpisodeWatchedDate shows a lost edit, applies the current state and returns null', async () => {
+			const current = { id: 5, title: 'Silo' }
+			api.setEpisodeWatchedDate.mockRejectedValue({ response: { status: 409, data: { series: current } } })
+			const store = useSeriesStore()
+
+			const result = await store.setEpisodeWatchedDate(5, 101, '2019-05-04')
+
+			expect(result).toBeNull()
+			expect(store.currentSeries).toEqual(current)
+			expect(showError).toHaveBeenCalledWith(expect.stringContaining('changed by someone else'))
+		})
+
 		it('markEpisodeWatched sets currentSeries to server payload', async () => {
 			const refreshed = { id: 5, progress: 10, watchedEpisodeCount: 1 }
 			api.markEpisodeWatched.mockResolvedValue({ data: { series: refreshed } })
 
 			const result = await store.markEpisodeWatched(5, 101, true)
 
-			expect(api.markEpisodeWatched).toHaveBeenCalledWith(5, 101, true, undefined)
+			expect(api.markEpisodeWatched).toHaveBeenCalledWith(5, 101, true, undefined, TODAY)
 			expect(store.currentSeries).toEqual(refreshed)
 			expect(result).toEqual(refreshed)
 		})
@@ -246,7 +273,7 @@ describe('Series Store', () => {
 
 			await store.markEpisodeWatched(5, 101, false)
 
-			expect(api.markEpisodeWatched).toHaveBeenCalledWith(5, 101, false, undefined)
+			expect(api.markEpisodeWatched).toHaveBeenCalledWith(5, 101, false, undefined, undefined)
 			expect(store.currentSeries).toEqual(refreshed)
 		})
 
@@ -256,8 +283,37 @@ describe('Series Store', () => {
 
 			await store.markSeasonWatched(5, 2)
 
-			expect(api.markSeasonWatched).toHaveBeenCalledWith(5, 2, true, undefined)
+			expect(api.markSeasonWatched).toHaveBeenCalledWith(5, 2, true, undefined, TODAY)
 			expect(store.currentSeries).toEqual(refreshed)
+		})
+
+		it('markEpisodeWatched sends the given day instead of today', async () => {
+			api.markEpisodeWatched.mockResolvedValue({ data: { series: { id: 5 } } })
+
+			await store.markEpisodeWatched(5, 101, true, '2019-05-04')
+
+			expect(api.markEpisodeWatched).toHaveBeenCalledWith(5, 101, true, undefined, '2019-05-04')
+		})
+
+		it('markSeasonWatched and markSeriesWatched send the given day, and today by default', async () => {
+			api.markSeasonWatched.mockResolvedValue({ data: { series: { id: 5 } } })
+			api.markSeriesWatched.mockResolvedValue({ data: { series: { id: 5 } } })
+
+			await store.markSeasonWatched(5, 2, true, '2018-03-02')
+			await store.markSeriesWatched(5, true, '2018-03-02')
+			await store.markSeriesWatched(5)
+
+			expect(api.markSeasonWatched).toHaveBeenCalledWith(5, 2, true, undefined, '2018-03-02')
+			expect(api.markSeriesWatched).toHaveBeenNthCalledWith(1, 5, true, undefined, '2018-03-02')
+			expect(api.markSeriesWatched).toHaveBeenNthCalledWith(2, 5, true, undefined, TODAY)
+		})
+
+		it('unmarking sends no day', async () => {
+			api.markSeriesWatched.mockResolvedValue({ data: { series: { id: 5 } } })
+
+			await store.markSeriesWatched(5, false, '2018-03-02')
+
+			expect(api.markSeriesWatched).toHaveBeenCalledWith(5, false, undefined, undefined)
 		})
 
 		it('markSeriesWatched sets currentSeries to server payload', async () => {

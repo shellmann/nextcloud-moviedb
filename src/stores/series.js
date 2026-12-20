@@ -2,6 +2,7 @@ import { showError, showSuccess } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
 import { defineStore } from 'pinia'
 import api from '../services/api.js'
+import { todayLocal } from '../utils/formatters.js'
 import { createSerialFlagSaver } from '../utils/serialFlagSaver.js'
 import { useLibrariesStore } from './libraries.js'
 
@@ -406,13 +407,15 @@ export const useSeriesStore = defineStore('series', {
 		 * @param {number} id - Series ID
 		 * @param {number} episodeId - Episode ID
 		 * @param {boolean} watched - Watched state to set (default true)
+		 * @param {string} [watchedAt] - Day watched (YYYY-MM-DD); today when marking and omitted
 		 * @return {Promise<object | null>} The refreshed series or null on error
 		 */
-		async markEpisodeWatched(id, episodeId, watched = true) {
+		async markEpisodeWatched(id, episodeId, watched = true, watchedAt = undefined) {
 			try {
 				const libraryId = useLibrariesStore().activeLibraryId
 				const favoritesSince = favoriteSaverFor(this).version()
-				const response = await api.markEpisodeWatched(id, episodeId, watched, libraryId !== null ? libraryId : undefined)
+				const day = watched ? (watchedAt ?? todayLocal()) : undefined
+				const response = await api.markEpisodeWatched(id, episodeId, watched, libraryId !== null ? libraryId : undefined, day)
 				response.data.series = withSavedFavorite(this, response.data.series, favoritesSince, libraryId)
 				this.applyToCurrent(response.data.series)
 				return response.data.series
@@ -424,18 +427,51 @@ export const useSeriesStore = defineStore('series', {
 		},
 
 		/**
+		 * Changes the day an already watched episode was watched.
+		 *
+		 * @param {number} id - Series ID
+		 * @param {number} episodeId - Episode ID
+		 * @param {string} watchedAt - Day watched (YYYY-MM-DD)
+		 * @return {Promise<object | null>} The refreshed series or null on error
+		 */
+		async setEpisodeWatchedDate(id, episodeId, watchedAt) {
+			try {
+				const libraryId = useLibrariesStore().activeLibraryId
+				const favoritesSince = favoriteSaverFor(this).version()
+				const response = await api.setEpisodeWatchedDate(id, episodeId, watchedAt, libraryId !== null ? libraryId : undefined)
+				response.data.series = withSavedFavorite(this, response.data.series, favoritesSince, libraryId)
+				this.applyToCurrent(response.data.series)
+				return response.data.series
+			} catch (error) {
+				if (error?.response?.status === 409) {
+					// Someone changed the day meanwhile: show their state, keep the user's input.
+					if (error.response.data?.series) {
+						this.applyToCurrent(error.response.data.series)
+					}
+					showError(t('moviedb', 'The watched date was changed by someone else. Please check it and save again.'))
+					return null
+				}
+				console.error('Failed to change the watched date:', error)
+				showError(t('moviedb', 'Failed to mark episode watched. Please try again.'))
+				return null
+			}
+		},
+
+		/**
 		 * Marks all aired episodes of a season watched/unwatched.
 		 *
 		 * @param {number} id - Series ID
 		 * @param {number} seasonNumber - Season number
 		 * @param {boolean} watched - Watched state to set (default true)
+		 * @param {string} [watchedAt] - Day watched (YYYY-MM-DD) for the episodes newly marked; today when omitted
 		 * @return {Promise<object | null>} The refreshed series or null on error
 		 */
-		async markSeasonWatched(id, seasonNumber, watched = true) {
+		async markSeasonWatched(id, seasonNumber, watched = true, watchedAt = undefined) {
 			try {
 				const libraryId = useLibrariesStore().activeLibraryId
 				const favoritesSince = favoriteSaverFor(this).version()
-				const response = await api.markSeasonWatched(id, seasonNumber, watched, libraryId !== null ? libraryId : undefined)
+				const day = watched ? (watchedAt ?? todayLocal()) : undefined
+				const response = await api.markSeasonWatched(id, seasonNumber, watched, libraryId !== null ? libraryId : undefined, day)
 				response.data.series = withSavedFavorite(this, response.data.series, favoritesSince, libraryId)
 				this.applyToCurrent(response.data.series)
 				showSuccess(watched
@@ -454,13 +490,15 @@ export const useSeriesStore = defineStore('series', {
 		 *
 		 * @param {number} id - Series ID
 		 * @param {boolean} watched - Watched state to set (default true)
+		 * @param {string} [watchedAt] - Day watched (YYYY-MM-DD) for the episodes newly marked; today when omitted
 		 * @return {Promise<object | null>} The refreshed series or null on error
 		 */
-		async markSeriesWatched(id, watched = true) {
+		async markSeriesWatched(id, watched = true, watchedAt = undefined) {
 			try {
 				const libraryId = useLibrariesStore().activeLibraryId
 				const favoritesSince = favoriteSaverFor(this).version()
-				const response = await api.markSeriesWatched(id, watched, libraryId !== null ? libraryId : undefined)
+				const day = watched ? (watchedAt ?? todayLocal()) : undefined
+				const response = await api.markSeriesWatched(id, watched, libraryId !== null ? libraryId : undefined, day)
 				response.data.series = withSavedFavorite(this, response.data.series, favoritesSince, libraryId)
 				this.applyToCurrent(response.data.series)
 				showSuccess(watched

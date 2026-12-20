@@ -6,12 +6,14 @@ import SeriesDetail from '@/views/SeriesDetail.vue'
 import { expectNoAxeViolations } from '../a11y.js'
 import { useLibrariesStore } from '@/stores/libraries.js'
 import { useSeriesStore } from '@/stores/series.js'
+import { todayLocal } from '@/utils/formatters.js'
 
 vi.mock('@nextcloud/vue', () => ({
 	NcButton: { emits: ['click'], template: '<button class="nc-button" @click="$emit(\'click\')"><slot /></button>' },
 	NcLoadingIcon: { template: '<span />' },
 	NcEmptyContent: { template: '<div><slot /></div>' },
-	NcDialog: { template: '<div />' },
+	NcDialog: { props: ['open', 'name'], emits: ['update:open'], template: '<div v-if="open" class="nc-dialog"><h2>{{ name }}</h2><slot /><div class="nc-dialog-actions"><slot name="actions" /></div></div>' },
+	NcTextField: { props: ['modelValue'], emits: ['update:modelValue'], template: '<input type="date" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />' },
 	NcProgressBar: { template: '<div class="nc-progress" />' },
 	NcCheckboxRadioSwitch: { props: ['ariaLabel'], template: '<label class="nc-switch" :data-aria-label="ariaLabel"><slot /></label>' },
 }))
@@ -455,5 +457,132 @@ describe('SeriesDetail route changes', () => {
 
 		expect(store.fetchOne).toHaveBeenLastCalledWith('6')
 		expect(wrapper.find('h2').text()).toContain('Severance')
+	})
+})
+
+describe('SeriesDetail watched dates (#194)', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		const libraries = useLibrariesStore()
+		libraries.libraries = [{ id: 1, name: 'Personal', isPersonal: true, role: 'owner', permissionEdit: true }]
+		libraries.activeLibraryId = 1
+		libraries.whenReady = vi.fn().mockResolvedValue()
+	})
+
+	function datedShow() {
+		const series = withSeasons()
+		series.seasons[0].episodes[0].watchedAt = '2019-05-04'
+		return series
+	}
+
+	const dialogButton = (wrapper, label) => wrapper.findAll('.nc-dialog-actions .nc-button').find((b) => b.text() === label)
+
+	it('shows the day a watched episode was watched, and only for watched ones', async () => {
+		const { wrapper } = await mountDetail(datedShow())
+
+		const rows = wrapper.findAll('.episode-row')
+		expect(rows[0].find('.episode-watched-at').exists()).toBe(true)
+		expect(rows[0].find('.episode-watched-at').text()).toContain('Watched')
+		expect(rows[1].find('.episode-watched-at').exists()).toBe(false)
+	})
+
+	it('offers to change the day of watched episodes only', async () => {
+		const { wrapper } = await mountDetail(datedShow())
+
+		const rows = wrapper.findAll('.episode-row')
+		expect(rows[0].find('.episode-date-edit').exists()).toBe(true)
+		expect(rows[1].find('.episode-date-edit').exists()).toBe(false)
+	})
+
+	it('changes the day of one episode through the dialog', async () => {
+		const { wrapper, store } = await mountDetail(datedShow())
+		store.setEpisodeWatchedDate = vi.fn().mockResolvedValue({})
+		store.markEpisodeWatched = vi.fn()
+
+		await wrapper.find('.episode-date-edit').trigger('click')
+		expect(wrapper.find('.nc-dialog h2').text()).toBe('Change watched date')
+		expect(wrapper.find('.nc-dialog input').element.value).toBe('2019-05-04')
+
+		await wrapper.find('.nc-dialog input').setValue('2020-01-02')
+		await dialogButton(wrapper, 'Save').trigger('click')
+		await flushPromises()
+
+		// Editing the day replaces it on purpose; a plain mark would keep the existing one.
+		expect(store.setEpisodeWatchedDate).toHaveBeenCalledWith('3', 11, '2020-01-02')
+		expect(store.markEpisodeWatched).not.toHaveBeenCalled()
+		expect(wrapper.find('.nc-dialog').exists()).toBe(false)
+	})
+
+	it('keeps the dialog and the typed day when the save fails', async () => {
+		const { wrapper, store } = await mountDetail(datedShow())
+		store.setEpisodeWatchedDate = vi.fn().mockResolvedValue(null)
+
+		await wrapper.find('.episode-date-edit').trigger('click')
+		await wrapper.find('.nc-dialog input').setValue('2020-01-02')
+		await dialogButton(wrapper, 'Save').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('.nc-dialog').exists()).toBe(true)
+		expect(wrapper.find('.nc-dialog input').element.value).toBe('2020-01-02')
+	})
+
+	it('closes the dialog when the route moves to another show', async () => {
+		const { wrapper, store } = await mountDetail(datedShow())
+		store.markSeasonWatched = vi.fn().mockResolvedValue({})
+
+		await wrapper.find('.season-header > .nc-button').trigger('click')
+		expect(wrapper.find('.nc-dialog').exists()).toBe(true)
+
+		await wrapper.setProps({ id: '4' })
+		await flushPromises()
+
+		expect(wrapper.find('.nc-dialog').exists()).toBe(false)
+		expect(store.markSeasonWatched).not.toHaveBeenCalled()
+	})
+
+	it('asks for the day when marking a season watched, today by default', async () => {
+		const { wrapper, store } = await mountDetail(datedShow())
+		store.markSeasonWatched = vi.fn().mockResolvedValue({})
+
+		await wrapper.find('.season-header > .nc-button').trigger('click')
+		expect(wrapper.find('.nc-dialog h2').text()).toBe('Mark season watched')
+		expect(wrapper.find('.nc-dialog input').element.value).toBe(todayLocal())
+		expect(wrapper.find('.watched-date-hint').exists()).toBe(true)
+
+		await wrapper.find('.nc-dialog input').setValue('2018-03-02')
+		await dialogButton(wrapper, 'Mark as watched').trigger('click')
+		await flushPromises()
+
+		expect(store.markSeasonWatched).toHaveBeenCalledWith('3', 1, true, '2018-03-02')
+	})
+
+	it('asks for the day when marking the whole series watched', async () => {
+		const { wrapper, store } = await mountDetail(datedShow())
+		store.markSeriesWatched = vi.fn().mockResolvedValue({})
+
+		await wrapper.findAll('.progress-actions .nc-button')[0].trigger('click')
+		expect(wrapper.find('.nc-dialog h2').text()).toBe('Mark series watched')
+		await dialogButton(wrapper, 'Mark as watched').trigger('click')
+		await flushPromises()
+
+		expect(store.markSeriesWatched).toHaveBeenCalledWith('3', true, todayLocal())
+	})
+
+	it('marks nothing when the dialog is cancelled', async () => {
+		const { wrapper, store } = await mountDetail(datedShow())
+		store.markSeasonWatched = vi.fn()
+
+		await wrapper.find('.season-header > .nc-button').trigger('click')
+		await dialogButton(wrapper, 'Cancel').trigger('click')
+
+		expect(store.markSeasonWatched).not.toHaveBeenCalled()
+		expect(wrapper.find('.nc-dialog').exists()).toBe(false)
+	})
+
+	it('has no axe violations with the date dialog open', async () => {
+		const { wrapper } = await mountDetail(datedShow())
+		await wrapper.find('.season-header > .nc-button').trigger('click')
+
+		await expectNoAxeViolations(wrapper)
 	})
 })

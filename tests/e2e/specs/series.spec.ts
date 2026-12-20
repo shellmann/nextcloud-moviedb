@@ -49,11 +49,79 @@ test('flow 19: add a show through the search, tick off an episode and a season',
 	await main.getByRole('button', { name: 'Mark watched' }).click()
 	await expectProgress(page, '1 / 26')
 	await expect(main.getByText('S01E02')).toBeVisible()
+	// Marking a season asks for the day (today by default) first.
 	await main.getByRole('button', { name: 'Mark season watched' }).first().click()
+	const dialog = page.getByRole('dialog', { name: 'Mark season watched' })
+	await expect(dialog.getByLabel('Date Watched')).toBeVisible()
+	await dialog.getByRole('button', { name: 'Mark as watched' }).click()
 	await expectProgress(page, '10 / 26')
 	await expect(main.getByText('S02E01')).toBeVisible()
 	const shows = (await admin.api.get(`/series?libraryId=${library.id}`)).series
 	expect(shows.map((s: any) => s.tmdbId)).toEqual([SHOWS.dark])
+})
+
+// #194: the day an episode or season was watched.
+test('watched dates: mark a season for a chosen day, change one episode, keep it on a plain mark', async ({ admin, library }) => {
+	const { page, api } = admin
+	const lib = library.id
+	const show = await importSeries(api, lib, SHOWS.chernobyl)
+	await openApp(page, `/tv/${show.id}`)
+	const main = page.getByRole('main')
+	const day = async (n: number) => (await episodes(api, lib, show.id))[n].watchedAt
+
+	// A season is marked for the day chosen in the dialog; unwatched rows get no pencil.
+	await main.getByRole('button', { name: 'Mark season watched' }).first().click()
+	const dialog = page.getByRole('dialog', { name: 'Mark season watched' })
+	await dialog.getByLabel('Date Watched').fill('2019-05-04')
+	await expectNoAxeViolations(page)
+	await dialog.getByRole('button', { name: 'Mark as watched' }).click()
+	await expect(dialog).toBeHidden()
+	await expectProgress(page, '5 / 5')
+	await expect(main.getByText(/Watched May 4, 2019/)).toHaveCount(5)
+	expect(await day(0)).toBe('2019-05-04')
+
+	// The pencil changes the day of one episode only.
+	await main.getByRole('button', { name: /^Change watched date of S01E02/ }).click()
+	const edit = page.getByRole('dialog', { name: 'Change watched date' })
+	await expect(edit.getByLabel('Date Watched')).toHaveValue('2019-05-04')
+	await edit.getByLabel('Date Watched').fill('2020-01-02')
+	await edit.getByRole('button', { name: 'Save' }).click()
+	await expect(edit).toBeHidden()
+	await expect(main.getByText(/Watched Jan 2, 2020/)).toHaveCount(1)
+	expect(await day(1)).toBe('2020-01-02')
+	expect(await day(0)).toBe('2019-05-04')
+
+	// Someone else changes the day while the dialog is open: the explicit edit still wins (last edit),
+	// and the page then shows it. (A change inside the request itself is a 409, covered by the unit tests.)
+	await main.getByRole('button', { name: /^Change watched date of S01E03/ }).click()
+	await expect(edit.getByLabel('Date Watched')).toHaveValue('2019-05-04')
+	const third = (await episodes(api, lib, show.id))[2]
+	await api.post(`/series/${show.id}/watched`, { libraryId: lib, watched: true, episodeId: third.id, watchedAt: '2021-03-04', replaceDate: true })
+	await edit.getByLabel('Date Watched').fill('2022-02-03')
+	await edit.getByRole('button', { name: 'Save' }).click()
+	await expect(edit).toBeHidden()
+	await expect(main.getByText(/Watched Feb 3, 2022/)).toBeVisible()
+	expect(await day(2)).toBe('2022-02-03')
+
+	// A plain "mark watched" never overwrites an existing day (stale tab).
+	await api.post(`/series/${show.id}/watched`, { libraryId: lib, watched: true, episodeId: third.id })
+	expect(await day(2)).toBe('2022-02-03')
+})
+
+test('watched dates: the episode row keeps the edit button visible on a narrow screen', async ({ admin, library }) => {
+	const { page, api } = admin
+	const show = await importSeries(api, library.id, SHOWS.chernobyl)
+	await api.post(`/series/${show.id}/watched`, { libraryId: library.id, watched: true, watchedAt: '2019-05-04' })
+	await page.setViewportSize({ width: 360, height: 740 })
+	await openApp(page, `/tv/${show.id}`)
+	const row = page.getByRole('main').locator('.episode-row').first()
+	const edit = row.getByRole('button', { name: /^Change watched date of S01E01/ })
+	await expect(edit).toBeVisible()
+	const [rowBox, editBox] = [await row.boundingBox(), await edit.boundingBox()]
+	expect(editBox!.x).toBeGreaterThanOrEqual(rowBox!.x)
+	expect(editBox!.x + editBox!.width).toBeLessThanOrEqual(rowBox!.x + rowBox!.width + 1)
+	// No horizontal scrolling of the page.
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
 test('flow 26–28: continue watching, stop and resume, status filter', async ({ admin, as, library }) => {

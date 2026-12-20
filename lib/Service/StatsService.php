@@ -106,9 +106,10 @@ class StatsService {
      *
      * A show's last activity is the later of its own watch row (the date set
      * when adding or editing it) and the newest change to one of its watched
-     * episodes, specials included. Episodes are a plain watched flag with no
-     * watch row of their own, so ticking one off only moves `episodes.updated_at`.
-     * Watched episodes without a timestamp (an imported show) count from the day
+     * episodes, specials included. Episodes have no watch row of their own: each
+     * carries the day it was watched (`episodes.watched_at`, since #194), and one
+     * without it counts from `episodes.updated_at`, when it was ticked off.
+     * Watched episodes without either (an imported show) count from the day
      * the show was added. Shows with neither a watch date nor a watched episode
      * are left out. The returned `lastWatchedAt` is the date of that activity
      * (Y-m-d), the same format as a movie's, so the dashboard can merge both lists.
