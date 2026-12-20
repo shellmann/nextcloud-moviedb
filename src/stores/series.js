@@ -443,6 +443,14 @@ export const useSeriesStore = defineStore('series', {
 				this.applyToCurrent(response.data.series)
 				return response.data.series
 			} catch (error) {
+				if (error?.response?.status === 409) {
+					// Someone changed the day meanwhile: show their state, keep the user's input.
+					if (error.response.data?.series) {
+						this.applyToCurrent(error.response.data.series)
+					}
+					showError(t('moviedb', 'The watched date was changed by someone else. Please check it and save again.'))
+					return null
+				}
 				console.error('Failed to change the watched date:', error)
 				showError(t('moviedb', 'Failed to mark episode watched. Please try again.'))
 				return null

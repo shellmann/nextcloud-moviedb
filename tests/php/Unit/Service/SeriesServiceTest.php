@@ -324,17 +324,50 @@ class SeriesServiceTest extends TestCase {
         $episode->setWatchedAt('2019-05-04');
         $this->episodeMapperWith($episode);
         // Conditional on the day that was read: a day set meanwhile by someone else is kept.
-        $this->episodeMapper->expects($this->once())->method('replaceWatchedAt')->with(11, '2019-05-04', '2020-01-01');
+        $this->episodeMapper->expects($this->once())->method('replaceWatchedAt')->with(11, '2019-05-04', '2020-01-01')->willReturn(1);
         $this->episodeMapper->expects($this->never())->method('changeWatched');
 
-        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2020-01-01', true);
+        $this->assertTrue($this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2020-01-01', true));
     }
 
     public function testEditingTheDayOfAnEpisodeWithoutOneExpectsNone(): void {
         $this->episodeMapperWith($this->makeEpisode(11, 1, 1, 1, '2000-01-02', true));
-        $this->episodeMapper->expects($this->once())->method('replaceWatchedAt')->with(11, null, '2020-01-01');
+        $this->episodeMapper->expects($this->once())->method('replaceWatchedAt')->with(11, null, '2020-01-01')->willReturn(1);
 
-        $this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2020-01-01', true);
+        $this->assertTrue($this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2020-01-01', true));
+    }
+
+    public function testEditingTheDayReportsAConflictWhenTheDayChangedMeanwhile(): void {
+        $read = $this->makeEpisode(11, 1, 1, 1, '2000-01-02', true);
+        $read->setWatchedAt('2019-05-04');
+        $now = $this->makeEpisode(11, 1, 1, 1, '2000-01-02', true);
+        $now->setWatchedAt('2021-06-07'); // another request set its own day in between
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->expects($this->exactly(2))->method('find')->willReturnOnConsecutiveCalls($read, $now);
+        $this->episodeMapper->expects($this->once())->method('replaceWatchedAt')->willReturn(0);
+
+        $this->assertFalse($this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2020-01-01', true));
+    }
+
+    public function testEditingTheDayIsNoConflictWhenSomeoneSetTheSameDay(): void {
+        $read = $this->makeEpisode(11, 1, 1, 1, '2000-01-02', true);
+        $read->setWatchedAt('2019-05-04');
+        $now = $this->makeEpisode(11, 1, 1, 1, '2000-01-02', true);
+        $now->setWatchedAt('2020-01-01');
+        $this->episodeMapper = $this->createMock(EpisodeMapper::class);
+        $this->mapper->method('find')->willReturn($this->makeSeries(1));
+        $this->episodeMapper->expects($this->exactly(2))->method('find')->willReturnOnConsecutiveCalls($read, $now);
+        $this->episodeMapper->expects($this->once())->method('replaceWatchedAt')->willReturn(0);
+
+        $this->assertTrue($this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2020-01-01', true));
+    }
+
+    public function testEditingTheDayOfAnEpisodeUnmarkedMeanwhileIsAConflict(): void {
+        $this->episodeMapperWith($this->makeEpisode(11, 1, 1, 1, '2000-01-02', false));
+        $this->episodeMapper->expects($this->never())->method('replaceWatchedAt');
+
+        $this->assertFalse($this->service()->markEpisodeWatched(1, 11, self::LIBRARY_ID, true, '2020-01-01', true));
     }
 
     public function testPlainMarkNeverOverwritesTheDayOfAWatchedEpisode(): void {

@@ -191,6 +191,7 @@ OC.L10N.register(
         "Failed to load watchlist. Please try again.": "Laden van lijst mislukt. Probeer opnieuw.",
         "Failed to log watch. Please try again.": "Registratie mislukt. Probeer opnieuw.",
         "Failed to mark episode watched. Please try again.": "Aflevering als bekeken markeren mislukt. Probeer opnieuw.",
+        "The watched date was changed by someone else. Please check it and save again.": "De datum is door iemand anders gewijzigd. Controleer haar en sla opnieuw op.",
         "Failed to mark season watched. Please try again.": "Seizoen als bekeken markeren mislukt. Probeer opnieuw.",
         "Failed to mark series watched. Please try again.": "Serie als bekeken markeren mislukt. Probeer opnieuw.",
         "Failed to move to watched. Please try again.": "Markeren mislukt. Probeer opnieuw.",

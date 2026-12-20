@@ -513,6 +513,19 @@ describe('SeriesDetail watched dates (#194)', () => {
 		expect(wrapper.find('.nc-dialog').exists()).toBe(false)
 	})
 
+	it('keeps the dialog and the typed day when the save fails', async () => {
+		const { wrapper, store } = await mountDetail(datedShow())
+		store.setEpisodeWatchedDate = vi.fn().mockResolvedValue(null)
+
+		await wrapper.find('.episode-date-edit').trigger('click')
+		await wrapper.find('.nc-dialog input').setValue('2020-01-02')
+		await dialogButton(wrapper, 'Save').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('.nc-dialog').exists()).toBe(true)
+		expect(wrapper.find('.nc-dialog input').element.value).toBe('2020-01-02')
+	})
+
 	it('closes the dialog when the route moves to another show', async () => {
 		const { wrapper, store } = await mountDetail(datedShow())
 		store.markSeasonWatched = vi.fn().mockResolvedValue({})

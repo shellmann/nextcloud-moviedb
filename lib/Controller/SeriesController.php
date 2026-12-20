@@ -271,7 +271,14 @@ class SeriesController extends AuthenticatedController {
                 // Single episode.
                 // replaceDate: the day of an episode was edited on purpose (a plain mark never overwrites it).
                 $replaceDate = in_array($this->request->getParam('replaceDate'), [true, 'true', '1', 1], true);
-                $this->service->markEpisodeWatched($id, (int)$episodeId, $libraryId, $watched, $watchedAt, $replaceDate);
+                if (!$this->service->markEpisodeWatched($id, (int)$episodeId, $libraryId, $watched, $watchedAt, $replaceDate)) {
+                    // The day changed meanwhile: say so, and hand back the current state.
+                    return new JSONResponse([
+                        'error' => 'The watched date was changed by someone else.',
+                        'code' => 'conflict',
+                        'series' => $this->service->findWithProgress($id, $libraryId),
+                    ], Http::STATUS_CONFLICT);
+                }
             } else {
                 // Whole series.
                 $this->service->markSeriesWatched($id, $libraryId, $watched, $watchedAt);

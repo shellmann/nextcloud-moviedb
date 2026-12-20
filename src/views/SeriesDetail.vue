@@ -607,16 +607,20 @@ export default {
 			const target = this.dateDialog
 			if (!target || !this.dateValue || this.marking) { return }
 			this.marking = true
+			let result
 			try {
 				if (target.kind === 'season') {
-					await this.seriesStore.markSeasonWatched(target.seriesId, target.seasonNumber, true, this.dateValue)
+					result = await this.seriesStore.markSeasonWatched(target.seriesId, target.seasonNumber, true, this.dateValue)
 				} else if (target.kind === 'series') {
-					await this.seriesStore.markSeriesWatched(target.seriesId, true, this.dateValue)
+					result = await this.seriesStore.markSeriesWatched(target.seriesId, true, this.dateValue)
 				} else {
-					await this.seriesStore.setEpisodeWatchedDate(target.seriesId, target.episode.id, this.dateValue)
+					result = await this.seriesStore.setEpisodeWatchedDate(target.seriesId, target.episode.id, this.dateValue)
 				}
 			} finally {
 				this.marking = false
+			}
+			// A failed save (e.g. the day was changed by someone else) keeps the dialog and the input.
+			if (result !== null) {
 				this.dateDialog = null
 			}
 		},

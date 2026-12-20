@@ -191,6 +191,7 @@ OC.L10N.register(
         "Failed to load watchlist. Please try again.": "Fehler beim Laden der Merkliste. Bitte erneut versuchen.",
         "Failed to log watch. Please try again.": "Eintragen fehlgeschlagen. Bitte versuche es erneut.",
         "Failed to mark episode watched. Please try again.": "Episode konnte nicht als gesehen markiert werden. Bitte versuche es erneut.",
+        "The watched date was changed by someone else. Please check it and save again.": "Das Datum wurde von jemand anderem geändert. Bitte prüfe es und speichere erneut.",
         "Failed to mark season watched. Please try again.": "Staffel konnte nicht als gesehen markiert werden. Bitte versuche es erneut.",
         "Failed to mark series watched. Please try again.": "Serie konnte nicht als gesehen markiert werden. Bitte versuche es erneut.",
         "Failed to move to watched. Please try again.": "Fehler beim Markieren als gesehen. Bitte erneut versuchen.",

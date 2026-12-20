@@ -190,6 +190,7 @@
 		"Failed to load watchlist. Please try again.": "Échec du chargement de la liste. Veuillez réessayer.",
 		"Failed to log watch. Please try again.": "Échec de l'enregistrement. Veuillez réessayer.",
 		"Failed to mark episode watched. Please try again.": "Échec du marquage de l'épisode comme vu. Veuillez réessayer.",
+		"The watched date was changed by someone else. Please check it and save again.": "La date a été modifiée par quelqu'un d'autre. Vérifiez-la et enregistrez à nouveau.",
 		"Failed to mark season watched. Please try again.": "Échec du marquage de la saison comme vue. Veuillez réessayer.",
 		"Failed to mark series watched. Please try again.": "Échec du marquage de la série comme vue. Veuillez réessayer.",
 		"Failed to move to watched. Please try again.": "Échec du marquage. Veuillez réessayer.",

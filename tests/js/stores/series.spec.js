@@ -232,6 +232,18 @@ describe('Series Store', () => {
 			expect(result).toEqual(refreshed)
 		})
 
+		it('setEpisodeWatchedDate shows a lost edit, applies the current state and returns null', async () => {
+			const current = { id: 5, title: 'Silo' }
+			api.setEpisodeWatchedDate.mockRejectedValue({ response: { status: 409, data: { series: current } } })
+			const store = useSeriesStore()
+
+			const result = await store.setEpisodeWatchedDate(5, 101, '2019-05-04')
+
+			expect(result).toBeNull()
+			expect(store.currentSeries).toEqual(current)
+			expect(showError).toHaveBeenCalledWith(expect.stringContaining('changed by someone else'))
+		})
+
 		it('markEpisodeWatched sets currentSeries to server payload', async () => {
 			const refreshed = { id: 5, progress: 10, watchedEpisodeCount: 1 }
 			api.markEpisodeWatched.mockResolvedValue({ data: { series: refreshed } })

@@ -361,28 +361,44 @@ class SeriesService {
      * on purpose) changes the day of a watched episode; it does nothing for one
      * that is not watched.
      *
+     * Updates are conditional on the state that was read. A plain mark or unmark that
+     * loses a race has still reached the state it asked for (the other request set the
+     * same flag), so it counts as done. Replacing the day is different: if the day
+     * changed meanwhile, the edit is not applied and false is returned so the caller
+     * can tell the user instead of silently dropping their input.
+     *
+     * @return bool false when the day could not be replaced because the episode changed meanwhile
      * @throws DoesNotExistException
      */
-    public function markEpisodeWatched(int $seriesId, int $episodeId, int $libraryId, bool $watched = true, ?string $watchedAt = null, bool $replaceDate = false): void {
+    public function markEpisodeWatched(int $seriesId, int $episodeId, int $libraryId, bool $watched = true, ?string $watchedAt = null, bool $replaceDate = false): bool {
         $this->mapper->find($seriesId, $libraryId);
         $episode = $this->episodeMapper->find($episodeId);
         if ($episode->getSeriesId() !== $seriesId) {
             throw new DoesNotExistException('Episode does not belong to series');
         }
-        if ($replaceDate && (!$watched || !$episode->getWatched())) {
-            return; // only the day of a watched episode can be edited
-        }
-        if ($episode->getWatched() === $watched
-            && (!$watched || !$replaceDate || $watchedAt === null || $episode->getWatchedAt() === $watchedAt)) {
-            return; // idempotent
-        }
-        // Conditional single-row updates: a request that changed the episode between the
-        // read above and here wins (and keeps its day) instead of being overwritten.
         if ($replaceDate) {
-            $this->episodeMapper->replaceWatchedAt($episodeId, $episode->getWatchedAt(), $watchedAt ?? $this->today());
-            return;
+            if (!$watched || $watchedAt === null) {
+                return true; // nothing to replace
+            }
+            if (!$episode->getWatched()) {
+                return false; // unmarked meanwhile: there is no day to edit any more
+            }
+            if ($episode->getWatchedAt() === $watchedAt) {
+                return true; // idempotent
+            }
+            // Conditional on the day that was read; if it changed meanwhile, report it.
+            if ($this->episodeMapper->replaceWatchedAt($episodeId, $episode->getWatchedAt(), $watchedAt) > 0) {
+                return true;
+            }
+            return $this->episodeMapper->find($episodeId)->getWatchedAt() === $watchedAt;
         }
+        if ($episode->getWatched() === $watched) {
+            return true; // idempotent; a watched episode keeps its day
+        }
+        // Conditional on the flag that was read. Losing the race means another request set
+        // the same flag, so the asked-for state is reached either way.
         $this->episodeMapper->changeWatched($episodeId, (bool)$episode->getWatched(), $watched, $watched ? ($watchedAt ?? $this->today()) : null);
+        return true;
     }
 
     /**

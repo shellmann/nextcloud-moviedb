@@ -191,6 +191,7 @@ OC.L10N.register(
         "Failed to load watchlist. Please try again.": "Impossibile caricare la lista. Riprova.",
         "Failed to log watch. Please try again.": "Registrazione fallita. Riprova.",
         "Failed to mark episode watched. Please try again.": "Impossibile contrassegnare l'episodio come visto. Riprova.",
+        "The watched date was changed by someone else. Please check it and save again.": "La data è stata modificata da qualcun altro. Controllala e salva di nuovo.",
         "Failed to mark season watched. Please try again.": "Impossibile contrassegnare la stagione come vista. Riprova.",
         "Failed to mark series watched. Please try again.": "Impossibile contrassegnare la serie come vista. Riprova.",
         "Failed to move to watched. Please try again.": "Impossibile segnare come visto. Riprova.",
