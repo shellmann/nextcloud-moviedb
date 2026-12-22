@@ -57,14 +57,14 @@ test('flow 51: the search finds every kind of title, with posters, and opens it'
 	// list creates the Personal library of a user who has never opened the app.
 	const named = (await admin.api.libraries()).length > 1 ? ` · ${library.name}` : ''
 	const entries = await search(admin.api, word)
-	expect(entries.map((e) => e.title)).toEqual([`${word} Movie`, `${word} Plain`, `${word} Show`, `${word} Wish`])
+	expect(entries.map((e) => e.title)).toEqual([`${word} Movie`, `${word} Show`, `${word} Wish`, `${word} Plain`])
 	expect(entries[0].subline).toBe(`Movie · 1999${named}`)
 	expect(entries.map((e) => e.thumbnailUrl)).toEqual(['https://image.tmdb.org/t/p/w92/e2e-poster.jpg', '', '', ''])
 	expect(entries.map((e) => e.resourceUrl.replace(/^.*\/apps\/moviedb\//, ''))).toEqual([
 		`?found=movie-${movie.id}#/movies/${movie.id}?library=${library.id}`,
-		`?found=movie-${plain.id}#/movies/${plain.id}?library=${library.id}`,
 		`?found=tv-${show.id}#/tv/${show.id}?library=${library.id}`,
 		`?found=watchlist-${entry.id}#/watchlist?library=${library.id}&item=${entry.id}`,
+		`?found=movie-${plain.id}#/movies/${plain.id}?library=${library.id}`,
 	])
 
 	// From another app: the poster gets past the content security policy, the link opens the title.
@@ -175,4 +175,16 @@ test('flow 55: the lists ignore the case of umlauts too, with matching counts an
 	const titles = page.getByRole('main').getByRole('heading', { level: 3 })
 	await expect(titles).toHaveCount(2)
 	await expect(titles.filter({ hasText: 'Something else' })).toHaveCount(0)
+})
+
+test('flow 56: many matching movies do not hide shows and the watchlist', async ({ admin, library }) => {
+	const word = uniqueWord()
+	// NC 33 and 34 ignore the cursor and never show more than 25 results.
+	for (let i = 0; i < 30; i++) await admin.api.addMovie(library.id, { title: `${word} Movie ${i}` })
+	await admin.api.addSeries(library.id, { title: `${word} Show` })
+	await admin.api.addWatchlist(library.id, { title: `${word} Wish` })
+
+	const titles = (await search(admin.api, word)).map((e) => e.title)
+	expect(titles).toHaveLength(25)
+	expect(titles.slice(1, 3)).toEqual([`${word} Show`, `${word} Wish`])
 })

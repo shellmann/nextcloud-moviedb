@@ -131,12 +131,27 @@ class LibrarySearchProviderTest extends TestCase {
         $first = $this->search($provider, 'x', 3);
         $second = $this->search($provider, 'x', 3, 3);
 
-        $this->assertSame(['A', 'B', 'C'], array_column($first['entries'], 'title'));
+        $this->assertSame(['A', 'C', 'D'], array_column($first['entries'], 'title'));
+        $this->assertSame('Watchlist · TV show', $first['entries'][2]['subline']);
         $this->assertTrue($first['isPaginated']);
         $this->assertSame(3, $first['cursor']);
-        $this->assertSame(['D'], array_column($second['entries'], 'title'));
-        $this->assertSame('Watchlist · TV show', $second['entries'][0]['subline']);
+        $this->assertSame(['B'], array_column($second['entries'], 'title'));
         $this->assertFalse($second['isPaginated']);
+    }
+
+    /** NC 33 and 34 never show more than 25 results, whatever follows. */
+    public function testManyMoviesDoNotHideShowsAndTheWatchlist(): void {
+        $provider = $this->provider(
+            [$this->library(1, 'Mine')],
+            array_map(fn (int $i): array => $this->movie($i, "Movie $i"), range(1, 30)),
+            [['id' => '31', 'library_id' => '1', 'title' => 'Show', 'first_air_year' => '2001']],
+            [['id' => '32', 'library_id' => '1', 'title' => 'Wish', 'media_type' => 'movie', 'release_date' => null]],
+        );
+
+        $titles = array_column($this->search($provider, 'x', 25)['entries'], 'title');
+
+        $this->assertCount(25, $titles);
+        $this->assertSame(['Movie 1', 'Show', 'Wish', 'Movie 2'], array_slice($titles, 0, 4));
     }
 
     public function testAnEmptyTermFindsNothing(): void {

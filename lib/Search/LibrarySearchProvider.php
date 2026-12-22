@@ -19,8 +19,12 @@ use OCP\Search\SearchResult;
 use OCP\Search\SearchResultEntry;
 
 /**
- * The user's titles in Nextcloud's search: movies, then TV shows, then the
- * watchlist, from every library the user can access.
+ * The user's titles in Nextcloud's search, from every library the user can
+ * access: a movie, a TV show and a watchlist entry in turns.
+ *
+ * In turns because Nextcloud 33 and 34 ignore the cursor and never show more
+ * than 25 results of a provider: listed one kind after the other, 25 matching
+ * movies would hide every show and watchlist entry.
  */
 class LibrarySearchProvider implements IProvider {
     /** Allowed as an image source on every page by CspListener */
@@ -63,8 +67,8 @@ class LibrarySearchProvider implements IProvider {
         $offset = max(0, (int)$query->getCursor());
         $limit = max(1, $query->getLimit());
         // One more than the page shows, to know whether another page follows.
-        // Each kind has to deliver up to the end of the page, as the three are
-        // shown one after the other.
+        // Each kind has to deliver up to the end of the page, as one of them may
+        // fill it alone.
         $entries = $this->entries($libraries, $term, $offset + $limit + 1);
         $page = array_slice($entries, $offset, $limit);
 
@@ -103,9 +107,9 @@ class LibrarySearchProvider implements IProvider {
             );
         };
 
-        $entries = [];
+        $movies = $shows = $wishes = [];
         foreach ($this->movieMapper->searchByTitle($ids, $term, $max) as $row) {
-            $entries[] = $entry(
+            $movies[] = $entry(
                 $row,
                 [$this->l->t('Movie'), (string)$row['release_year']],
                 'movie',
@@ -113,7 +117,7 @@ class LibrarySearchProvider implements IProvider {
             );
         }
         foreach ($this->seriesMapper->searchByTitle($ids, $term, $max) as $row) {
-            $entries[] = $entry(
+            $shows[] = $entry(
                 $row,
                 [$this->l->t('TV show'), (string)$row['first_air_year']],
                 'tv',
@@ -121,7 +125,7 @@ class LibrarySearchProvider implements IProvider {
             );
         }
         foreach ($this->watchlistMapper->searchByTitle($ids, $term, $max) as $row) {
-            $entries[] = $entry(
+            $wishes[] = $entry(
                 $row,
                 [
                     $this->l->t('Watchlist'),
@@ -133,6 +137,24 @@ class LibrarySearchProvider implements IProvider {
             );
         }
 
+        return $this->inTurns($movies, $shows, $wishes);
+    }
+
+    /**
+     * The first of each list, then the second of each, and so on.
+     *
+     * @param list<SearchResultEntry> ...$lists
+     * @return list<SearchResultEntry>
+     */
+    private function inTurns(array ...$lists): array {
+        $entries = [];
+        for ($i = 0, $longest = max(array_map('count', $lists)); $i < $longest; $i++) {
+            foreach ($lists as $list) {
+                if (isset($list[$i])) {
+                    $entries[] = $list[$i];
+                }
+            }
+        }
         return $entries;
     }
 }
