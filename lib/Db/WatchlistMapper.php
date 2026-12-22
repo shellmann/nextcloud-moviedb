@@ -400,4 +400,35 @@ class WatchlistMapper extends QBMapper {
             ->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
         $qb->executeStatement();
     }
+
+    /**
+     * Title search across libraries, for Nextcloud's search.
+     *
+     * @param int[] $libraryIds libraries the user can access
+     * @return list<array<string, mixed>> id, library_id, title, media_type, release_date
+     */
+    public function searchByTitle(array $libraryIds, string $term, int $limit): array {
+        if ($libraryIds === []) {
+            return [];
+        }
+        $qb = $this->db->getQueryBuilder();
+        $like = $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($term) . '%');
+
+        $qb->select('id', 'library_id', 'title', 'media_type', 'release_date', 'poster_path')
+            ->from($this->getTableName())
+            ->where($qb->expr()->in('library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)))
+            ->andWhere($qb->expr()->iLike('title', $like))
+            ->orderBy('title')
+            ->addOrderBy('id')
+            ->setMaxResults($limit);
+
+        $result = $qb->executeQuery();
+        $rows = [];
+        while ($row = $result->fetch()) {
+            $rows[] = $row;
+        }
+        $result->closeCursor();
+
+        return $rows;
+    }
 }

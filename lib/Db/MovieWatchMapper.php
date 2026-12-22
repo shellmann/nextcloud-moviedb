@@ -36,6 +36,37 @@ class MovieWatchMapper extends QBMapper {
     }
 
     /**
+     * The movie viewings the user logged on a day, with the movie's title.
+     * Watches of TV shows have no movie_id and drop out through the join.
+     *
+     * @param int[] $libraryIds libraries the user can access
+     * @return list<array<string, mixed>> movie_id, library_id, title, rating
+     */
+    public function findMoviesWatchedOn(string $userId, string $date, array $libraryIds): array {
+        if ($libraryIds === []) {
+            return [];
+        }
+        $qb = $this->db->getQueryBuilder();
+
+        $qb->select('w.movie_id', 'w.library_id', 'm.title', 'w.rating')
+            ->from($this->getTableName(), 'w')
+            ->innerJoin('w', 'moviedb_movies', 'm', $qb->expr()->eq('w.movie_id', 'm.id'))
+            ->where($qb->expr()->eq('w.user_id', $qb->createNamedParameter($userId)))
+            ->andWhere($qb->expr()->eq('w.watched_at', $qb->createNamedParameter($date)))
+            ->andWhere($qb->expr()->in('w.library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)))
+            ->orderBy('w.id');
+
+        $result = $qb->executeQuery();
+        $rows = [];
+        while ($row = $result->fetch()) {
+            $rows[] = $row;
+        }
+        $result->closeCursor();
+
+        return $rows;
+    }
+
+    /**
      * @return MovieWatch[]
      */
     public function findByMovie(int $movieId, int $libraryId): array {

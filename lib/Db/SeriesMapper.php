@@ -363,4 +363,38 @@ class SeriesMapper extends QBMapper {
 
         return $this->findEntities($qb);
     }
+
+    /**
+     * Title search across libraries, for Nextcloud's search.
+     *
+     * @param int[] $libraryIds libraries the user can access
+     * @return list<array<string, mixed>> id, library_id, title, first_air_year
+     */
+    public function searchByTitle(array $libraryIds, string $term, int $limit): array {
+        if ($libraryIds === []) {
+            return [];
+        }
+        $qb = $this->db->getQueryBuilder();
+        $like = $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($term) . '%');
+
+        $qb->select('id', 'library_id', 'title', 'first_air_year', 'poster_path')
+            ->from($this->getTableName())
+            ->where($qb->expr()->in('library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)))
+            ->andWhere($qb->expr()->orX(
+                $qb->expr()->iLike('title', $like),
+                $qb->expr()->iLike('original_title', $like),
+            ))
+            ->orderBy('title')
+            ->addOrderBy('id')
+            ->setMaxResults($limit);
+
+        $result = $qb->executeQuery();
+        $rows = [];
+        while ($row = $result->fetch()) {
+            $rows[] = $row;
+        }
+        $result->closeCursor();
+
+        return $rows;
+    }
 }

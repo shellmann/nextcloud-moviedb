@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-Security fixes go into the latest minor release and ship as a new patch release (for example 1.15.1). Please update to the latest version before you report an issue.
+Security fixes go into the latest minor release and ship as a new patch release (for example 1.16.1). Please update to the latest version before you report an issue.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.15.x  | :white_check_mark: |
-| < 1.15  | :x:                |
+| 1.16.x  | :white_check_mark: |
+| < 1.16  | :x:                |
 
 ## Reporting a Vulnerability
 

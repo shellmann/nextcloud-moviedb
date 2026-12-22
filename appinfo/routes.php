@@ -69,6 +69,9 @@ return [
         ['name' => 'movie_watch#update',  'url' => '/api/movies/{movieId}/watches/{watchId}', 'verb' => 'PUT'],
         ['name' => 'movie_watch#destroy', 'url' => '/api/movies/{movieId}/watches/{watchId}', 'verb' => 'DELETE'],
 
+        // What the user watched on a day, also for other apps (e.g. a diary)
+        ['name' => 'watched#show', 'url' => '/api/watched/{date}', 'verb' => 'GET', 'requirements' => ['date' => '\d{4}-\d{2}-\d{2}']],
+
         // Statistics
         ['name' => 'stats#overview', 'url' => '/api/stats', 'verb' => 'GET'],
         ['name' => 'stats#byYear', 'url' => '/api/stats/years', 'verb' => 'GET'],

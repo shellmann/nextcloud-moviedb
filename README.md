@@ -29,6 +29,7 @@ Track all the movies and TV shows you've watched with rich metadata from TMDB.
 - **Coming up & always up to date**: The dashboard lists the shows you are up to date on whose next episode airs soon; new seasons and episodes come in from TMDB by themselves, or with "Update from TMDB" on the show page
 - **Never miss an episode**: Nextcloud notifications when an episode airs or a watchlist title comes out, and a read-only "MovieDB – Upcoming" calendar in the Calendar app and on synced devices; both can be switched off per user
 - **More show details**: Type, network (with its logo), TMDB score and cast on the TV show page, and when it was last synced with TMDB
+- **Nextcloud search**: Find your movies, TV shows and watchlist titles with the search at the top of every Nextcloud page
 - **Trailer and where to watch**: A "Play trailer" link and the streaming services that offer the title in your country (chosen under **Settings → Country**; "Automatic" uses the country of your TMDB language, e.g. `de-DE` → Germany) on the movie and TV show pages and behind a button on every watchlist entry; fetched from TMDB when you open a page or the button and kept for 12 hours
 - **Rewatch Support**: Log multiple viewings with separate ratings, platforms, and dates
 - **TMDB Integration**: Automatically fetch movie and TV posters, cast, plot, and episode data
@@ -187,6 +188,7 @@ The web interface talks to a JSON API under `/apps/moviedb/api/`. Every request 
 |------|-----------|
 | Movies | `GET/POST /api/movies`, `GET/PUT/DELETE /api/movies/{id}`, `PUT/DELETE /api/movies/{movieId}/watches/{watchId}` |
 | TV shows | `GET/POST /api/series`, `GET/PUT/DELETE /api/series/{id}`, `GET /api/series/{id}/episodes`, `GET /api/series/continue`, `GET /api/series/upcoming`, `POST /api/series/{id}/refresh` |
+| Watched on a day | `GET /api/watched/{date}` (across your libraries; other apps may rely on it) |
 | Watchlist | `GET/POST /api/watchlist`, `GET /api/watchlist/random`, `POST /api/watchlist/{id}/watched` |
 | Platforms | `GET/POST /api/platforms`, `PUT/DELETE /api/platforms/{id}` |
 | Statistics | `GET /api/stats`, `GET /api/stats/years`, `/platforms`, `/genres`, `/recent`, `/top-rated` |

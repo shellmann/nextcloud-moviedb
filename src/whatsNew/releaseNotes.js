@@ -18,6 +18,14 @@ import { translate as t } from '@nextcloud/l10n'
 export function releaseNotes() {
 	return [
 		{
+			version: '1.16.0',
+			rateInAppStore: true,
+			items: [
+				t('moviedb', 'Search at the top of Nextcloud now finds your movies, TV shows and watchlist titles, in all your libraries.'),
+				t('moviedb', 'Other apps, such as a diary app, can now ask MovieDB what you watched on a day.'),
+			],
+		},
+		{
 			version: '1.15.0',
 			rateInAppStore: true,
 			items: [
