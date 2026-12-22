@@ -46,11 +46,10 @@ trait SearchesTitles {
             $qb->andWhere($qb->expr()->eq($alias . 'id', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)));
             return;
         }
-        // Nextcloud allows 1000 values per list
-        $qb->andWhere($qb->expr()->orX(...array_map(
-            static fn (array $chunk) => $qb->expr()->in($alias . 'id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)),
-            array_chunk($ids, 1000),
-        )));
+        // Written into the query, not bound: every bound value counts against
+        // SQLite's limit per statement, 999 before SQLite 3.32. Safe, as they
+        // are integers.
+        $qb->andWhere($qb->expr()->in($alias . 'id', $qb->createFunction(implode(',', $ids))));
     }
 
     /**

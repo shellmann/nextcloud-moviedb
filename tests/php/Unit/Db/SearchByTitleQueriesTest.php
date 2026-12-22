@@ -91,8 +91,24 @@ class SearchByTitleQueriesTest extends TestCase {
             ];
 
             $this->assertSame(2, (new $class($db))->countAll(1, ['search' => 'mäd']), $class);
-            $this->assertContains([4, 6], $this->rec->params, $class);
+            $this->assertStringContainsString('IN (4,6)', $this->rec->executed[1], $class);
             $this->assertStringNotContainsString('ILIKE', $this->rec->executed[1], $class);
+        }
+    }
+
+    /** Older SQLite versions allow 999 bound values in a statement. */
+    public function testSqliteListSearchBindsNoValuePerMatch(): void {
+        foreach ([MovieMapper::class, SeriesMapper::class, WatchlistMapper::class] as $class) {
+            $db = $this->db(IDBConnection::PLATFORM_SQLITE);
+            $this->rec->resultSets = [
+                array_map(static fn (int $id): array => ['id' => $id, 'title' => 'Mädchen'], range(1, 1500)),
+                [['count' => '1500']],
+            ];
+
+            (new $class($db))->countAll(1, ['search' => 'mäd']);
+
+            $this->assertLessThan(10, count($this->rec->params, COUNT_RECURSIVE), $class);
+            $this->assertStringContainsString(',1499,1500)', $this->rec->executed[1], $class);
         }
     }
 
