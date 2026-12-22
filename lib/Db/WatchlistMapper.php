@@ -47,7 +47,7 @@ class WatchlistMapper extends QBMapper {
             ->from($this->getTableName())
             ->where($qb->expr()->eq('library_id', $qb->createNamedParameter($libraryId, IQueryBuilder::PARAM_INT)));
 
-        $this->applyFilters($qb, $filters);
+        $this->applyFilters($qb, $libraryId, $filters);
 
         // Sorting
         $sortField = $filters['sort'] ?? 'priority';
@@ -72,7 +72,7 @@ class WatchlistMapper extends QBMapper {
             ->from($this->getTableName())
             ->where($qb->expr()->eq('library_id', $qb->createNamedParameter($libraryId, IQueryBuilder::PARAM_INT)));
 
-        $this->applyFilters($qb, $filters);
+        $this->applyFilters($qb, $libraryId, $filters);
 
         $result = $qb->executeQuery();
         $row = $result->fetch();
@@ -87,10 +87,9 @@ class WatchlistMapper extends QBMapper {
      * Keys: search, mediaType, genre (TMDB genre id), minPriority (priority >= n),
      * excludeId (skip one item — used by "spin again" in the random picker).
      */
-    private function applyFilters(IQueryBuilder $qb, array $filters): void {
+    private function applyFilters(IQueryBuilder $qb, int $libraryId, array $filters): void {
         if (!empty($filters['search'])) {
-            $qb->andWhere($qb->expr()->iLike('title',
-                $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($filters['search']) . '%')));
+            $this->filterByTitle($qb, '', $libraryId, $filters['search']);
         }
 
         if (!empty($filters['mediaType'])) {

@@ -153,8 +153,7 @@ class SeriesMapper extends QBMapper {
                 $qb->createNamedParameter((int)$filters['year'], IQueryBuilder::PARAM_INT)));
         }
         if (!empty($filters['search'])) {
-            $qb->andWhere($qb->expr()->iLike('m.title',
-                $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($filters['search']) . '%')));
+            $this->filterByTitle($qb, 'm.', $libraryId, $filters['search']);
         }
         if (!empty($filters['watchStatus'])) {
             $this->applyWatchStatus($qb, (string)$filters['watchStatus'], $libraryId, $filters['today'] ?? (new \DateTime())->format('Y-m-d'));

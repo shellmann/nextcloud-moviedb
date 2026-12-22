@@ -80,4 +80,40 @@ class SearchByTitleQueriesTest extends TestCase {
 
         $this->assertStringContainsString('ILIKE', $this->rec->executed[0]);
     }
+
+    /** The list search pages and counts in the database, so it narrows by id. */
+    public function testSqliteListSearchNarrowsByTheMatchingIds(): void {
+        foreach ([MovieMapper::class, SeriesMapper::class, WatchlistMapper::class] as $class) {
+            $db = $this->db(IDBConnection::PLATFORM_SQLITE);
+            $this->rec->resultSets = [
+                [['id' => '4', 'title' => 'MÄDCHEN'], ['id' => '5', 'title' => 'Other'], ['id' => '6', 'title' => 'Mädchenjahre']],
+                [['count' => '2']],
+            ];
+
+            $this->assertSame(2, (new $class($db))->countAll(1, ['search' => 'mäd']), $class);
+            $this->assertContains([4, 6], $this->rec->params, $class);
+            $this->assertStringNotContainsString('ILIKE', $this->rec->executed[1], $class);
+        }
+    }
+
+    public function testSqliteListSearchWithoutAMatchFindsNothing(): void {
+        foreach ([MovieMapper::class, SeriesMapper::class, WatchlistMapper::class] as $class) {
+            $db = $this->db(IDBConnection::PLATFORM_SQLITE);
+            $this->rec->resultSets = [[['id' => '4', 'title' => 'Other']], [['count' => '0']]];
+
+            (new $class($db))->countAll(1, ['search' => 'ñ']);
+
+            $this->assertMatchesRegularExpression('/\\bid = /', $this->rec->executed[1], $class);
+            $this->assertContains(0, $this->rec->params, $class);
+        }
+    }
+
+    public function testOtherDatabasesSearchTheListWithLike(): void {
+        foreach ([MovieMapper::class, SeriesMapper::class, WatchlistMapper::class] as $class) {
+            (new $class($this->db()))->countAll(1, ['search' => 'mäd']);
+
+            $this->assertCount(1, $this->rec->executed, $class);
+            $this->assertStringContainsString('ILIKE', $this->rec->executed[0], $class);
+        }
+    }
 }

@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   logged on that day and the episodes marked as watched on it in the TV shows you added, from all libraries you can
   access. A shared library does not record who ticked an episode off.
 
+### Fixed
+- **Searching for umlauts and accents on SQLite**: the search in the movie, TV show and watchlist lists ignores the
+  case of these letters too, so "mäd" finds "MÄDCHEN".
+
 ## [1.15.0] - 2026-12-20
 
 ### Added

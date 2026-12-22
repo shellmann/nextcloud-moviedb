@@ -113,7 +113,7 @@ class MovieMapper extends QBMapper {
             )
             ->where($qb->expr()->eq('m.library_id', $libraryParam));
 
-        $this->applyFilters($qb, $filters);
+        $this->applyFilters($qb, $libraryId, $filters);
 
         $sortField = $filters['sort'] ?? 'date_watched';
         $sortDir = strtoupper($filters['dir'] ?? 'DESC') === 'ASC' ? 'ASC' : 'DESC';
@@ -142,7 +142,7 @@ class MovieMapper extends QBMapper {
             ->from($this->getTableName(), 'm')
             ->where($qb->expr()->eq('m.library_id', $qb->createNamedParameter($libraryId, IQueryBuilder::PARAM_INT)));
 
-        $this->applyFilters($qb, $filters);
+        $this->applyFilters($qb, $libraryId, $filters);
 
         $result = $qb->executeQuery();
         $row = $result->fetch();
@@ -154,7 +154,7 @@ class MovieMapper extends QBMapper {
     /**
      * Apply shared filter logic to a query builder.
      */
-    private function applyFilters(IQueryBuilder $qb, array $filters): void {
+    private function applyFilters(IQueryBuilder $qb, int $libraryId, array $filters): void {
         if (!empty($filters['genre'])) {
             $genreId = (int)$filters['genre'];
             // genre_ids is a JSON column; Postgres' json type has no LIKE operator,
@@ -190,8 +190,7 @@ class MovieMapper extends QBMapper {
             );
         }
         if (!empty($filters['search'])) {
-            $qb->andWhere($qb->expr()->iLike('m.title',
-                $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($filters['search']) . '%')));
+            $this->filterByTitle($qb, 'm.', $libraryId, $filters['search']);
         }
         if (isset($filters['favorite']) && $filters['favorite']) {
             $qb->andWhere($qb->expr()->eq('m.is_favorite', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)));

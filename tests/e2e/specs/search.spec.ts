@@ -1,7 +1,7 @@
 // Flows 51–53: MovieDB in Nextcloud's search and GET /api/watched/{date}
 // (wiki: nextcloud-moviedb-test-flows.md).
 import type { BrowserContext, Page } from '@playwright/test'
-import { expect, test, useLibrary, type Api } from '../helpers/fixtures'
+import { expect, openApp, test, useLibrary, type Api } from '../helpers/fixtures'
 import { hasTmdbKey } from '../helpers/env'
 import { importSeries, SHOWS } from '../helpers/seed'
 
@@ -146,4 +146,33 @@ test('flow 54: the search ignores the case of umlauts and accents, on every data
 	expect(await titles('mäd')).toEqual([`${word} MÄDCHEN`])
 	expect(await titles('über él')).toEqual([`${word} Über Élise`])
 	expect(await titles('öl')).toEqual([`${word} ÖL`])
+})
+
+test('flow 55: the lists ignore the case of umlauts too, with matching counts and pages', async ({ admin, library }) => {
+	const api = admin.api
+	await api.addMovie(library.id, { title: 'MÄDCHEN' })
+	await api.addMovie(library.id, { title: 'Mädchenjahre' })
+	await api.addMovie(library.id, { title: 'Something else' })
+	await api.addSeries(library.id, { title: 'ÜBER Uns' })
+	await api.addWatchlist(library.id, { title: 'ÖL' })
+
+	const list = (path: string, term: string, extra = '') =>
+		api.get(`/${path}?libraryId=${library.id}&search=${encodeURIComponent(term)}${extra}`)
+
+	const second = await list('movies', 'mäd', '&limit=1&page=2&sort=title&dir=ASC')
+	expect([second.total, second.totalPages, second.movies.length]).toEqual([2, 2, 1])
+	expect((await list('movies', 'mäd')).movies.map((m: any) => m.title).sort()).toEqual(['MÄDCHEN', 'Mädchenjahre'])
+	expect((await list('series', 'über')).series.map((s: any) => s.title)).toEqual(['ÜBER Uns'])
+	const wishes = await list('watchlist', 'öl')
+	expect([wishes.items.map((i: any) => i.title), wishes.total, wishes.totalUnfiltered]).toEqual([['ÖL'], 1, 1])
+	// (Not "ñ" alone: MariaDB's collation takes it for an "n".)
+	expect((await list('movies', 'qqñ')).total).toBe(0)
+
+	// And on the page itself.
+	const { page } = admin
+	await openApp(page, '/movies')
+	await page.getByRole('main').getByRole('textbox', { name: 'Search' }).fill('mäd')
+	const titles = page.getByRole('main').getByRole('heading', { level: 3 })
+	await expect(titles).toHaveCount(2)
+	await expect(titles.filter({ hasText: 'Something else' })).toHaveCount(0)
 })
