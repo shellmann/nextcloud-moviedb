@@ -15,6 +15,7 @@ import SeriesList from './views/SeriesList.vue'
 import Settings from './views/Settings.vue'
 import Watchlist from './views/Watchlist.vue'
 import { resolveLibraryQuery } from './utils/libraryLink.js'
+import { removeSearchMarker } from './utils/searchLink.js'
 
 const routes = [
 	{
@@ -97,6 +98,9 @@ const routes = [
 		component: Libraries,
 	},
 ]
+
+// Links from Nextcloud's search carry a marker that must not stay in the address.
+removeSearchMarker()
 
 const router = createRouter({
 	history: createWebHashHistory('/apps/moviedb/'),

@@ -632,6 +632,8 @@ OC.L10N.register(
         "Find it under Settings → Import / Export, or follow the link on the add pages.": "Vous le trouverez dans Paramètres → Importer / Exporter, ou via le lien sur les pages d’ajout.",
         "Every date field has a Today button.": "Chaque champ de date a un bouton « Aujourd'hui ».",
         "Episodes remember the day you watched them: choose it when you mark a season or a whole show, and change it with the pencil next to an episode.": "Les épisodes retiennent le jour où vous les avez vus : choisissez-le en marquant une saison ou une série entière, et modifiez-le avec le crayon à côté d'un épisode.",
-        "Choose your country under Settings: it decides which streaming offers you see and which release date the films you add to the watchlist get.": "Choisissez votre pays dans les Paramètres : il détermine les offres de streaming affichées et la date de sortie des films que vous ajoutez à votre liste À voir."
+        "Choose your country under Settings: it decides which streaming offers you see and which release date the films you add to the watchlist get.": "Choisissez votre pays dans les Paramètres : il détermine les offres de streaming affichées et la date de sortie des films que vous ajoutez à votre liste À voir.",
+        "Search at the top of Nextcloud now finds your movies, TV shows and watchlist titles, in all your libraries.": "La recherche en haut de Nextcloud trouve désormais vos films, séries et titres de la liste À voir, dans toutes vos bibliothèques.",
+        "Other apps, such as a diary app, can now ask MovieDB what you watched on a day.": "D'autres applications, comme un journal intime, peuvent désormais demander à MovieDB ce que vous avez regardé un jour donné."
     },
 "nplurals=2; plural=(n > 1);");

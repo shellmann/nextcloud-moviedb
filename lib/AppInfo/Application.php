@@ -8,6 +8,7 @@ use OCA\MovieDB\Calendar\UpcomingCalendarProvider;
 use OCA\MovieDB\Listener\CspListener;
 use OCA\MovieDB\Listener\UserDeletedListener;
 use OCA\MovieDB\Notification\Notifier;
+use OCA\MovieDB\Search\LibrarySearchProvider;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -40,6 +41,9 @@ class Application extends App implements IBootstrap {
 
         // Nextcloud notifications about released episodes and watchlist titles
         $context->registerNotifierService(Notifier::class);
+
+        // Movies, TV shows and the watchlist in Nextcloud's search
+        $context->registerSearchProvider(LibrarySearchProvider::class);
     }
 
     public function boot(IBootContext $context): void {

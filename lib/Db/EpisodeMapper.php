@@ -83,6 +83,43 @@ class EpisodeMapper extends QBMapper {
     }
 
     /**
+     * Episodes marked as watched on a day, of the shows the user added. A shared
+     * library does not record who ticked an episode off.
+     *
+     * @param int[] $libraryIds libraries the user can access
+     * @return list<array<string, mixed>> series_id, library_id, title, season_number, episode_number
+     */
+    public function findWatchedOn(string $userId, string $date, array $libraryIds): array {
+        if ($libraryIds === []) {
+            return [];
+        }
+        $qb = $this->db->getQueryBuilder();
+
+        $qb->select('e.series_id', 's.library_id', 's.title', 'e.season_number', 'e.episode_number')
+            ->from($this->getTableName(), 'e')
+            ->innerJoin('e', 'moviedb_series', 's', $qb->expr()->eq('e.series_id', 's.id'))
+            ->where($qb->expr()->eq('s.user_id', $qb->createNamedParameter($userId)))
+            ->andWhere($qb->expr()->eq('e.watched', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
+            ->andWhere($qb->expr()->eq('e.watched_at', $qb->createNamedParameter($date)))
+            ->andWhere($qb->expr()->in('s.library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)))
+            ->orderBy('s.title')
+            ->addOrderBy('e.series_id')
+            ->addOrderBy('e.season_number')
+            ->addOrderBy('e.episode_number');
+        // No row limit: marking a long show as watched dates hundreds of episodes
+        // at once, and a cut-off would silently drop the shows sorted after it.
+
+        $result = $qb->executeQuery();
+        $rows = [];
+        while ($row = $result->fetch()) {
+            $rows[] = $row;
+        }
+        $result->closeCursor();
+
+        return $rows;
+    }
+
+    /**
      * Bulk-delete all episodes of a series. Ownership is verified by the caller
      * (SeriesService) before invoking this.
      */

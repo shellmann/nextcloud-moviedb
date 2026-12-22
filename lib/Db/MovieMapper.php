@@ -13,6 +13,8 @@ use OCP\IDBConnection;
  * @extends QBMapper<Movie>
  */
 class MovieMapper extends QBMapper {
+    use SearchesTitles;
+
 
     /**
      * Explicit list of columns that back a Movie entity property.
@@ -111,7 +113,7 @@ class MovieMapper extends QBMapper {
             )
             ->where($qb->expr()->eq('m.library_id', $libraryParam));
 
-        $this->applyFilters($qb, $filters);
+        $this->applyFilters($qb, $libraryId, $filters);
 
         $sortField = $filters['sort'] ?? 'date_watched';
         $sortDir = strtoupper($filters['dir'] ?? 'DESC') === 'ASC' ? 'ASC' : 'DESC';
@@ -140,7 +142,7 @@ class MovieMapper extends QBMapper {
             ->from($this->getTableName(), 'm')
             ->where($qb->expr()->eq('m.library_id', $qb->createNamedParameter($libraryId, IQueryBuilder::PARAM_INT)));
 
-        $this->applyFilters($qb, $filters);
+        $this->applyFilters($qb, $libraryId, $filters);
 
         $result = $qb->executeQuery();
         $row = $result->fetch();
@@ -152,7 +154,7 @@ class MovieMapper extends QBMapper {
     /**
      * Apply shared filter logic to a query builder.
      */
-    private function applyFilters(IQueryBuilder $qb, array $filters): void {
+    private function applyFilters(IQueryBuilder $qb, int $libraryId, array $filters): void {
         if (!empty($filters['genre'])) {
             $genreId = (int)$filters['genre'];
             // genre_ids is a JSON column; Postgres' json type has no LIKE operator,
@@ -188,8 +190,7 @@ class MovieMapper extends QBMapper {
             );
         }
         if (!empty($filters['search'])) {
-            $qb->andWhere($qb->expr()->iLike('m.title',
-                $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($filters['search']) . '%')));
+            $this->filterByTitle($qb, 'm.', $libraryId, $filters['search']);
         }
         if (isset($filters['favorite']) && $filters['favorite']) {
             $qb->andWhere($qb->expr()->eq('m.is_favorite', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)));
@@ -239,5 +240,25 @@ class MovieMapper extends QBMapper {
 
         $qb->executeStatement();
     }
-}
 
+    /**
+     * Title search across libraries, for Nextcloud's search.
+     *
+     * @param int[] $libraryIds libraries the user can access
+     * @return list<array<string, mixed>> id, library_id, title, release_year
+     */
+    public function searchByTitle(array $libraryIds, string $term, int $limit): array {
+        if ($libraryIds === []) {
+            return [];
+        }
+        $qb = $this->db->getQueryBuilder();
+
+        $qb->select('id', 'library_id', 'title', 'original_title', 'release_year', 'poster_path')
+            ->from($this->getTableName())
+            ->where($qb->expr()->in('library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)))
+            ->orderBy('title')
+            ->addOrderBy('id');
+
+        return $this->rowsWithTitle($qb, ['title', 'original_title'], $term, $limit);
+    }
+}

@@ -13,6 +13,8 @@ use OCP\IDBConnection;
  * @extends QBMapper<WatchlistItem>
  */
 class WatchlistMapper extends QBMapper {
+    use SearchesTitles;
+
 
     public function __construct(IDBConnection $db) {
         parent::__construct($db, 'moviedb_watchlist', WatchlistItem::class);
@@ -45,7 +47,7 @@ class WatchlistMapper extends QBMapper {
             ->from($this->getTableName())
             ->where($qb->expr()->eq('library_id', $qb->createNamedParameter($libraryId, IQueryBuilder::PARAM_INT)));
 
-        $this->applyFilters($qb, $filters);
+        $this->applyFilters($qb, $libraryId, $filters);
 
         // Sorting
         $sortField = $filters['sort'] ?? 'priority';
@@ -70,7 +72,7 @@ class WatchlistMapper extends QBMapper {
             ->from($this->getTableName())
             ->where($qb->expr()->eq('library_id', $qb->createNamedParameter($libraryId, IQueryBuilder::PARAM_INT)));
 
-        $this->applyFilters($qb, $filters);
+        $this->applyFilters($qb, $libraryId, $filters);
 
         $result = $qb->executeQuery();
         $row = $result->fetch();
@@ -85,10 +87,9 @@ class WatchlistMapper extends QBMapper {
      * Keys: search, mediaType, genre (TMDB genre id), minPriority (priority >= n),
      * excludeId (skip one item — used by "spin again" in the random picker).
      */
-    private function applyFilters(IQueryBuilder $qb, array $filters): void {
+    private function applyFilters(IQueryBuilder $qb, int $libraryId, array $filters): void {
         if (!empty($filters['search'])) {
-            $qb->andWhere($qb->expr()->iLike('title',
-                $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($filters['search']) . '%')));
+            $this->filterByTitle($qb, '', $libraryId, $filters['search']);
         }
 
         if (!empty($filters['mediaType'])) {
@@ -399,5 +400,26 @@ class WatchlistMapper extends QBMapper {
             ->set('release_notified_at', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
             ->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
         $qb->executeStatement();
+    }
+
+    /**
+     * Title search across libraries, for Nextcloud's search.
+     *
+     * @param int[] $libraryIds libraries the user can access
+     * @return list<array<string, mixed>> id, library_id, title, media_type, release_date
+     */
+    public function searchByTitle(array $libraryIds, string $term, int $limit): array {
+        if ($libraryIds === []) {
+            return [];
+        }
+        $qb = $this->db->getQueryBuilder();
+
+        $qb->select('id', 'library_id', 'title', 'media_type', 'release_date', 'poster_path')
+            ->from($this->getTableName())
+            ->where($qb->expr()->in('library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)))
+            ->orderBy('title')
+            ->addOrderBy('id');
+
+        return $this->rowsWithTitle($qb, ['title'], $term, $limit);
     }
 }

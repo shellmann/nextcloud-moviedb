@@ -13,6 +13,8 @@ use OCP\IDBConnection;
  * @extends QBMapper<Series>
  */
 class SeriesMapper extends QBMapper {
+    use SearchesTitles;
+
 
     /**
      * Explicit column allow-list (same reasoning as MovieMapper): the latest-watch
@@ -151,8 +153,7 @@ class SeriesMapper extends QBMapper {
                 $qb->createNamedParameter((int)$filters['year'], IQueryBuilder::PARAM_INT)));
         }
         if (!empty($filters['search'])) {
-            $qb->andWhere($qb->expr()->iLike('m.title',
-                $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($filters['search']) . '%')));
+            $this->filterByTitle($qb, 'm.', $libraryId, $filters['search']);
         }
         if (!empty($filters['watchStatus'])) {
             $this->applyWatchStatus($qb, (string)$filters['watchStatus'], $libraryId, $filters['today'] ?? (new \DateTime())->format('Y-m-d'));
@@ -362,5 +363,26 @@ class SeriesMapper extends QBMapper {
             ->setMaxResults($limit);
 
         return $this->findEntities($qb);
+    }
+
+    /**
+     * Title search across libraries, for Nextcloud's search.
+     *
+     * @param int[] $libraryIds libraries the user can access
+     * @return list<array<string, mixed>> id, library_id, title, first_air_year
+     */
+    public function searchByTitle(array $libraryIds, string $term, int $limit): array {
+        if ($libraryIds === []) {
+            return [];
+        }
+        $qb = $this->db->getQueryBuilder();
+
+        $qb->select('id', 'library_id', 'title', 'original_title', 'first_air_year', 'poster_path')
+            ->from($this->getTableName())
+            ->where($qb->expr()->in('library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)))
+            ->orderBy('title')
+            ->addOrderBy('id');
+
+        return $this->rowsWithTitle($qb, ['title', 'original_title'], $term, $limit);
     }
 }

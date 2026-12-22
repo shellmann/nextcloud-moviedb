@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-22
+
+### Added
+- **Your titles in Nextcloud's search**: the search at the top of every Nextcloud page finds movies, TV shows and
+  watchlist entries of all libraries you can access, also by their original title (movies and TV shows), and opens
+  them in MovieDB. Titles with a TMDB poster show it; your browser then loads it from TMDB, as inside the app.
+- **What you watched on a day, for other apps**: `GET /apps/moviedb/api/watched/{date}` returns the movies you
+  logged on that day and the episodes marked as watched on it in the TV shows you added, from all libraries you can
+  access. A shared library does not record who ticked an episode off.
+
+### Fixed
+- **Searching for umlauts and accents on SQLite**: the search in the movie, TV show and watchlist lists ignores the
+  case of these letters too, so "mäd" finds "MÄDCHEN".
+
 ## [1.15.0] - 2026-12-20
 
 ### Added

@@ -457,6 +457,7 @@ namespace OCP\AppFramework\Bootstrap {
     interface IRegistrationContext {
         public function registerCalendarProvider(string $class): void;
         public function registerNotifierService(string $notifierClass): void;
+        public function registerSearchProvider(string $class): void;
     }
     interface IBootContext {}
 }
@@ -533,5 +534,51 @@ namespace OCP\BackgroundJob {
         }
 
         abstract protected function run($argument);
+    }
+}
+
+namespace OCP\Search {
+    interface ISearchQuery {
+        public function getTerm(): string;
+        public function getLimit(): int;
+        public function getCursor();
+    }
+    interface IProvider {
+        public function getId(): string;
+        public function getName(): string;
+        public function getOrder(string $route, array $routeParameters): int;
+        public function search(\OCP\IUser $user, ISearchQuery $query): SearchResult;
+    }
+    class SearchResultEntry implements \JsonSerializable {
+        public function __construct(
+            private string $thumbnailUrl,
+            private string $title,
+            private string $subline,
+            private string $resourceUrl,
+            private string $icon = '',
+            private bool $rounded = false,
+        ) {
+        }
+        public function jsonSerialize(): array {
+            return get_object_vars($this);
+        }
+    }
+    final class SearchResult implements \JsonSerializable {
+        private function __construct(
+            private string $name,
+            private bool $isPaginated,
+            private array $entries,
+            private mixed $cursor,
+        ) {
+        }
+        public static function complete(string $name, array $entries): self {
+            return new self($name, false, $entries, null);
+        }
+        public static function paginated(string $name, array $entries, $cursor): self {
+            return new self($name, true, $entries, $cursor);
+        }
+        public function jsonSerialize(): array {
+            return get_object_vars($this);
+        }
     }
 }
