@@ -13,6 +13,8 @@ use OCP\IDBConnection;
  * @extends QBMapper<WatchlistItem>
  */
 class WatchlistMapper extends QBMapper {
+    use SearchesTitles;
+
 
     public function __construct(IDBConnection $db) {
         parent::__construct($db, 'moviedb_watchlist', WatchlistItem::class);
@@ -412,23 +414,13 @@ class WatchlistMapper extends QBMapper {
             return [];
         }
         $qb = $this->db->getQueryBuilder();
-        $like = $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($term) . '%');
 
         $qb->select('id', 'library_id', 'title', 'media_type', 'release_date', 'poster_path')
             ->from($this->getTableName())
             ->where($qb->expr()->in('library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)))
-            ->andWhere($qb->expr()->iLike('title', $like))
             ->orderBy('title')
-            ->addOrderBy('id')
-            ->setMaxResults($limit);
+            ->addOrderBy('id');
 
-        $result = $qb->executeQuery();
-        $rows = [];
-        while ($row = $result->fetch()) {
-            $rows[] = $row;
-        }
-        $result->closeCursor();
-
-        return $rows;
+        return $this->rowsWithTitle($qb, ['title'], $term, $limit);
     }
 }

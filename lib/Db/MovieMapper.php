@@ -13,6 +13,8 @@ use OCP\IDBConnection;
  * @extends QBMapper<Movie>
  */
 class MovieMapper extends QBMapper {
+    use SearchesTitles;
+
 
     /**
      * Explicit list of columns that back a Movie entity property.
@@ -251,26 +253,13 @@ class MovieMapper extends QBMapper {
             return [];
         }
         $qb = $this->db->getQueryBuilder();
-        $like = $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($term) . '%');
 
-        $qb->select('id', 'library_id', 'title', 'release_year', 'poster_path')
+        $qb->select('id', 'library_id', 'title', 'original_title', 'release_year', 'poster_path')
             ->from($this->getTableName())
             ->where($qb->expr()->in('library_id', $qb->createNamedParameter($libraryIds, IQueryBuilder::PARAM_INT_ARRAY)))
-            ->andWhere($qb->expr()->orX(
-                $qb->expr()->iLike('title', $like),
-                $qb->expr()->iLike('original_title', $like),
-            ))
             ->orderBy('title')
-            ->addOrderBy('id')
-            ->setMaxResults($limit);
+            ->addOrderBy('id');
 
-        $result = $qb->executeQuery();
-        $rows = [];
-        while ($row = $result->fetch()) {
-            $rows[] = $row;
-        }
-        $result->closeCursor();
-
-        return $rows;
+        return $this->rowsWithTitle($qb, ['title', 'original_title'], $term, $limit);
     }
 }

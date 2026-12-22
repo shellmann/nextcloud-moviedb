@@ -14,9 +14,10 @@ use OCP\IDBConnection;
 class SearchByTitleQueriesTest extends TestCase {
     private SqlRecording $rec;
 
-    private function db(): IDBConnection {
+    private function db(string $provider = IDBConnection::PLATFORM_MYSQL): IDBConnection {
         $this->rec = new SqlRecording();
         $db = $this->createStub(IDBConnection::class);
+        $db->method('getDatabaseProvider')->willReturn($provider);
         $db->method('getQueryBuilder')->willReturnCallback(fn () => new SqlRecordingQB($this->rec));
         $db->method('escapeLikeParameter')->willReturnCallback(
             static fn (string $term): string => addcslashes($term, '\\_%'),
@@ -53,5 +54,30 @@ class SearchByTitleQueriesTest extends TestCase {
             $this->assertSame([], (new $class($db))->searchByTitle([], 'x', 6), $class);
             $this->assertSame([], $this->rec->executed, $class);
         }
+    }
+
+    /** SQLite's LIKE would not find "MÄDCHEN" for "mäd". */
+    public function testSqliteComparesOtherThanAsciiLettersItself(): void {
+        foreach ([MovieMapper::class, SeriesMapper::class, WatchlistMapper::class] as $class) {
+            $db = $this->db(IDBConnection::PLATFORM_SQLITE);
+            $this->rec->resultSets = [[
+                ['id' => 1, 'title' => 'Das MÄDCHEN', 'original_title' => null],
+                ['id' => 2, 'title' => 'Something else', 'original_title' => null],
+                ['id' => 3, 'title' => 'Mädchen Amick', 'original_title' => null],
+                ['id' => 4, 'title' => 'Mädchenjahre', 'original_title' => null],
+            ]];
+
+            $rows = (new $class($db))->searchByTitle([1], 'mäd', 2);
+
+            $this->assertSame([1, 3], array_column($rows, 'id'), $class);
+            $this->assertStringNotContainsString('ILIKE', $this->rec->executed[0], $class);
+            $this->assertStringNotContainsString('LIMIT', $this->rec->executed[0], $class);
+        }
+    }
+
+    public function testSqliteLeavesAsciiTermsToTheDatabase(): void {
+        (new MovieMapper($this->db(IDBConnection::PLATFORM_SQLITE)))->searchByTitle([1], 'mad', 2);
+
+        $this->assertStringContainsString('ILIKE', $this->rec->executed[0]);
     }
 }

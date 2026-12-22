@@ -24,7 +24,12 @@ class WatchedController extends AuthenticatedController {
         parent::__construct(Application::APP_ID, $request, $userSession);
     }
 
-    /** Movies and episodes the user watched on a day (Y-m-d) */
+    /**
+     * Movies and episodes the user watched on a day (Y-m-d).
+     *
+     * Like the whole API, a logged-in call needs Nextcloud's request token or
+     * the header `OCS-APIRequest: true` (CSRF protection).
+     */
     #[NoAdminRequired]
     public function show(string $date): JSONResponse {
         if ($error = $this->requireAuth()) {

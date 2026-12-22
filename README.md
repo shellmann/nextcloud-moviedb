@@ -188,7 +188,7 @@ The web interface talks to a JSON API under `/apps/moviedb/api/`. Every request 
 |------|-----------|
 | Movies | `GET/POST /api/movies`, `GET/PUT/DELETE /api/movies/{id}`, `PUT/DELETE /api/movies/{movieId}/watches/{watchId}` |
 | TV shows | `GET/POST /api/series`, `GET/PUT/DELETE /api/series/{id}`, `GET /api/series/{id}/episodes`, `GET /api/series/continue`, `GET /api/series/upcoming`, `POST /api/series/{id}/refresh` |
-| Watched on a day | `GET /api/watched/{date}` (across your libraries; other apps may rely on it) |
+| Watched on a day | `GET /api/watched/{date}` (`YYYY-MM-DD`, across your libraries; other apps may rely on it) |
 | Watchlist | `GET/POST /api/watchlist`, `GET /api/watchlist/random`, `POST /api/watchlist/{id}/watched` |
 | Platforms | `GET/POST /api/platforms`, `PUT/DELETE /api/platforms/{id}` |
 | Statistics | `GET /api/stats`, `GET /api/stats/years`, `/platforms`, `/genres`, `/recent`, `/top-rated` |
@@ -197,6 +197,12 @@ The web interface talks to a JSON API under `/apps/moviedb/api/`. Every request 
 | TMDB proxy | `GET /api/tmdb/search`, `GET /api/tmdb/series/search`, `GET /api/tmdb/movie/{tmdbId}`, `GET /api/tmdb/{movie|tv}/{tmdbId}/extras` |
 | Settings | `GET/PUT /api/settings` (per user), `PUT /api/admin/settings` (admin) |
 | Import / export | `GET /api/export`, `POST /api/import` (multipart field `file`) |
+
+Calls from outside the web interface log in with a session or an app password and send the header `OCS-APIRequest: true`. Without it (and without Nextcloud's request token) they are refused with status 412:
+
+```bash
+curl -u "USER:APP_PASSWORD" -H "OCS-APIRequest: true" https://cloud.example.com/apps/moviedb/api/watched/2026-12-22
+```
 
 [appinfo/routes.php](appinfo/routes.php) lists every route.
 

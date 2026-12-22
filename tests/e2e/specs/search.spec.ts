@@ -84,6 +84,15 @@ test('flow 51: the search finds every kind of title, with posters, and opens it'
 	await page.getByRole('link', { name: new RegExp(`${word} Show`) }).click()
 	await expect(page.getByRole('heading', { name: `${word} Show`, level: 2 })).toBeVisible()
 	await expect(page.getByRole('link', { name: new RegExp(`${word} Movie`) })).toBeHidden()
+
+	// The marker that made the page load is gone from the address.
+	await expect(page).not.toHaveURL(/found=/)
+
+	// The same result once more: the search closes again.
+	await searchInHeader(page, word)
+	await page.getByRole('link', { name: new RegExp(`${word} Show`) }).click()
+	await expect(page.getByRole('heading', { name: `${word} Show`, level: 2 })).toBeVisible()
+	await expect(page.getByRole('link', { name: new RegExp(`${word} Movie`) })).toBeHidden()
 })
 
 test('flow 52: the search shows shared libraries to their members only', async ({ admin, as, library }) => {
@@ -114,6 +123,9 @@ test('flow 53: what a user watched on a day', async ({ admin, as, library, reque
 	expect(await admin.api.status('GET', '/watched/2019-02-30')).toBe(400)
 	expect((await request.get(`/index.php/apps/moviedb/api/watched/${day}`, { headers: { 'OCS-APIREQUEST': 'true' } })).status()).toBe(401)
 
+	// A logged-in request needs the header, as everywhere in the API (CSRF protection).
+	expect((await admin.api.request.get(`/index.php/apps/moviedb/api/watched/${day}`)).status()).toBe(412)
+
 	// Episodes come from TMDB.
 	if (hasTmdbKey()) {
 		const show = await importSeries(admin.api, library.id, SHOWS.chernobyl)
@@ -122,4 +134,16 @@ test('flow 53: what a user watched on a day', async ({ admin, as, library, reque
 		expect(watched.map((w: any) => w.type)).toEqual(['movie', 'series'])
 		expect(watched[1].episodes).toEqual([1, 2, 3, 4, 5].map((episode) => ({ season: 1, episode })))
 	}
+})
+
+test('flow 54: the search ignores the case of umlauts and accents, on every database', async ({ admin, library }) => {
+	const word = uniqueWord()
+	await admin.api.addMovie(library.id, { title: `${word} MÄDCHEN` })
+	await admin.api.addSeries(library.id, { title: `${word} Über Élise` })
+	await admin.api.addWatchlist(library.id, { title: `${word} ÖL` })
+
+	const titles = async (term: string) => (await search(admin.api, `${word} ${term}`)).map((e) => e.title)
+	expect(await titles('mäd')).toEqual([`${word} MÄDCHEN`])
+	expect(await titles('über él')).toEqual([`${word} Über Élise`])
+	expect(await titles('öl')).toEqual([`${word} ÖL`])
 })

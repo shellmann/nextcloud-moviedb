@@ -95,9 +95,9 @@ class LibrarySearchProvider implements IProvider {
                 str_starts_with($poster, '/') ? self::POSTER_BASE_URL . $poster : '',
                 (string)$row['title'],
                 implode(' · ', array_filter($subline)),
-                // The query differs per result, so that the browser loads the
-                // page: a change of the #part alone would leave Nextcloud's
-                // search open on top of MovieDB.
+                // The query makes the browser load the page: a change of the
+                // #part alone would leave Nextcloud's search open on top of
+                // MovieDB. The app removes it once loaded (searchLink.js).
                 $base . '?found=' . $kind . '-' . (int)$row['id'] . '#' . $path,
                 $icon,
             );
