@@ -28,7 +28,7 @@
         "@nextcloud/l10n": "^3.4.0",
         "@nextcloud/router": "^3.1.0",
         "@nextcloud/vue": "^9.15.0",
-        "pinia": "^4.0.3",
+        "pinia": "^4.1.1",
         "vue": "^3.5.47",
         "vue-material-design-icons": "^5.3.1",
         "vue-router": "^5.7.2"
