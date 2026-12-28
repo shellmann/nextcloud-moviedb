@@ -2,10 +2,17 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import WatchlistPicker from '@/components/WatchlistPicker.vue'
+import api from '@/services/api.js'
 import { useWatchlistStore } from '@/stores/watchlist.js'
 
+vi.mock('@/services/api.js', () => ({ default: { getTmdbExtras: vi.fn() } }))
+
 vi.mock('@nextcloud/vue', () => ({
-	NcButton: { props: ['disabled'], emits: ['click'], template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>' },
+	NcButton: {
+		props: ['disabled', 'href'],
+		emits: ['click'],
+		template: '<a v-if="href" :href="href"><slot /></a><button v-else :disabled="disabled" @click="$emit(\'click\')"><slot /></button>',
+	},
 	NcCheckboxRadioSwitch: { props: ['modelValue', 'value'], template: '<div class="radio"><slot /></div>' },
 	NcRadioGroup: { props: ['modelValue', 'label'], template: '<fieldset class="radio-group"><slot /></fieldset>' },
 	NcRadioGroupButton: { props: ['value', 'label'], template: '<div class="radio">{{ label }}</div>' },
@@ -44,6 +51,7 @@ describe('WatchlistPicker', () => {
 		setActivePinia(createPinia())
 		store = useWatchlistStore()
 		vi.clearAllMocks()
+		api.getTmdbExtras.mockResolvedValue({ data: { trailer: null, watch: null } })
 	})
 
 	afterEach(() => {
@@ -223,5 +231,41 @@ describe('WatchlistPicker', () => {
 		await flushPromises()
 
 		expect(button(wrapper, 'Mark as Watched')).toBeUndefined()
+	})
+
+	async function spinOnce(entry) {
+		store.pickRandomSet = vi.fn().mockResolvedValue([entry])
+		const wrapper = mountPicker()
+		await flushPromises()
+		expect(api.getTmdbExtras).not.toHaveBeenCalled()
+		await button(wrapper, 'Spin the wheel').trigger('click')
+		await flushPromises()
+		return wrapper
+	}
+
+	it('offers the trailer and the TMDB page of the winner', async () => {
+		api.getTmdbExtras.mockResolvedValue({ data: { trailer: { url: 'https://youtu.be/x', site: 'YouTube' } } })
+		const wrapper = await spinOnce(item(1, { tmdbId: 42, mediaType: 'series' }))
+
+		expect(api.getTmdbExtras).toHaveBeenCalledWith('tv', '42', 'de-DE')
+		expect(wrapper.find('.picker-trailer').attributes('href')).toBe('https://youtu.be/x')
+		expect(wrapper.find('.picker-tmdb').attributes('href')).toBe('https://www.themoviedb.org/tv/42')
+	})
+
+	it('has no trailer or TMDB link for an entry without a TMDB id', async () => {
+		const wrapper = await spinOnce(item(1))
+
+		expect(wrapper.find('.picker-trailer').exists()).toBe(false)
+		expect(wrapper.find('.picker-tmdb').exists()).toBe(false)
+		expect(wrapper.find('.picker-show-entry').exists()).toBe(true)
+	})
+
+	it('emits showEntry with the winner and closes', async () => {
+		const wrapper = await spinOnce(item(7))
+
+		await wrapper.find('.picker-show-entry').trigger('click')
+
+		expect(wrapper.emitted('showEntry')[0][0].id).toBe(7)
+		expect(wrapper.emitted('update:open')[0]).toEqual([false])
 	})
 })
