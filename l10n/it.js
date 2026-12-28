@@ -636,6 +636,8 @@ OC.L10N.register(
         "Episodes remember the day you watched them: choose it when you mark a season or a whole show, and change it with the pencil next to an episode.": "Gli episodi ricordano il giorno in cui li hai visti: sceglilo quando segni una stagione o un'intera serie e cambialo con la matita accanto a un episodio.",
         "Choose your country under Settings: it decides which streaming offers you see and which release date the films you add to the watchlist get.": "Scegli il tuo paese nelle Impostazioni: decide quali offerte di streaming vedi e quale data di uscita ricevono i film che aggiungi alla lista da vedere.",
         "Search at the top of Nextcloud now finds your movies, TV shows and watchlist titles, in all your libraries.": "La ricerca in alto in Nextcloud ora trova i tuoi film, serie e titoli della lista da vedere, in tutte le tue librerie.",
-        "Other apps, such as a diary app, can now ask MovieDB what you watched on a day.": "Altre app, come un diario, ora possono chiedere a MovieDB che cosa hai visto in un dato giorno."
+        "Other apps, such as a diary app, can now ask MovieDB what you watched on a day.": "Altre app, come un diario, ora possono chiedere a MovieDB che cosa hai visto in un dato giorno.",
+        "“What should we watch tonight?” now leads on from its pick: play the trailer, open the title on TMDB or jump to it in your watchlist.": "«Cosa guardiamo stasera?» ora ti porta oltre il titolo scelto: guarda il trailer, aprilo su TMDB o vai alla sua voce nella lista da vedere.",
+        "Includes security updates for a bundled library.": "Include aggiornamenti di sicurezza per una libreria software integrata."
     },
 "nplurals=2; plural=(n != 1);");
