@@ -74,6 +74,36 @@
 							<p v-if="item.overview" class="picker-overview">
 								{{ item.overview }}
 							</p>
+							<div class="picker-links">
+								<NcButton
+									v-if="trailer"
+									class="picker-trailer"
+									:href="trailer.url"
+									target="_blank">
+									<template #icon>
+										<Play :size="20" />
+									</template>
+									{{ t('moviedb', 'Play trailer') }}
+									<span class="picker-sr-only">{{ t('moviedb', '(opens {site} in a new tab)', { site: trailer.site }) }}</span>
+								</NcButton>
+								<NcButton
+									v-if="tmdbUrl"
+									class="picker-tmdb"
+									:href="tmdbUrl"
+									target="_blank">
+									<template #icon>
+										<OpenInNew :size="20" />
+									</template>
+									{{ t('moviedb', 'Open on TMDB') }}
+									<span class="picker-sr-only">{{ t('moviedb', '(opens {site} in a new tab)', { site: 'TMDB' }) }}</span>
+								</NcButton>
+								<NcButton class="picker-show-entry" @click="showEntry">
+									<template #icon>
+										<PlaylistPlay :size="20" />
+									</template>
+									{{ t('moviedb', 'Show in watchlist') }}
+								</NcButton>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -102,13 +132,21 @@
 
 <script>
 import { NcButton, NcCheckboxRadioSwitch, NcDialog, NcLoadingIcon, NcRadioGroup, NcRadioGroupButton, NcSelect } from '@nextcloud/vue'
+import { ref } from 'vue'
 import FerrisWheel from 'vue-material-design-icons/FerrisWheel.vue'
+import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
+import Play from 'vue-material-design-icons/Play.vue'
+import PlaylistPlay from 'vue-material-design-icons/PlaylistPlay.vue'
 import WatchlistWheel from './WatchlistWheel.vue'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
+import { useTmdbExtras } from '../composables/useTmdbExtras.js'
 import { getGenreOptions, getPriorityOptions, MEDIA_TYPE } from '../constants.js'
+import { useSettingsStore } from '../stores/settings.js'
 import { useWatchlistStore } from '../stores/watchlist.js'
 
 const WHEEL_SEGMENTS = 8
+
+const tmdbType = (entry) => entry.mediaType === MEDIA_TYPE.SERIES ? 'tv' : 'movie'
 
 export default {
 	name: 'WatchlistPicker',
@@ -122,6 +160,9 @@ export default {
 		FerrisWheel,
 		NcLoadingIcon,
 		NcSelect,
+		OpenInNew,
+		Play,
+		PlaylistPlay,
 		WatchlistWheel,
 	},
 
@@ -130,11 +171,20 @@ export default {
 		canEdit: { type: Boolean, default: false },
 	},
 
-	emits: ['update:open', 'markWatched'],
+	emits: ['update:open', 'markWatched', 'showEntry'],
 
 	setup() {
 		const watchlistStore = useWatchlistStore()
-		return { watchlistStore }
+		const settingsStore = useSettingsStore()
+		// Trailer of the winner only: nothing is loaded for the titles on the wheel.
+		const winner = ref(null)
+		const { extras } = useTmdbExtras(
+			() => winner.value?.tmdbId
+				? { type: tmdbType(winner.value), tmdbId: winner.value.tmdbId }
+				: null,
+			() => settingsStore.defaultLanguage || 'en-US',
+		)
+		return { watchlistStore, winner, extras }
 	},
 
 	data() {
@@ -168,6 +218,16 @@ export default {
 			return [...byId.values()].sort((a, b) => a.label.localeCompare(b.label))
 		},
 
+		trailer() {
+			return this.item ? this.extras?.trailer || null : null
+		},
+
+		tmdbUrl() {
+			return this.item?.tmdbId
+				? `https://www.themoviedb.org/${tmdbType(this.item)}/${this.item.tmdbId}`
+				: ''
+		},
+
 		year() {
 			return this.item?.releaseDate ? String(this.item.releaseDate).slice(0, 4) : ''
 		},
@@ -186,6 +246,10 @@ export default {
 	},
 
 	watch: {
+		item(item) {
+			this.winner = item
+		},
+
 		open(isOpen) {
 			if (isOpen) {
 				this.item = null
@@ -261,6 +325,11 @@ export default {
 			await this.$refs.wheel?.spinTo(index)
 			this.spinning = false
 			this.item = this.items[index]
+		},
+
+		showEntry() {
+			this.$emit('showEntry', this.item)
+			this.$emit('update:open', false)
 		},
 
 		markWatched() {
@@ -390,6 +459,13 @@ export default {
 	-webkit-box-orient: vertical;
 	overflow: hidden;
 	margin: 0;
+}
+
+.picker-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 12px;
 }
 
 .picker-hint {

@@ -159,7 +159,8 @@
 		<WatchlistPicker
 			v-model:open="showPicker"
 			:canEdit="activeCanEdit"
-			@markWatched="openWatchedModal" />
+			@markWatched="openWatchedModal"
+			@showEntry="showEntry" />
 
 		<!-- Mark as Watched Modal -->
 		<NcModal v-if="showWatchedModal" @close="showWatchedModal = false">
@@ -477,6 +478,15 @@ export default {
 			const opener = this.watchOpener
 			this.watchOpener = null
 			this.$nextTick(() => opener?.isConnected && opener.focus())
+		},
+
+		/**
+		 * The wheel's winner, shown in the list: the same path as a `?item=` link.
+		 *
+		 * @param {object} item - Watchlist entry
+		 */
+		showEntry(item) {
+			this.$router.push({ name: 'watchlist', query: { item: item.id } })
 		},
 
 		async loadAndReveal() {

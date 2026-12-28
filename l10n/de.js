@@ -71,6 +71,8 @@ OC.L10N.register(
         "Show result": "Ergebnis anzeigen",
         "Showing your latest {shown} of {total} rounds. Your personal best counts all of them.": "Gezeigt werden deine letzten {shown} von {total} Runden. Dein persönlicher Rekord zählt alle.",
         "Spin again": "Nochmal drehen",
+        "Open on TMDB": "Auf TMDB öffnen",
+        "Show in watchlist": "In der Merkliste zeigen",
         "Spin the wheel": "Rad drehen",
         "Spinning the wheel": "Das Rad dreht sich",
         "Start quiz": "Quiz starten",
