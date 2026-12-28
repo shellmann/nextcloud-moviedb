@@ -96,10 +96,12 @@ test('flow 24: the watchlist picker', async ({ admin, as, library }) => {
 	const winner = await spin()
 	await expect(dialog.getByRole('link', { name: /Open on TMDB/ })).toHaveAttribute('href', /themoviedb\.org\/(movie|tv)\/9000\d\d$/)
 	await expectNoAxeViolations(page, { include: '[role="dialog"]' })
+	const historyLength = await page.evaluate(() => history.length)
 	await dialog.getByRole('button', { name: 'Show in watchlist' }).click()
 	await expect(dialog).toBeHidden()
 	const entry = page.locator('[id^="watchlist-item-"]', { hasText: winner })
 	await expect(entry).toBeFocused()
+	expect(await page.evaluate(() => history.length), 'no extra history entry').toBe(historyLength)
 
 	// A viewer sees no "Mark as Watched" in the picker.
 	await api.addMember(library.id, 'alice', false)

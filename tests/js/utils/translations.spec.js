@@ -15,7 +15,7 @@ describe('translation wrappers', () => {
 	it('forwards placeholder variables to translate', () => {
 		expect(translateText('moviedb', 'Page {page} of {total}', { page: 2, total: 4 }))
 			.toBe('Page 2 of 4')
-		expect(translate).toHaveBeenCalledWith('moviedb', 'Page {page} of {total}', { page: 2, total: 4 }, undefined, undefined)
+		expect(translate).toHaveBeenCalledWith('moviedb', 'Page {page} of {total}', { page: 2, total: 4 }, undefined)
 	})
 
 	it('forwards placeholder variables to translatePlural', () => {

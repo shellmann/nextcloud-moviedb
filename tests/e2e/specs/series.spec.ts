@@ -259,7 +259,10 @@ test('flow 37: with the setting off, a movie can be saved without a watch date',
 	try {
 		await openApp(page, '/settings')
 		await expect(page.getByRole('switch', { name: "Fill in today's date as the watch date" })).toBeChecked()
+		// The switch flips before it is saved: without waiting, the reload below can overtake the save.
+		const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/settings'))
 		await flipSwitch(page, "Fill in today's date as the watch date")
+		expect((await saved).ok()).toBe(true)
 
 		const movie = await api.addMovie(library.id, { ...INCEPTION, dateWatched: null })
 		await openApp(page, `/movies/${movie.id}`, { reload: true })

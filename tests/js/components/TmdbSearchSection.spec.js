@@ -205,7 +205,7 @@ describe('TmdbSearchSection checkbox label', () => {
 			global: {
 				stubs: { NcTextField: InputStub, NcButton: { template: '<button><slot /></button>' }, NcLoadingIcon: IconStub, NcCheckboxRadioSwitch: { template: '<div><slot /></div>' }, Magnify: IconStub },
 				// like @nextcloud/l10n: escapes unless escape: false
-				mocks: { t: (app, text, vars, count, options) => text.replace(/{(\w+)}/g, (m, k) => (options?.escape === false ? vars[k] : String(vars[k]).replace(/"/g, '&quot;'))) },
+				mocks: { t: (app, text, vars, options) => text.replace(/{(\w+)}/g, (m, k) => (options?.escape === false ? vars[k] : String(vars[k]).replace(/"/g, '&quot;'))) },
 			},
 		})
 		await wrapper.setData({ searchResults: [{ id: 5, title: 'Making "The Matrix"' }] })

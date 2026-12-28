@@ -73,7 +73,7 @@
 									type="checkbox"
 									:checked="selection.has(mediaType, item.id)"
 									:disabled="batchBusy"
-									:aria-label="t('moviedb', 'Select {title}', { title: getResultTitle(item) }, undefined, { escape: false })"
+									:aria-label="t('moviedb', 'Select {title}', { title: getResultTitle(item) }, { escape: false })"
 									@change="selection.toggle(mediaType, item)">
 								<span class="result-tick" aria-hidden="true" />
 							</label>

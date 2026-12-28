@@ -25,7 +25,7 @@
 
 		<template v-else>
 			<p v-if="libraryName" class="library-line">
-				{{ t('moviedb', 'The titles are added to the library “{name}”.', { name: libraryName }, undefined, { escape: false }) }}
+				{{ t('moviedb', 'The titles are added to the library “{name}”.', { name: libraryName }, { escape: false }) }}
 			</p>
 			<section class="import-section">
 				<p class="section-description">
@@ -104,7 +104,7 @@
 							v-model="row.checked"
 							:disabled="busy"
 							class="review-check">
-							<span class="visually-hidden">{{ t('moviedb', 'Add {title}', { title: titleOf(row.choice.item) }, undefined, { escape: false }) }}</span>
+							<span class="visually-hidden">{{ t('moviedb', 'Add {title}', { title: titleOf(row.choice.item) }, { escape: false }) }}</span>
 						</NcCheckboxRadioSwitch>
 						<img
 							v-if="row.choice.item.poster_path"
@@ -127,7 +127,7 @@
 						<select
 							v-if="row.alternatives.length > 1"
 							class="review-choice"
-							:aria-label="t('moviedb', 'Match for {text}', { text: sourceOf(row) }, undefined, { escape: false })"
+							:aria-label="t('moviedb', 'Match for {text}', { text: sourceOf(row) }, { escape: false })"
 							:disabled="busy"
 							:value="choiceKey(row.choice)"
 							@change="choose(row, $event.target.value)">

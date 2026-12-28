@@ -481,12 +481,13 @@ export default {
 		},
 
 		/**
-		 * The wheel's winner, shown in the list: the same path as a `?item=` link.
+		 * The wheel's winner, shown in the list: the same path as a `?item=` link. It replaces the
+		 * history entry, so Back still leaves the watchlist.
 		 *
 		 * @param {object} item - Watchlist entry
 		 */
 		showEntry(item) {
-			this.$router.push({ name: 'watchlist', query: { item: item.id } })
+			this.$router.replace({ name: 'watchlist', query: { item: item.id } })
 		},
 
 		async loadAndReveal() {
