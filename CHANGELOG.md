@@ -7,12 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-28
+
 ### Added
 - **Actions for the title the wheel picks** (#202): play its trailer, open it on TMDB or jump to its entry in the
   watchlist.
 
 ### Changed
-- Dependency updates, among them axios 1.23.0 (security fixes) and @nextcloud/l10n 4.
+- Dependency updates, among them @nextcloud/l10n 4, Vue 3.5.48 and Vue Router 5.7.7.
+
+### Security
+- axios 1.23.0 fixes two vulnerabilities in the bundled HTTP library (GHSA-6746-99mh-37fc, GHSA-26pv-57r2-4g6r).
 
 ## [1.16.0] - 2026-12-22
 

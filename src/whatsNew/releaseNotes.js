@@ -18,6 +18,14 @@ import { translate as t } from '@nextcloud/l10n'
 export function releaseNotes() {
 	return [
 		{
+			version: '1.17.0',
+			rateInAppStore: true,
+			items: [
+				t('moviedb', '“What should we watch tonight?” now leads on from its pick: play the trailer, open the title on TMDB or jump to it in your watchlist.'),
+				t('moviedb', 'Includes security updates for a bundled library.'),
+			],
+		},
+		{
 			version: '1.16.0',
 			rateInAppStore: true,
 			items: [
