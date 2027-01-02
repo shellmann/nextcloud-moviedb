@@ -53,7 +53,7 @@
         "terser-webpack-plugin": "^5.6.1",
         "vitest": "^5.1.2",
         "webpack": "^5.114.5",
-        "webpack-cli": "^6.0.1"
+        "webpack-cli": "^8.0.0"
     },
     "browserslist": [
         "extends @nextcloud/browserslist-config"
