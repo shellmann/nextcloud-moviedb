@@ -64,7 +64,8 @@ function withSavedFavorite(store, item, since, libraryId) {
  * @return {boolean}
  */
 function shownFavorite(store, id) {
-	const item = store.movies.find((x) => x.id === id) ?? (store.currentMovie?.id === id ? store.currentMovie : null)
+	// The open item first: the edit form was filled from it, a list entry may be older.
+	const item = store.currentMovie?.id === id ? store.currentMovie : store.movies.find((x) => x.id === id)
 	return Boolean(item?.isFavorite)
 }
 
@@ -279,7 +280,17 @@ export const useMoviesStore = defineStore('movies', {
 			return favoriteSaverFor(this).reconcile(items, since, libraryId, 'isFavorite')
 		},
 
-		async update(id, data) {
+		/**
+		 * Saves the edit form.
+		 *
+		 * @param {number} id - Movie ID
+		 * @param {object} data - Form data
+		 * @param {object} [options] - Options
+		 * @param {() => void} [options.onConflict] - Called instead of the error message when the
+		 *   movie's viewings changed since the form was loaded; nothing was saved then
+		 * @return {Promise<object|null>} The saved movie, null when it was not saved
+		 */
+		async update(id, data, { onConflict } = {}) {
 			try {
 				const libraryId = useLibrariesStore().activeLibraryId
 				const favoritesSince = favoriteSaverFor(this).version()
@@ -287,13 +298,17 @@ export const useMoviesStore = defineStore('movies', {
 				// clicks on the same title; the edit PUT never carries it (#136). The form always
 				// sends it: only a value that differs from what the title shows is a change.
 				const { isFavorite, ...fields } = data
-				const shown = shownFavorite(this, id)
-				const favoriteSaved = isFavorite !== undefined && Boolean(isFavorite) !== shown
-					? favoriteSaverFor(this).set(id, Boolean(isFavorite), shown, libraryId)
-					: Promise.resolve(true)
+				const itemId = Number(id) // the edit page passes the route's id, a string
+				const shown = shownFavorite(this, itemId)
 				const payload = libraryId !== null ? { ...fields, libraryId } : fields
 				const response = await api.updateMovie(id, payload)
-				await favoriteSaved // a failed favourite save has shown its own error
+				// Only after the rest was accepted: a rejected edit must change nothing.
+				// Heart clicks made meanwhile are newer and win.
+				const wanted = Boolean(isFavorite)
+				const favorites = favoriteSaverFor(this)
+				if (isFavorite !== undefined && wanted !== shown && !favorites.setSince(itemId, favoritesSince, libraryId)) {
+					await favorites.set(itemId, wanted, shownFavorite(this, itemId), libraryId) // shows its own error
+				}
 				const updatedMovie = withSavedFavorite(this, response.data.movie, favoritesSince, libraryId)
 				const index = this.movies.findIndex((m) => m.id === updatedMovie.id)
 				if (index !== -1) {
@@ -305,6 +320,10 @@ export const useMoviesStore = defineStore('movies', {
 				showSuccess(t('moviedb', 'Movie updated successfully.'))
 				return updatedMovie
 			} catch (error) {
+				if (error.response?.status === 409 && onConflict) {
+					onConflict()
+					return null
+				}
 				console.error('Failed to update movie:', error)
 				showError(t('moviedb', 'Failed to update movie. Please try again.'))
 				return null

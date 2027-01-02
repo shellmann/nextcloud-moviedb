@@ -37,8 +37,11 @@ test('keyboard: Tab moves from the tile heart to its title; Enter toggles; focus
 	await page.keyboard.press('Shift+Tab')
 	await expect(heart).toBeFocused()
 	const pressed = await heart.getAttribute('aria-pressed')
+	// Wait for the save, too: on SQLite it can lock the database while the library is deleted after the test.
+	const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/api/movies/'))
 	await page.keyboard.press('Enter')
 	await expect(heart).not.toHaveAttribute('aria-pressed', pressed ?? '')
+	await saved
 	// The focus ring is drawn on the tile or the heart's circle: something around the heart has an outline or box-shadow.
 	const ring = await heart.evaluate((el) => {
 		for (let node: Element | null = el; node; node = node.parentElement) {

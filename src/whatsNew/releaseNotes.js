@@ -22,6 +22,7 @@ export function releaseNotes() {
 			rateInAppStore: true,
 			items: [
 				t('moviedb', 'Every date field that may stay empty now has a “Clear” button, on your phone too.'),
+				t('moviedb', 'You can now edit every entry in a movie’s watch history, not just the latest.'),
 				t('moviedb', 'On phones, the search results for adding a title show two covers side by side.'),
 			],
 		},

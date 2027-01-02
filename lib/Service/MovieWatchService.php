@@ -28,20 +28,30 @@ class MovieWatchService {
      */
     public function findByMovie(int $movieId, int $libraryId): array {
         $watches = $this->mapper->findByMovie($movieId, $libraryId);
-        return array_map(function (MovieWatch $w) {
-            $data = $w->jsonSerialize();
-            $platformId = $w->getPlatformId();
-            if ($platformId !== null) {
-                try {
-                    $data['platformName'] = $this->platformMapper->find($platformId)->getName();
-                } catch (DoesNotExistException $e) {
-                    $data['platformName'] = null;
-                }
-            } else {
-                $data['platformName'] = null;
-            }
-            return $data;
-        }, $watches);
+        return array_map($this->withPlatformName(...), $watches);
+    }
+
+    /**
+     * A watch entry as the API returns it everywhere, with the name of its platform.
+     */
+    public function withPlatformName(MovieWatch $watch): array {
+        $data = $watch->jsonSerialize();
+        $data['platformName'] = $this->platformName($watch->getPlatformId());
+        return $data;
+    }
+
+    /**
+     * Name of a stored platform, also of another library member's own one.
+     */
+    public function platformName(?int $platformId): ?string {
+        if ($platformId === null) {
+            return null;
+        }
+        try {
+            return $this->platformMapper->find($platformId)->getName();
+        } catch (DoesNotExistException $e) {
+            return null; // deleted meanwhile
+        }
     }
 
     /**

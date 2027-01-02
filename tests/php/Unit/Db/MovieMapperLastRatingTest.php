@@ -45,7 +45,7 @@ class MovieMapperLastRatingTest extends TestCase {
         $this->mapper->findAll(1);
 
         $sub = $this->ratingSubquery();
-        $this->assertSame([['wr.watched_at', 'DESC'], ['wr.id', 'DESC']], $sub->orderBy);
+        $this->assertSame([['CASE WHEN wr.watched_at IS NULL THEN 1 ELSE 0 END', 'ASC'], ['wr.watched_at', 'DESC'], ['wr.id', 'DESC']], $sub->orderBy);
         $this->assertSame(1, $sub->maxResults);
         $this->assertContains('wr.movie_id = m.id', $sub->wheres);
     }

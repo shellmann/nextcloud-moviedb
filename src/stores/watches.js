@@ -6,6 +6,16 @@ import { useLibrariesStore } from './libraries.js'
 
 let latestFetch = 0
 
+/**
+ * The order the server uses: latest first, viewings without a date last.
+ *
+ * @param {Array<object>} watches - Viewings of one movie
+ * @return {Array<object>} Sorted copy
+ */
+function latestFirst(watches) {
+	return [...watches].sort((a, b) => (b.watchedAt ?? '').localeCompare(a.watchedAt ?? '') || b.id - a.id)
+}
+
 export const useWatchesStore = defineStore('watches', {
 	state: () => ({
 		/** @type {Array<object>} Watch history for the current movie */
@@ -47,7 +57,10 @@ export const useWatchesStore = defineStore('watches', {
 				const libraryId = useLibrariesStore().activeLibraryId
 				const payload = libraryId !== null ? { ...data, libraryId } : data
 				const response = await api.createWatch(movieId, payload)
-				this.watches.unshift(response.data.watch)
+				// Another movie may be open by now: its history must not get this viewing.
+				if (String(this.movieId) === String(movieId)) {
+					this.watches = latestFirst([response.data.watch, ...this.watches])
+				}
 				showSuccess(t('moviedb', 'Watch logged successfully.'))
 				return response.data.watch
 			} catch (error) {
@@ -65,7 +78,7 @@ export const useWatchesStore = defineStore('watches', {
 				const updated = response.data.watch
 				const index = this.watches.findIndex((w) => w.id === watchId)
 				if (index !== -1) {
-					this.watches.splice(index, 1, updated)
+					this.watches = latestFirst(this.watches.map((w) => w.id === watchId ? updated : w))
 				}
 				showSuccess(t('moviedb', 'Watch updated successfully.'))
 				return updated

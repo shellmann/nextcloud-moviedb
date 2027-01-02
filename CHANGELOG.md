@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.17.1] - 2027-01-02
 
 ### Added
+- **Edit any viewing**: every entry in a movie's watch history has an edit button for its date, rating and review.
+  Until now only the latest one could be changed, on the edit page.
 - **A "Clear" button on every date field that may stay empty**, next to "Today": add and edit movies and shows, mark a
   watchlist entry as watched and log another viewing. Some phones have no way to empty a date in their own date
   picker. (Discussion 151, thanks @drp4positive)
@@ -17,10 +19,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Two covers side by side on phones**: the search results for adding a movie or TV show, or adding to the watchlist,
   showed one cover per row on many phones. (Discussion 151, thanks @drp4positive)
+- Viewings without a date come last in the watch history on every database; on PostgreSQL they came first and
+  decided the rating shown on the movie's tile.
+- The edit page only ever changes the viewing it showed. When that one was removed meanwhile, or the first one logged,
+  nothing is saved: a note explains it, and saving again keeps your entries as a new viewing.
+- The edit pages only save the fields you changed, and no longer add English to a viewing without a language.
+- Another library member's platform shows on the edit pages and stays on a movie or TV show unless you clear it.
+- Unticking *Mark as Favorite* on the edit page of a movie or TV show was not saved.
+- *Log watch* keeps your entries when saving fails, and a double click no longer logs a viewing twice.
+- A failed save no longer changes the favourite, and the edit page can be saved again without losing your entries.
 - Accessibility: the year below a search result has enough contrast, and the rating stars in the *Log watch* dialog
   are large enough to tap.
 
 ### Changed
+- API: `PUT /api/series/{id}` no longer fills in today when it saves the first details of a show without `watchedAt`.
 - Updates of build and test tools (webpack, typescript-eslint, minimatch, glob, ws). They resolve the open security
   alerts for these packages, whose affected code the app itself never runs.
 

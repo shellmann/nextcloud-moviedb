@@ -82,6 +82,7 @@ describe('Watches Store', () => {
 		it('should prepend new watch to list', async () => {
 			const newWatch = { id: 3, movieId: 42, watchedAt: '2026-08-24', rating: 9 }
 			api.createWatch.mockResolvedValue({ data: { watch: newWatch } })
+			store.movieId = 42
 			store.watches = [{ id: 1, movieId: 42, watchedAt: '2025-01-01', rating: 7 }]
 
 			const result = await store.create(42, { watchedAt: '2026-08-24', rating: 9 })
@@ -89,6 +90,19 @@ describe('Watches Store', () => {
 			expect(result).toEqual(newWatch)
 			expect(store.watches[0]).toEqual(newWatch)
 			expect(store.watches).toHaveLength(2)
+		})
+
+		it('leaves the history of another movie opened meanwhile alone', async () => {
+			let answer
+			api.createWatch.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+			store.movieId = 42
+			const created = store.create(42, { rating: 9 })
+			store.movieId = 43
+			store.watches = [{ id: 7, movieId: 43 }]
+			answer({ data: { watch: { id: 3, movieId: 42, rating: 9 } } })
+
+			expect(await created).toEqual(expect.objectContaining({ id: 3 }))
+			expect(store.watches.map((w) => w.id)).toEqual([7])
 		})
 
 		it('should return null on failure', async () => {
@@ -110,6 +124,31 @@ describe('Watches Store', () => {
 			await store.update(42, 1, { rating: 8 })
 
 			expect(store.watches[0].rating).toBe(8)
+		})
+	})
+
+	// Without this, a viewing whose date was cleared kept its place until the next reload.
+	describe('order', () => {
+		const older = { id: 1, movieId: 42, watchedAt: '2024-06-15' }
+		const newer = { id: 2, movieId: 42, watchedAt: '2025-03-20' }
+
+		it('moves a viewing to the end when its date is cleared, and back when it is set again', async () => {
+			store.watches = [newer, older]
+			api.updateWatch.mockResolvedValueOnce({ data: { watch: { ...newer, watchedAt: null } } })
+			await store.update(42, 2, { watchedAt: null })
+			expect(store.watches.map((w) => w.id)).toEqual([1, 2])
+
+			api.updateWatch.mockResolvedValueOnce({ data: { watch: newer } })
+			await store.update(42, 2, { watchedAt: '2025-03-20' })
+			expect(store.watches.map((w) => w.id)).toEqual([2, 1])
+		})
+
+		it('puts a new viewing without a date last', async () => {
+			store.watches = [newer, older]
+			api.createWatch.mockResolvedValue({ data: { watch: { id: 3, movieId: 42, watchedAt: null } } })
+			store.movieId = 42
+			await store.create(42, {})
+			expect(store.watches.map((w) => w.id)).toEqual([2, 1, 3])
 		})
 	})
 

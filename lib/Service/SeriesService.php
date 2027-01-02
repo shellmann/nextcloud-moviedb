@@ -505,7 +505,7 @@ class SeriesService {
      * Create or update the single series-level watch row (series_id set,
      * episode_id NULL) carrying the show's rating/platform/language/date.
      */
-    public function upsertSeriesWatch(int $seriesId, string $userId, int $libraryId, array $data): void {
+    public function upsertSeriesWatch(int $seriesId, string $userId, int $libraryId, array $data, bool $defaultToday = true): void {
         $watch = $this->watchMapper->findSeriesWatch($seriesId, $libraryId);
         $isNew = $watch === null;
         // Clearing fields of a show that has no watch row: nothing to store, and no
@@ -522,10 +522,12 @@ class SeriesService {
         }
 
         // A sent date wins, and an empty one means "no date" (#137: the Add form can start
-        // blank). Without the key the stored date stays; only a brand-new row gets today.
+        // blank). Without the key the stored date stays; only a brand-new row gets today,
+        // and not from an edit ($defaultToday = false), which leaves the key out when the
+        // date was not touched.
         if (array_key_exists('watchedAt', $data)) {
             $watch->setWatchedAt(DateValue::normalize($data['watchedAt']));
-        } elseif ($isNew) {
+        } elseif ($isNew && $defaultToday) {
             $watch->setWatchedAt((new DateTime())->format('Y-m-d'));
         }
         if (array_key_exists('rating', $data)) {
@@ -581,7 +583,7 @@ class SeriesService {
         // dedicated watch row, not on the series entity. Persist it if sent, a cleared
         // field (null) included, so the Edit form can remove the date (#137).
         if ($this->sendsWatchMetadata($data)) {
-            $this->upsertSeriesWatch($id, $series->getUserId(), $libraryId, $data);
+            $this->upsertSeriesWatch($id, $series->getUserId(), $libraryId, $data, false);
         }
 
         return $updated;

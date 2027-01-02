@@ -65,7 +65,8 @@ function withSavedFavorite(store, item, since, libraryId) {
  * @return {boolean}
  */
 function shownFavorite(store, id) {
-	const item = store.series.find((x) => x.id === id) ?? (store.currentSeries?.id === id ? store.currentSeries : null)
+	// The open item first: the edit form was filled from it, a list entry may be older.
+	const item = store.currentSeries?.id === id ? store.currentSeries : store.series.find((x) => x.id === id)
 	return Boolean(item?.isFavorite)
 }
 
@@ -343,13 +344,17 @@ export const useSeriesStore = defineStore('series', {
 				// clicks on the same title; the edit PUT never carries it (#136). The form always
 				// sends it: only a value that differs from what the title shows is a change.
 				const { isFavorite, ...fields } = data
-				const shown = shownFavorite(this, id)
-				const favoriteSaved = isFavorite !== undefined && Boolean(isFavorite) !== shown
-					? favoriteSaverFor(this).set(id, Boolean(isFavorite), shown, libraryId)
-					: Promise.resolve(true)
+				const itemId = Number(id) // the edit page passes the route's id, a string
+				const shown = shownFavorite(this, itemId)
 				const payload = libraryId !== null ? { ...fields, libraryId } : fields
 				const response = await api.updateSeries(id, payload)
-				await favoriteSaved // a failed favourite save has shown its own error
+				// Only after the rest was accepted: a rejected edit must change nothing.
+				// Heart clicks made meanwhile are newer and win.
+				const wanted = Boolean(isFavorite)
+				const favorites = favoriteSaverFor(this)
+				if (isFavorite !== undefined && wanted !== shown && !favorites.setSince(itemId, favoritesSince, libraryId)) {
+					await favorites.set(itemId, wanted, shownFavorite(this, itemId), libraryId) // shows its own error
+				}
 				const updated = withSavedFavorite(this, response.data.series, favoritesSince, libraryId)
 				const index = this.series.findIndex((s) => s.id === updated.id)
 				if (index !== -1) {

@@ -62,4 +62,44 @@ describe('EditSeries', () => {
 		}
 		await expectNoAxeViolations(wrapper)
 	})
+
+	it("shows and keeps another member's platform, which is not in the list, unless it is cleared", async () => {
+		series.fetchOne = vi.fn(async () => { series.currentSeries = { id: 3, title: 'Fleabag', platformId: 42, platformName: 'Arthouse' } })
+		series.update = vi.fn(async () => null)
+		const wrapper = mountView()
+		await flushPromises()
+
+		expect(wrapper.vm.selectedPlatform).toEqual({ id: 42, label: 'Arthouse' })
+		await wrapper.vm.saveSeries()
+		expect(series.update.mock.calls[0][1]).not.toHaveProperty('platformId')
+
+		wrapper.vm.selectedPlatform = null
+		await wrapper.vm.saveSeries()
+		expect(series.update.mock.calls[1][1].platformId).toBeNull()
+	})
+
+	it('sends only the edited fields', async () => {
+		series.fetchOne = vi.fn(async () => { series.currentSeries = { id: 3, title: 'Fleabag', rating: 8, watchedAt: '2024-06-15', languageWatched: 'en', isFavorite: true } })
+		series.update = vi.fn(async () => null)
+		const wrapper = mountView()
+		await flushPromises()
+		wrapper.vm.formData.title = 'Fleabag 2'
+
+		await wrapper.vm.saveSeries()
+		expect(series.update).toHaveBeenCalledWith('3', { title: 'Fleabag 2', isFavorite: true })
+	})
+
+	it('never sends an untouched date, also not for a show without any details', async () => {
+		series.fetchOne = vi.fn(async () => { series.currentSeries = { id: 3, title: 'Fleabag', rating: null, watchedAt: null } })
+		series.update = vi.fn(async () => null)
+		const wrapper = mountView()
+		await flushPromises()
+		wrapper.vm.formData.title = 'Fleabag 2'
+		await wrapper.vm.saveSeries()
+		expect(series.update).toHaveBeenLastCalledWith('3', { title: 'Fleabag 2', isFavorite: false })
+
+		wrapper.vm.selectedRating = { id: 9 }
+		await wrapper.vm.saveSeries()
+		expect(series.update).toHaveBeenLastCalledWith('3', { title: 'Fleabag 2', rating: 9, isFavorite: false })
+	})
 })

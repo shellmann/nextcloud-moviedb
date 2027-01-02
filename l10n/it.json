@@ -232,6 +232,9 @@
 		"Library renamed successfully.": "Libreria rinominata con successo.",
 		"Log again": "Registra di nuovo",
 		"Log watch": "Registra visione",
+		"Edit viewing": "Modifica visione",
+		"Edit viewing: {date}": "Modifica visione: {date}",
+		"The viewings of this movie changed while you were editing, so nothing has been saved yet. Update again to save your rating, date and notes as a new viewing.": "Le visioni di questo film sono cambiate mentre lo modificavi, quindi non è stato ancora salvato nulla. Aggiorna di nuovo per salvare valutazione, data e note come nuova visione.",
 		"Mark as Favorite": "Segna come preferito",
 		"Mark as Watched": "Segna come visto",
 		"Mark movies as favorite from the movie detail page.": "Segna i film come preferiti dalla pagina di dettaglio.",
@@ -364,6 +367,7 @@
 		"Type": "Tipo",
 		"Unaired": "Non trasmesso",
 		"Unknown date": "Data sconosciuta",
+		"Unknown platform": "Piattaforma sconosciuta",
 		"Up next": "Prossimo",
 		"Update Movie": "Aggiorna film",
 		"Update TV Show": "Aggiorna serie TV",
@@ -640,7 +644,8 @@
 		"“What should we watch tonight?” now leads on from its pick: play the trailer, open the title on TMDB or jump to it in your watchlist.": "«Cosa guardiamo stasera?» ora ti porta oltre il titolo scelto: guarda il trailer, aprilo su TMDB o vai alla sua voce nella lista da vedere.",
 		"Includes security updates for a bundled library.": "Include aggiornamenti di sicurezza per una libreria software integrata.",
 		"Every date field that may stay empty now has a “Clear” button, on your phone too.": "Ogni campo data che può restare vuoto ha ora un pulsante «Cancella», anche sul telefono.",
-		"On phones, the search results for adding a title show two covers side by side.": "Sul telefono, i risultati della ricerca quando aggiungi un titolo mostrano due locandine affiancate."
+		"On phones, the search results for adding a title show two covers side by side.": "Sul telefono, i risultati della ricerca quando aggiungi un titolo mostrano due locandine affiancate.",
+		"You can now edit every entry in a movie’s watch history, not just the latest.": "Ora puoi modificare ogni visione nella cronologia di un film, non solo l’ultima."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

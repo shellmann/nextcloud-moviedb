@@ -865,6 +865,19 @@ class SeriesServiceTest extends TestCase {
         ]);
     }
 
+    public function testUpdateWithoutADateLeavesANewWatchRowUndated(): void {
+        // The edit form leaves out an untouched date: the first rating is no "watched today"
+        $series = $this->makeSeries(1);
+        $this->mapper->method('find')->willReturn($series);
+        $this->mapper->method('update')->willReturnArgument(0);
+        $this->watchMapper = $this->createMock(MovieWatchMapper::class);
+        $this->watchMapper->method('findSeriesWatch')->willReturn(null);
+        $this->watchMapper->expects($this->once())->method('insert')
+            ->with($this->callback(fn (MovieWatch $w) => $w->getRating() === 9 && $w->getWatchedAt() === null));
+
+        $this->service()->update(1, self::LIBRARY_ID, ['rating' => 9]);
+    }
+
     public function testUpdateWithoutMetadataDoesNotTouchWatchRow(): void {
         $this->stubSummary(mock: true);
         $seriesId = 1;

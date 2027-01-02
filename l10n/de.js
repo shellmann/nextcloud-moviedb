@@ -233,6 +233,9 @@ OC.L10N.register(
         "Library renamed successfully.": "Bibliothek erfolgreich umbenannt.",
         "Log again": "Erneut eintragen",
         "Log watch": "Schauen eintragen",
+        "Edit viewing": "Eintrag bearbeiten",
+        "Edit viewing: {date}": "Eintrag bearbeiten: {date}",
+        "The viewings of this movie changed while you were editing, so nothing has been saved yet. Update again to save your rating, date and notes as a new viewing.": "Die Einträge dieses Films haben sich geändert, während du ihn bearbeitet hast. Es wurde noch nichts gespeichert. Aktualisiere noch einmal, um Bewertung, Datum und Notizen als neuen Eintrag zu speichern.",
         "Mark as Favorite": "Als Favorit markieren",
         "Mark as Watched": "Als gesehen markieren",
         "Mark movies as favorite from the movie detail page.": "Markiere Filme als Favorit auf der Filmdetailseite.",
@@ -365,6 +368,7 @@ OC.L10N.register(
         "Type": "Typ",
         "Unaired": "Nicht ausgestrahlt",
         "Unknown date": "Unbekanntes Datum",
+        "Unknown platform": "Unbekannte Plattform",
         "Up next": "Als Nächstes",
         "Update Movie": "Film aktualisieren",
         "Update TV Show": "Serie aktualisieren",
@@ -641,6 +645,7 @@ OC.L10N.register(
         "“What should we watch tonight?” now leads on from its pick: play the trailer, open the title on TMDB or jump to it in your watchlist.": "„Was schauen wir heute Abend?“ führt jetzt vom ausgewählten Titel weiter: Trailer abspielen, den Titel auf TMDB öffnen oder zu ihm in der Merkliste springen.",
         "Includes security updates for a bundled library.": "Enthält Sicherheitsupdates für eine mitgelieferte Programmbibliothek.",
         "Every date field that may stay empty now has a “Clear” button, on your phone too.": "Jedes Datumsfeld, das leer bleiben darf, hat jetzt eine Schaltfläche „Leeren“, auch auf dem Smartphone.",
-        "On phones, the search results for adding a title show two covers side by side.": "Auf dem Smartphone zeigen die Suchergebnisse beim Hinzufügen zwei Cover nebeneinander."
+        "On phones, the search results for adding a title show two covers side by side.": "Auf dem Smartphone zeigen die Suchergebnisse beim Hinzufügen zwei Cover nebeneinander.",
+        "You can now edit every entry in a movie’s watch history, not just the latest.": "Du kannst jetzt jeden Eintrag im Verlauf eines Films bearbeiten, nicht nur den neuesten."
     },
 "nplurals=2; plural=(n != 1);");

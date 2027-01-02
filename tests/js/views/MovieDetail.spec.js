@@ -59,6 +59,132 @@ describe('MovieDetail log watch dialog', () => {
 	})
 })
 
+describe('MovieDetail edit viewing', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		const libraries = useLibrariesStore()
+		libraries.libraries = [{ id: 1, name: 'Personal', isPersonal: true, role: 'owner', permissionEdit: true }]
+		libraries.activeLibraryId = 1
+		libraries.whenReady = vi.fn().mockResolvedValue()
+	})
+
+	const viewings = () => [
+		{ id: 1, watchedAt: '2024-06-15', rating: 9, review: 'First' },
+		{ id: 2, watchedAt: null, rating: 7, review: null },
+	]
+	const dialog = { NcDialog: { props: ['open', 'name'], template: '<div v-if="open" class="dialog"><h2>{{ name }}</h2><slot /><slot name="actions" /></div>' } }
+	const press = (wrapper, name) => wrapper.findAll('.dialog button').find((b) => b.text() === name).trigger('click')
+
+	it('sets the date of a viewing without one, not that of the latest', async () => {
+		const wrapper = await mountDetail(viewings(), undefined, {}, dialog)
+		const store = useWatchesStore()
+		store.update = vi.fn().mockResolvedValue({})
+		await wrapper.findAll('.watch-entry')[1].find('button').trigger('click')
+
+		expect(wrapper.find('.dialog h2').text()).toBe('Edit viewing')
+		expect(wrapper.find('input[type="date"]').element.value).toBe('')
+		await wrapper.find('input[type="date"]').setValue('2025-03-20')
+		await press(wrapper, 'Save')
+		await flushPromises()
+		expect(store.update).toHaveBeenCalledWith('5', 2, { watchedAt: '2025-03-20' }) // nothing else
+		expect(wrapper.find('.dialog').exists()).toBe(false)
+	})
+
+	it('keeps the dialog open when saving fails', async () => {
+		const wrapper = await mountDetail(viewings(), undefined, {}, dialog)
+		useWatchesStore().update = vi.fn().mockResolvedValue(null)
+		await wrapper.findAll('.watch-entry')[0].find('button').trigger('click')
+		await wrapper.find('textarea').setValue('Changed')
+		await press(wrapper, 'Save')
+		await flushPromises()
+		expect(wrapper.find('.dialog').exists()).toBe(true)
+	})
+
+	it.each([
+		['succeeds', {}],
+		['fails', null],
+	])('a slow save that %s leaves a dialog opened meanwhile alone', async (name, result) => {
+		const wrapper = await mountDetail(viewings(), undefined, {}, dialog)
+		const store = useWatchesStore()
+		let answer
+		store.update = vi.fn().mockImplementationOnce(() => new Promise((resolve) => { answer = resolve })).mockResolvedValue({})
+		await wrapper.findAll('.watch-entry')[0].find('button').trigger('click')
+		await wrapper.find('textarea').setValue('Slow')
+		await press(wrapper, 'Save')
+		await press(wrapper, 'Save') // a double click
+		expect(store.update).toHaveBeenCalledTimes(1)
+		await press(wrapper, 'Cancel')
+
+		await wrapper.findAll('.watch-entry')[1].find('button').trigger('click')
+		await wrapper.find('textarea').setValue('My draft')
+		answer(result)
+		await flushPromises()
+		expect(wrapper.find('.dialog h2').text()).toBe('Edit viewing')
+		expect(wrapper.find('textarea').element.value).toBe('My draft')
+
+		await press(wrapper, 'Save')
+		await flushPromises()
+		expect(store.update).toHaveBeenLastCalledWith('5', 2, { review: 'My draft' })
+		expect(wrapper.find('.dialog').exists()).toBe(false)
+	})
+
+	it('a new viewing starts empty while the last one is still being saved, and survives its answer', async () => {
+		const wrapper = await mountDetail(viewings(), undefined, {}, dialog)
+		const store = useWatchesStore()
+		const logAgain = () => wrapper.findAll('button').find((b) => b.text() === 'Log again').trigger('click')
+		let answer
+		store.create = vi.fn(() => new Promise((resolve) => { answer = resolve }))
+		await logAgain()
+		await wrapper.find('textarea').setValue('First')
+		await press(wrapper, 'Save')
+		await press(wrapper, 'Cancel')
+
+		await logAgain()
+		expect(wrapper.find('textarea').element.value).toBe('')
+		await wrapper.find('textarea').setValue('Second')
+		answer({})
+		await flushPromises()
+		expect(wrapper.find('textarea').element.value).toBe('Second')
+	})
+
+	it('keeps the entries of a new viewing when saving fails', async () => {
+		const wrapper = await mountDetail(viewings(), undefined, {}, dialog)
+		useWatchesStore().create = vi.fn().mockResolvedValue(null)
+		await wrapper.findAll('button').find((b) => b.text() === 'Log again').trigger('click')
+		await wrapper.find('textarea').setValue('Long text')
+		await press(wrapper, 'Save')
+		await flushPromises()
+		expect(wrapper.find('textarea').element.value).toBe('Long text')
+	})
+
+	it('saves nothing when nothing was changed', async () => {
+		const wrapper = await mountDetail(viewings(), undefined, {}, dialog)
+		const store = useWatchesStore()
+		store.update = vi.fn()
+		await wrapper.findAll('.watch-entry')[0].find('button').trigger('click')
+		await press(wrapper, 'Save')
+		await flushPromises()
+		expect(store.update).not.toHaveBeenCalled()
+		expect(wrapper.find('.dialog').exists()).toBe(false)
+	})
+
+	it('starts empty for a new viewing after one was edited', async () => {
+		const wrapper = await mountDetail(viewings(), undefined, {}, dialog)
+		const store = useWatchesStore()
+		store.create = vi.fn().mockResolvedValue({})
+		store.update = vi.fn()
+		await wrapper.findAll('.watch-entry')[0].find('button').trigger('click')
+		await press(wrapper, 'Cancel')
+		await wrapper.findAll('button').find((b) => b.text() === 'Log again').trigger('click')
+
+		expect(wrapper.find('.dialog h2').text()).toBe('Log watch')
+		expect(wrapper.find('textarea').element.value).toBe('')
+		await press(wrapper, 'Save')
+		expect(store.create).toHaveBeenCalled()
+		expect(store.update).not.toHaveBeenCalled()
+	})
+})
+
 describe('MovieDetail watch history', () => {
 	beforeEach(() => {
 		setActivePinia(createPinia())

@@ -181,4 +181,88 @@ class MovieControllerUpdateTest extends TestCase {
 
         $this->controller->update(1);
     }
+
+    public function testUpdateChangesTheViewingTheFormShowed(): void {
+        $this->request->method('getParams')->willReturn(['rating' => 7, 'latestWatchId' => 10]);
+        $this->movieService->method('update')->willReturn($this->makeMovie());
+        // Meanwhile a later viewing was logged
+        $this->watchService->method('findRawByMovie')->willReturn([$this->makeWatch(20), $this->makeWatch(10)]);
+
+        $this->watchService->expects($this->once())
+            ->method('update')
+            ->with(10, self::LIBRARY_ID, $this->anything());
+
+        $this->assertEquals(Http::STATUS_OK, $this->controller->update(1)->getStatus());
+    }
+
+    public function testUpdateChangesNothingWhenTheShownViewingIsGone(): void {
+        $this->request->method('getParams')->willReturn(['title' => 'Inception', 'rating' => 7, 'latestWatchId' => 10]);
+        $this->watchService->method('findRawByMovie')->willReturn([$this->makeWatch(20)]);
+
+        // Saving the movie fields would turn the answer into a 400
+        $this->movieService->method('update')->willThrowException(new \LogicException('must not be saved'));
+        $this->watchService->expects($this->never())->method('update');
+        $this->watchService->expects($this->never())->method('create');
+
+        $this->assertEquals(Http::STATUS_CONFLICT, $this->controller->update(1)->getStatus());
+    }
+
+    public function testUpdateChangesNothingWhenTheFirstViewingWasLoggedMeanwhile(): void {
+        $this->request->method('getParams')->willReturn(['title' => 'Inception', 'rating' => 7, 'latestWatchId' => null]);
+        $this->watchService->method('findRawByMovie')->willReturn([$this->makeWatch(20)]);
+
+        $this->movieService->method('update')->willThrowException(new \LogicException('must not be saved'));
+        $this->watchService->expects($this->never())->method('update');
+        $this->watchService->expects($this->never())->method('create');
+
+        $this->assertEquals(Http::STATUS_CONFLICT, $this->controller->update(1)->getStatus());
+    }
+
+    public function testUpdateCreatesTheFirstViewingWhenTheFormShowedNone(): void {
+        $this->request->method('getParams')->willReturn(['rating' => 7, 'latestWatchId' => null]);
+        $this->movieService->method('update')->willReturn($this->makeMovie());
+        $this->watchService->method('findRawByMovie')->willReturn([]);
+
+        $this->watchService->expects($this->once())->method('create');
+
+        $this->assertEquals(Http::STATUS_OK, $this->controller->update(1)->getStatus());
+    }
+
+    public function testNewViewingIsAddedNextToTheOthers(): void {
+        $this->request->method('getParams')->willReturn(['rating' => 7, 'latestWatchId' => 10, 'newViewing' => true]);
+        $this->movieService->method('update')->willReturn($this->makeMovie());
+        $this->watchService->method('findRawByMovie')->willReturn([$this->makeWatch(20)]);
+
+        $this->watchService->expects($this->never())->method('update');
+        $this->watchService->expects($this->once())
+            ->method('create')
+            ->with(1, 'testuser', self::LIBRARY_ID, ['rating' => 7]);
+
+        $this->assertEquals(Http::STATUS_OK, $this->controller->update(1)->getStatus());
+    }
+
+    public function testNewViewingWithOnlyALanguageIsLogged(): void {
+        $this->request->method('getParams')->willReturn([
+            'rating' => null, 'review' => null, 'dateWatched' => null,
+            'platformId' => null, 'languageWatched' => 'de', 'latestWatchId' => null, 'newViewing' => true,
+        ]);
+        $this->movieService->method('update')->willReturn($this->makeMovie());
+        $this->watchService->method('findRawByMovie')->willReturn([$this->makeWatch(20)]);
+
+        $this->watchService->expects($this->never())->method('update');
+        $this->watchService->expects($this->once())
+            ->method('create')
+            ->with(1, 'testuser', self::LIBRARY_ID, $this->callback(fn($d) => $d['languageWatched'] === 'de'));
+
+        $this->assertEquals(Http::STATUS_OK, $this->controller->update(1)->getStatus());
+    }
+
+    public function testShowNamesThePlatformOfTheLatestViewing(): void {
+        // It can be another member's own platform, which the edit form does not know
+        $this->libraryService->method('resolveReadLibraryId')->willReturn(self::LIBRARY_ID);
+        $this->movieService->method('findWithLatestWatch')->willReturn(['id' => 1, 'platformId' => 42]);
+        $this->watchService->expects($this->once())->method('platformName')->with(42)->willReturn('Arthouse');
+
+        $this->assertSame('Arthouse', $this->controller->show(1)->getData()['movie']['platformName']);
+    }
 }

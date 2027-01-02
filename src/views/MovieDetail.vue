@@ -90,7 +90,7 @@
 					<div class="watch-history">
 						<div class="watch-history-header">
 							<h3>{{ t('moviedb', 'Watch history') }}</h3>
-							<NcButton v-if="activeCanEdit" @click="showLogDialog = true">
+							<NcButton v-if="activeCanEdit" @click="openLogDialog()">
 								<template #icon>
 									<Plus :size="20" />
 								</template>
@@ -113,14 +113,24 @@
 								<span v-if="watch.platformName || getPlatformName(watch.platformId)" class="watch-platform">{{ watch.platformName || getPlatformName(watch.platformId) }}</span>
 								<span v-if="watch.languageWatched" class="watch-language"><span aria-hidden="true">{{ getLanguageFlag(watch.languageWatched) }}</span> {{ getLanguageName(watch.languageWatched) }}</span>
 								<span v-if="watch.review" class="watch-review-indicator" :title="watch.review">💬</span>
-								<NcActions v-if="activeCanEdit && watches.length > 1">
-									<NcActionButton @click="deleteWatch(watch.id)">
+								<div v-if="activeCanEdit" class="watch-actions">
+									<NcButton
+										variant="tertiary"
+										:aria-label="t('moviedb', 'Edit viewing: {date}', { date: watch.watchedAt ? formatDate(watch.watchedAt) : t('moviedb', 'Unknown date') })"
+										@click="openLogDialog(watch)">
 										<template #icon>
-											<Delete :size="20" />
+											<Pencil :size="20" />
 										</template>
-										{{ t('moviedb', 'Delete') }}
-									</NcActionButton>
-								</NcActions>
+									</NcButton>
+									<NcActions v-if="watches.length > 1">
+										<NcActionButton @click="deleteWatch(watch.id)">
+											<template #icon>
+												<Delete :size="20" />
+											</template>
+											{{ t('moviedb', 'Delete') }}
+										</NcActionButton>
+									</NcActions>
+								</div>
 							</li>
 						</ul>
 					</div>
@@ -150,10 +160,10 @@
 			</template>
 		</NcDialog>
 
-		<!-- Log watch dialog -->
+		<!-- Log a viewing, or edit one of the history -->
 		<NcDialog
 			:open="showLogDialog"
-			:name="t('moviedb', 'Log watch')"
+			:name="editedWatchId === null ? t('moviedb', 'Log watch') : t('moviedb', 'Edit viewing')"
 			@update:open="showLogDialog = $event">
 			<div class="log-watch-form">
 				<label>{{ t('moviedb', 'Date watched') }}
@@ -191,7 +201,7 @@
 				<NcButton @click="showLogDialog = false">
 					{{ t('moviedb', 'Cancel') }}
 				</NcButton>
-				<NcButton variant="primary" @click="submitLog">
+				<NcButton variant="primary" :disabled="savingLog" @click="submitLog">
 					{{ t('moviedb', 'Save') }}
 				</NcButton>
 			</template>
@@ -271,6 +281,13 @@ export default {
 			gone: false,
 			showDeleteDialog: false,
 			showLogDialog: false,
+			/** Viewing the log dialog edits; null logs a new one */
+			editedWatchId: null,
+			/** What the dialog showed for it at first: only changes are saved */
+			editedFrom: null,
+			/** Counts the openings of the dialog: a slow save must not close a later one */
+			logOpened: 0,
+			savingLog: false,
 			logForm: {
 				watchedAt: this.settingsStore.defaultWatchDate(),
 				rating: null,
@@ -344,6 +361,37 @@ export default {
 	},
 
 	methods: {
+		/**
+		 * Opens the dialog for a new viewing, or for one of the history.
+		 *
+		 * @param {object|null} watch - Viewing to edit
+		 */
+		openLogDialog(watch = null) {
+			if (watch) {
+				this.logForm = { watchedAt: watch.watchedAt ?? '', rating: watch.rating, review: watch.review ?? '' }
+			} else if (this.editedWatchId !== null || this.savingLog) {
+				// The form still holds the viewing edited last, or the one being saved
+				this.logForm = this.emptyLogForm()
+			}
+			this.editedWatchId = watch?.id ?? null
+			this.editedFrom = watch ? this.logData() : null
+			this.logOpened++
+			this.savingLog = false
+			this.showLogDialog = true
+		},
+
+		emptyLogForm() {
+			return { watchedAt: this.settingsStore.defaultWatchDate(), rating: null, review: '' }
+		},
+
+		logData() {
+			return {
+				watchedAt: this.logForm.watchedAt || null,
+				rating: this.logForm.rating || null,
+				review: this.logForm.review || null,
+			}
+		},
+
 		setLogToday() {
 			this.logForm.watchedAt = todayLocal()
 		},
@@ -388,14 +436,26 @@ export default {
 		},
 
 		async submitLog() {
-			const data = {
-				watchedAt: this.logForm.watchedAt || null,
-				rating: this.logForm.rating || null,
-				review: this.logForm.review || null,
+			if (this.savingLog) { return }
+			this.savingLog = true
+			const opened = this.logOpened
+			const data = this.logData()
+			let saved
+			if (this.editedWatchId !== null) {
+				// Only send what was edited: the rest may have changed elsewhere meanwhile
+				const changes = Object.fromEntries(Object.entries(data).filter(([field, value]) => value !== this.editedFrom[field]))
+				saved = !Object.keys(changes).length || await this.watchesStore.update(this.id, this.editedWatchId, changes)
+			} else {
+				saved = await this.watchesStore.create(this.id, data)
 			}
-			await this.watchesStore.create(this.id, data)
+			// Opened again meanwhile: the dialog holds another entry now
+			if (opened !== this.logOpened) { return }
+			this.savingLog = false
+			// Keep the dialog and its values when saving failed
+			if (!saved) { return }
 			this.showLogDialog = false
-			this.logForm = { watchedAt: this.settingsStore.defaultWatchDate(), rating: null, review: '' }
+			this.editedWatchId = null
+			this.logForm = this.emptyLogForm()
 		},
 
 		async deleteWatch(watchId) {
@@ -590,8 +650,9 @@ export default {
 
 .watch-entry {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 4px 12px;
     padding: 8px 12px;
     background: var(--color-background-dark);
     border-radius: 6px;
@@ -600,6 +661,11 @@ export default {
     .watch-date {
         font-weight: 500;
         flex-shrink: 0;
+    }
+
+    .watch-actions {
+        display: flex;
+        margin-inline-start: auto;
     }
 
     .watch-rating {

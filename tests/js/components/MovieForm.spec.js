@@ -104,3 +104,46 @@ describe('MovieForm labels', () => {
 		await expectNoAxeViolations(wrapper)
 	})
 })
+
+describe('MovieForm saving', () => {
+	it('can be submitted again with the same entries after a failed save', async () => {
+		const wrapper = mountForm({ review: '' })
+		wrapper.vm.formData.review = 'Long text'
+		wrapper.vm.submit()
+		wrapper.vm.submit() // a double click
+		expect(wrapper.emitted('submit')).toHaveLength(1)
+
+		await wrapper.setProps({ saving: true })
+		await wrapper.setProps({ saving: false })
+		wrapper.vm.submit()
+
+		expect(wrapper.emitted('submit')).toHaveLength(2)
+		expect(wrapper.emitted('submit')[1][0].review).toBe('Long text')
+	})
+
+	it("shows and keeps another member's platform, which is not in the list", () => {
+		const wrapper = mountForm({ platformId: 42, platformName: 'Arthouse' })
+		expect(wrapper.vm.selectedPlatform).toEqual({ id: 42, label: 'Arthouse' })
+
+		wrapper.vm.submit()
+		expect(wrapper.emitted('submit')[0][0].platformId).toBe(42)
+	})
+
+	it('editing a viewing without a language does not add one; adding a movie starts with English', async () => {
+		const wrapper = mountForm({ languageWatched: null })
+		wrapper.vm.submit()
+		expect(wrapper.emitted('submit')[0][0].languageWatched).toBe('en')
+
+		await wrapper.setProps({ editMode: true, movie: { title: 'Heat', languageWatched: null } })
+		wrapper.vm.submit()
+		expect(wrapper.emitted('submit')[1][0].languageWatched).toBeNull()
+	})
+
+	it('a cleared platform is removed', () => {
+		const wrapper = mountForm({ platformId: 42 })
+		wrapper.vm.selectedPlatform = null
+
+		wrapper.vm.submit()
+		expect(wrapper.emitted('submit')[0][0].platformId).toBeNull()
+	})
+})

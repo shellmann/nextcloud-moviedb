@@ -232,6 +232,9 @@
 		"Library renamed successfully.": "Biblioteca renombrada con éxito.",
 		"Log again": "Registrar de nuevo",
 		"Log watch": "Registrar visionado",
+		"Edit viewing": "Editar visionado",
+		"Edit viewing: {date}": "Editar visionado: {date}",
+		"The viewings of this movie changed while you were editing, so nothing has been saved yet. Update again to save your rating, date and notes as a new viewing.": "Los visionados de esta película han cambiado mientras la editabas, así que todavía no se ha guardado nada. Actualiza de nuevo para guardar tu valoración, la fecha y las notas como un nuevo visionado.",
 		"Mark as Favorite": "Marcar como favorito",
 		"Mark as Watched": "Marcar como vista",
 		"Mark movies as favorite from the movie detail page.": "Marca películas como favoritas desde la página de detalle.",
@@ -364,6 +367,7 @@
 		"Type": "Tipo",
 		"Unaired": "Sin emitir",
 		"Unknown date": "Fecha desconocida",
+		"Unknown platform": "Plataforma desconocida",
 		"Up next": "A continuación",
 		"Update Movie": "Actualizar película",
 		"Update TV Show": "Actualizar serie",
@@ -640,7 +644,8 @@
 		"“What should we watch tonight?” now leads on from its pick: play the trailer, open the title on TMDB or jump to it in your watchlist.": "«¿Qué vemos esta noche?» ahora te lleva más allá del título elegido: ver el tráiler, abrirlo en TMDB o ir a él en tu lista de seguimiento.",
 		"Includes security updates for a bundled library.": "Incluye actualizaciones de seguridad de una biblioteca de software integrada.",
 		"Every date field that may stay empty now has a “Clear” button, on your phone too.": "Todos los campos de fecha que pueden quedar vacíos tienen ahora un botón «Borrar», también en el móvil.",
-		"On phones, the search results for adding a title show two covers side by side.": "En el móvil, los resultados de búsqueda al añadir un título muestran dos carátulas una al lado de la otra."
+		"On phones, the search results for adding a title show two covers side by side.": "En el móvil, los resultados de búsqueda al añadir un título muestran dos carátulas una al lado de la otra.",
+		"You can now edit every entry in a movie’s watch history, not just the latest.": "Ahora puedes editar cada visionado del historial de una película, no solo el último."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

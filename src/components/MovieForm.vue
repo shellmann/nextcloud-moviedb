@@ -76,6 +76,9 @@
 			</div>
 		</div>
 
+		<!-- @slot Notes shown right above the buttons -->
+		<slot name="note" />
+
 		<div class="form-actions">
 			<NcButton @click="$emit('cancel')">
 				{{ t('moviedb', 'Cancel') }}
@@ -94,6 +97,7 @@ import DateField from './DateField.vue'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
 import { getRatingOptions, LANGUAGE_OPTIONS } from '../constants.js'
 import api from '../services/api.js'
+import { getPlatformOptions } from '../utils/platformOptions.js'
 
 /**
  * Copies a movie into form state. NcTextField fails to render on null, and
@@ -109,6 +113,17 @@ function toFormData(movie) {
 		originalTitle: movie.originalTitle ?? '',
 		dateWatched: movie.dateWatched ?? '',
 	}
+}
+
+/**
+ * The value to submit for a select.
+ *
+ * @param {object|null|undefined} option - Chosen option, undefined when the stored value is not offered
+ * @param {number|string|null|undefined} stored - Value the movie came with
+ * @return {number|string|null} Value to save
+ */
+function chosen(option, stored) {
+	return (option === undefined ? stored : option?.id) || null
 }
 
 /**
@@ -191,7 +206,7 @@ export default {
 
 	computed: {
 		platformOptions() {
-			return this.platforms.map((p) => ({ id: p.id, label: p.name }))
+			return getPlatformOptions(this.platforms, this.movie)
 		},
 
 		posterUrl() {
@@ -200,23 +215,27 @@ export default {
 	},
 
 	watch: {
+		// Saving ended and the form is still open: it failed, so allow another try.
+		saving(saving) {
+			if (!saving) { this.isSubmitting = false }
+		},
+
 		movie: {
 			immediate: true,
 			handler(movie) {
 				this.isInitializing = true
 				this.isSubmitting = false
 				this.formData = toFormData(movie)
-				if (movie.platformId) {
-					this.selectedPlatform = this.platformOptions.find((p) => p.id === movie.platformId)
-				}
+				this.selectedPlatform = this.platformOptions.find((p) => p.id === movie.platformId) ?? null
+				// undefined: a stored value the list doesn't offer. It is kept on save unless the
+				// user picks or clears something.
+				this.selectedRating = movie.rating ? this.ratingOptions.find((r) => r.id === movie.rating) : null
 				if (movie.languageWatched) {
 					this.selectedLanguage = this.languageOptions.find((l) => l.id === movie.languageWatched)
 				} else {
-					// Default to English (first in list)
-					this.selectedLanguage = this.languageOptions[0]
-				}
-				if (movie.rating) {
-					this.selectedRating = this.ratingOptions.find((r) => r.id === movie.rating)
+					// English (first in list) is the default for a new movie. An existing viewing
+					// without a language must not look edited.
+					this.selectedLanguage = this.editMode ? null : this.languageOptions[0]
 				}
 				this.$nextTick(() => {
 					this.isInitializing = false
@@ -262,8 +281,8 @@ export default {
 				originalTitle: this.formData.originalTitle || null,
 				dateWatched: this.formData.dateWatched || null,
 				platformId: this.selectedPlatform?.id || null,
-				languageWatched: this.selectedLanguage?.id || null,
-				rating: this.selectedRating?.id || null,
+				languageWatched: chosen(this.selectedLanguage, this.movie.languageWatched),
+				rating: chosen(this.selectedRating, this.movie.rating),
 			})
 		},
 	},

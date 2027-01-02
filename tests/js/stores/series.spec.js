@@ -569,6 +569,59 @@ describe('Series Store toggleFavorite (#136)', () => {
 		expect(store.series[0].isFavorite).toBe(false)
 	})
 
+	it('Edit removes a favourite with the id from the route, a string', async () => {
+		store.series[0].isFavorite = true
+		api.updateSeries.mockResolvedValue({ data: { series: { id: 2, title: 'Silo', isFavorite: true } } })
+
+		await store.update('2', { title: 'Silo', isFavorite: false })
+
+		expect(api.updateSeries.mock.calls[1]).toEqual([2, expect.objectContaining({ isFavorite: false })])
+		expect(store.series[0].isFavorite).toBe(false)
+	})
+
+	it.each([[true, false], [false, true]])('Edit compares with the freshly loaded title (%s), not an older list entry', async (loaded, wanted) => {
+		store.series[0].isFavorite = wanted // stale: changed on another device since
+		store.currentSeries = { id: 2, title: 'Silo', isFavorite: loaded }
+		api.updateSeries.mockResolvedValue({ data: { series: { id: 2, title: 'Silo', isFavorite: loaded } } })
+
+		await store.update('2', { title: 'Silo', isFavorite: loaded }) // not touched
+		expect(api.updateSeries).toHaveBeenCalledTimes(1)
+
+		store.series[0] = { ...store.series[0], isFavorite: wanted }
+		await store.update('2', { title: 'Silo', isFavorite: wanted })
+		expect(api.updateSeries.mock.calls.at(-1)).toEqual([2, expect.objectContaining({ isFavorite: wanted })])
+		expect(store.series[0].isFavorite).toBe(wanted)
+		expect(store.currentSeries.isFavorite).toBe(wanted)
+	})
+
+	it('Edit: two heart clicks while the form saves win, although they end on the old value', async () => {
+		const before = store.series[0].isFavorite
+		let answer
+		api.updateSeries.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+		api.updateSeries.mockResolvedValue({ data: { series: { id: 2 } } })
+
+		const edited = store.update('2', { title: 'Silo', isFavorite: !before })
+		await store.toggleFavorite(2)
+		await store.toggleFavorite(2)
+		answer({ data: { series: { id: 2, title: 'Silo', isFavorite: before } } })
+		await edited
+
+		const writes = api.updateSeries.mock.calls.map((c) => c[1]).filter((b) => 'isFavorite' in b)
+		expect(writes.map((b) => b.isFavorite)).toEqual([!before, before])
+		expect(store.series[0].isFavorite).toBe(before)
+	})
+
+	it('a rejected edit does not touch the favourite', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {})
+		const before = store.series[0].isFavorite
+		api.updateSeries.mockRejectedValue(new Error('nope'))
+
+		expect(await store.update(2, { title: 'Silo', isFavorite: !before })).toBeNull()
+
+		expect(api.updateSeries).toHaveBeenCalledTimes(1)
+		expect(store.series[0].isFavorite).toBe(before)
+	})
+
 	it('rolls back and reports the error when saving fails', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {})
 		api.updateSeries.mockRejectedValue(new Error('nope'))

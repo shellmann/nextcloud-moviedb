@@ -45,7 +45,7 @@ class LastLanguageQueriesTest extends TestCase {
         $sql = end($this->rec->executed);
 
         $this->assertMatchesRegularExpression(
-            '/\(SELECT wl\.language_watched FROM \S*moviedb_movie_watches\S* wl WHERE .*wl\.movie_id = m\.id.*ORDER BY wl\.watched_at DESC, wl\.id DESC LIMIT 1\) AS last_language/',
+            '/\(SELECT wl\.language_watched FROM \S*moviedb_movie_watches\S* wl WHERE .*wl\.movie_id = m\.id.*ORDER BY CASE WHEN wl\.watched_at IS NULL THEN 1 ELSE 0 END ASC, wl\.watched_at DESC, wl\.id DESC LIMIT 1\) AS last_language/',
             $sql
         );
         $this->assertStringContainsString('wl.library_id = :lw_library_id', $sql);

@@ -86,7 +86,8 @@ class MovieMapper extends QBMapper {
             ->from('moviedb_movie_watches', 'wr')
             ->where('wr.movie_id = m.id')
             ->andWhere('wr.library_id = :lw_library_id')
-            ->orderBy('wr.watched_at', 'DESC')
+            ->orderBy($ratingSub->createFunction('CASE WHEN wr.watched_at IS NULL THEN 1 ELSE 0 END'), 'ASC')
+            ->addOrderBy('wr.watched_at', 'DESC')
             ->addOrderBy('wr.id', 'DESC')
             ->setMaxResults(1);
 
@@ -96,7 +97,8 @@ class MovieMapper extends QBMapper {
             ->from('moviedb_movie_watches', 'wl')
             ->where('wl.movie_id = m.id')
             ->andWhere('wl.library_id = :lw_library_id')
-            ->orderBy('wl.watched_at', 'DESC')
+            ->orderBy($languageSub->createFunction('CASE WHEN wl.watched_at IS NULL THEN 1 ELSE 0 END'), 'ASC')
+            ->addOrderBy('wl.watched_at', 'DESC')
             ->addOrderBy('wl.id', 'DESC')
             ->setMaxResults(1);
 

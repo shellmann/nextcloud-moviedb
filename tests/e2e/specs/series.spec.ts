@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test'
 import { hasTmdbKey, sql } from '../helpers/env'
 import { type Api, expectNoAxeViolations, openApp, test, useLibrary } from '../helpers/fixtures'
 import { importSeries, INCEPTION, SHOWS } from '../helpers/seed'
-import { choose, dashboardRow, escapeRegExp, flipSwitch, select } from '../helpers/ui'
+import { choose, dashboardRow, escapeRegExp, flipSwitch, pickOption, select } from '../helpers/ui'
 
 test.skip(!hasTmdbKey(), 'needs TMDB_API_KEY in .env.local')
 test.setTimeout(120_000) // imports fetch every season from TMDB
@@ -29,6 +29,58 @@ test('edit TV show page loads directly in a non-personal library', async ({ admi
 	await expect(main.getByRole('textbox', { name: 'Title' })).toHaveValue('Chernobyl', { timeout: 5000 })
 	await expect(main.getByLabel('Date Watched')).toHaveValue('2024-06-15')
 	await expectNoAxeViolations(page)
+})
+
+test("edit TV show page: another member's platform shows; a title edit keeps details changed meanwhile", async ({ admin, as, library }) => {
+	const show = await importSeries(admin.api, library.id, SHOWS.chernobyl, { watchedAt: '2024-06-15' })
+	await admin.api.addMember(library.id, 'bob', true)
+	const bob = await as('bob')
+	const platform = (await bob.api.post('/platforms', { name: `Bobs TV box ${library.id}` })).platform
+	await bob.api.put(`/series/${show.id}`, { libraryId: library.id, platformId: platform.id })
+	const { page } = admin
+	const main = page.getByRole('main')
+
+	await openApp(page, `/tv/${show.id}/edit`)
+	await expect(await select(main, 'Select platform')).toContainText(`Bobs TV box ${library.id}`)
+	await bob.api.put(`/series/${show.id}`, { libraryId: library.id, rating: 4 })
+	await main.getByRole('textbox', { name: 'Title' }).fill('Chernobyl 2')
+	await main.getByRole('button', { name: 'Update TV Show' }).click()
+	await expect(page.getByText('Series updated')).toBeVisible()
+
+	const saved = (await admin.api.get(`/series/${show.id}?libraryId=${library.id}`)).series
+	expect([saved.title, saved.rating, saved.platformId, saved.watchedAt]).toEqual(['Chernobyl 2', 4, platform.id, '2024-06-15'])
+	await bob.api.del(`/platforms/${platform.id}`)
+})
+
+test('edit TV show page: a show without details gets no date of its own, and a date set meanwhile stays', async ({ admin, library }) => {
+	const show = await importSeries(admin.api, library.id, SHOWS.chernobyl)
+	const details = async () => (await admin.api.get(`/series/${show.id}?libraryId=${library.id}`)).series
+	const before = await details()
+	expect([before.rating, before.platformId, before.languageWatched, before.watchedAt]).toEqual([null, null, null, null])
+	const { page } = admin
+	const main = page.getByRole('main')
+	const title = main.getByRole('textbox', { name: 'Title' })
+	const save = main.getByRole('button', { name: 'Update TV Show' })
+
+	// Only a rating: no "watched today"
+	await openApp(page, `/tv/${show.id}/edit`)
+	await expect(title).toHaveValue('Chernobyl')
+	await pickOption(page, 'Select rating', /^7\b/)
+	await save.click()
+	await expect(page.getByText('Series updated')).toBeVisible()
+	let saved = await details()
+	expect([saved.rating, saved.watchedAt]).toEqual([7, null])
+
+	// Only the title, while another member sets the date
+	await admin.api.put(`/series/${show.id}`, { libraryId: library.id, rating: null })
+	await openApp(page, `/tv/${show.id}/edit`, { reload: true })
+	await expect(title).toHaveValue('Chernobyl')
+	await admin.api.put(`/series/${show.id}`, { libraryId: library.id, watchedAt: '2024-06-15' })
+	await title.fill('Chernobyl 2')
+	await save.click()
+	await expect.poll(async () => (await details()).title).toBe('Chernobyl 2')
+	saved = await details()
+	expect(saved.watchedAt).toBe('2024-06-15')
 })
 
 test('flow 19: add a show through the search, tick off an episode and a season', async ({ admin, library }) => {

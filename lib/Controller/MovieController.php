@@ -109,6 +109,7 @@ class MovieController extends AuthenticatedController {
 
         try {
             $movie = $this->service->findWithLatestWatch($id, $libraryId);
+            $movie['platformName'] = $this->watchService->platformName($movie['platformId']);
             return new JSONResponse(['movie' => $movie]);
         } catch (DoesNotExistException $e) {
             return new JSONResponse(['error' => 'Movie not found'], Http::STATUS_NOT_FOUND);
@@ -202,13 +203,33 @@ class MovieController extends AuthenticatedController {
         $data = $this->request->getParams();
 
         try {
-            $movie = $this->service->update($id, $libraryId, $data);
-
-            // If any watch-specific fields were submitted, update the latest watch entry
+            // If any watch-specific fields were submitted, update the watch entry the form showed
+            // (latestWatchId as returned by show, null for none), or the latest one when the
+            // request leaves it out. newViewing logs a new one instead: the form's way out of a 409.
             $watchFields = ['rating', 'review', 'dateWatched', 'platformId', 'languageWatched'];
             $watchData = array_intersect_key($data, array_flip($watchFields));
-            if (!empty($watchData)) {
-                $watches = $this->watchService->findRawByMovie($id, $libraryId);
+            $watches = $watchData !== [] ? $this->watchService->findRawByMovie($id, $libraryId) : [];
+            $target = $watches[0] ?? null; // ordered latest first
+            if (filter_var($data['newViewing'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                $target = null;
+            } elseif ($watchData !== [] && array_key_exists('latestWatchId', $data)) {
+                $shownId = $data['latestWatchId'] === null ? null : (int)$data['latestWatchId'];
+                $target = null;
+                foreach ($watches as $watch) {
+                    if ($watch->getId() === $shownId) {
+                        $target = $watch;
+                        break;
+                    }
+                }
+                if ($target === null && ($shownId !== null || $watches !== [])) {
+                    // Deleted, or the first one logged, meanwhile: never write to another viewing
+                    return new JSONResponse(['error' => 'The viewings of this movie have changed. Nothing was saved.'], Http::STATUS_CONFLICT);
+                }
+            }
+
+            $movie = $this->service->update($id, $libraryId, $data);
+
+            if ($watchData !== []) {
                 // Only pass keys that were actually present in the request
                 $mappedWatch = [];
                 if (array_key_exists('rating', $watchData)) $mappedWatch['rating'] = $watchData['rating'];
@@ -216,11 +237,10 @@ class MovieController extends AuthenticatedController {
                 if (array_key_exists('dateWatched', $watchData)) $mappedWatch['watchedAt'] = $watchData['dateWatched'];
                 if (array_key_exists('platformId', $watchData)) $mappedWatch['platformId'] = $watchData['platformId'];
                 if (array_key_exists('languageWatched', $watchData)) $mappedWatch['languageWatched'] = $watchData['languageWatched'];
-                if (!empty($watches)) {
-                    // watches are ordered DESC by watched_at — first is the latest
-                    $this->watchService->update($watches[0]->getId(), $libraryId, $mappedWatch);
+                if ($target !== null) {
+                    $this->watchService->update($target->getId(), $libraryId, $mappedWatch);
                 } else {
-                    // No watch row yet (movie created without watch fields, or pre-migration NULL row)
+                    // A new viewing was asked for, or there is no watch row yet
                     $this->watchService->create($id, $this->userId, $libraryId, $mappedWatch);
                 }
             }

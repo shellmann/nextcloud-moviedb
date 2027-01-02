@@ -15,22 +15,37 @@
 				:saving="saving"
 				editMode
 				@submit="saveMovie"
-				@cancel="$router.back()" />
+				@cancel="$router.back()">
+				<template #note>
+					<div role="alert">
+						<NcNoteCard v-if="conflict" type="warning">
+							{{ t('moviedb', 'The viewings of this movie changed while you were editing, so nothing has been saved yet. Update again to save your rating, date and notes as a new viewing.') }}
+						</NcNoteCard>
+					</div>
+				</template>
+			</MovieForm>
 		</div>
 	</div>
 </template>
 
 <script>
-import { NcLoadingIcon } from '@nextcloud/vue'
+import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import MovieForm from '../components/MovieForm.vue'
 import { useLibrariesStore } from '../stores/libraries.js'
 import { useMoviesStore } from '../stores/movies.js'
 import { usePlatformsStore } from '../stores/platforms.js'
 
+/** Form fields that belong to a viewing, not to the movie */
+const VIEWING_FIELDS = ['rating', 'review', 'dateWatched', 'platformId', 'languageWatched']
+
+/** What is edited (the library, the viewing shown), and the favourite, which the store compares itself */
+const ALWAYS_SENT = ['libraryId', 'latestWatchId', 'isFavorite']
+
 export default {
 	name: 'EditMovie',
 	components: {
 		NcLoadingIcon,
+		NcNoteCard,
 		MovieForm,
 	},
 
@@ -52,6 +67,8 @@ export default {
 		return {
 			formData: null,
 			saving: false,
+			/** The server refused to overwrite a viewing this form does not show */
+			conflict: false,
 		}
 	},
 
@@ -94,7 +111,17 @@ export default {
 
 		async saveMovie(movieData) {
 			this.saving = true
-			const movie = await this.moviesStore.update(this.id, movieData)
+			const data = { ...movieData }
+			const edited = (field) => (data[field] || null) !== (this.formData[field] || null)
+			// After a conflict all entries are logged as a new viewing, instead of changing one
+			// the form does not show
+			const newViewing = this.conflict && VIEWING_FIELDS.some(edited)
+			// Only send what was edited: the rest may have changed elsewhere meanwhile
+			Object.keys(data)
+				.filter((field) => !ALWAYS_SENT.includes(field) && !(newViewing && VIEWING_FIELDS.includes(field)) && !edited(field))
+				.forEach((field) => delete data[field])
+			if (newViewing) { data.newViewing = true }
+			const movie = await this.moviesStore.update(this.id, data, { onConflict: () => { this.conflict = true } })
 			if (movie) {
 				this.$router.push({ name: 'movie-detail', params: { id: this.id } })
 			}

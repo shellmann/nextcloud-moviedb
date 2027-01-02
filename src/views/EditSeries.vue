@@ -79,6 +79,7 @@ import { getRatingOptions, LANGUAGE_OPTIONS } from '../constants.js'
 import { useLibrariesStore } from '../stores/libraries.js'
 import { usePlatformsStore } from '../stores/platforms.js'
 import { useSeriesStore } from '../stores/series.js'
+import { getPlatformOptions } from '../utils/platformOptions.js'
 
 export default {
 	name: 'EditSeries',
@@ -127,7 +128,7 @@ export default {
 		},
 
 		platformOptions() {
-			return this.platformsStore.platforms.map((p) => ({ id: p.id, label: p.name }))
+			return getPlatformOptions(this.platformsStore.platforms, this.series)
 		},
 	},
 
@@ -141,9 +142,7 @@ export default {
 						isFavorite: !!series.isFavorite,
 						watchedAt: series.watchedAt || '',
 					}
-					this.selectedPlatform = series.platformId
-						? this.platformOptions.find((p) => p.id === series.platformId) || null
-						: null
+					this.selectedPlatform = this.platformOptions.find((p) => p.id === series.platformId) ?? null
 					this.selectedLanguage = series.languageWatched
 						? this.languageOptions.find((l) => l.id === series.languageWatched) || null
 						: null
@@ -170,14 +169,18 @@ export default {
 
 		async saveSeries() {
 			this.saving = true
-			const series = await this.seriesStore.update(this.id, {
+			const data = {
 				title: this.formData.title,
-				isFavorite: this.formData.isFavorite,
 				platformId: this.selectedPlatform?.id || null,
 				languageWatched: this.selectedLanguage?.id || null,
 				rating: this.selectedRating?.id || null,
 				watchedAt: this.formData.watchedAt || null,
-			})
+			}
+			// Only send what was edited: the rest may have changed elsewhere meanwhile.
+			Object.keys(data)
+				.filter((field) => data[field] === (this.series[field] || null))
+				.forEach((field) => delete data[field])
+			const series = await this.seriesStore.update(this.id, { ...data, isFavorite: this.formData.isFavorite })
 			if (series) {
 				this.$router.push({ name: 'series-detail', params: { id: this.id } })
 			}
