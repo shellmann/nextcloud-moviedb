@@ -79,6 +79,18 @@ describe('EditMovie', () => {
 			expect(push).toHaveBeenCalledTimes(1)
 		})
 
+		it('sends only the edited fields of the viewing', async () => {
+			movies.update = vi.fn(async () => ({ id: 7 }))
+
+			await submit({ rating: 9 })
+
+			const sent = movies.update.mock.calls[0][1]
+			expect(sent).toEqual(expect.objectContaining({ rating: 9, latestWatchId: 10 }))
+			for (const field of ['review', 'dateWatched', 'platformId', 'languageWatched', 'newViewing']) {
+				expect(sent).not.toHaveProperty(field)
+			}
+		})
+
 		it('leaves the viewing out when only the movie was edited', async () => {
 			movies.update = vi.fn(async () => ({ id: 7 }))
 

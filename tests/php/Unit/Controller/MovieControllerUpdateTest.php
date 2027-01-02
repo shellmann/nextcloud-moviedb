@@ -241,16 +241,18 @@ class MovieControllerUpdateTest extends TestCase {
         $this->assertEquals(Http::STATUS_OK, $this->controller->update(1)->getStatus());
     }
 
-    public function testNewViewingWithNothingFilledInIsNotLogged(): void {
+    public function testNewViewingWithOnlyALanguageIsLogged(): void {
         $this->request->method('getParams')->willReturn([
-            'title' => 'Inception', 'rating' => null, 'review' => '', 'dateWatched' => null,
-            'platformId' => null, 'languageWatched' => 'en', 'latestWatchId' => null, 'newViewing' => true,
+            'rating' => null, 'review' => null, 'dateWatched' => null,
+            'platformId' => null, 'languageWatched' => 'de', 'latestWatchId' => null, 'newViewing' => true,
         ]);
         $this->movieService->method('update')->willReturn($this->makeMovie());
         $this->watchService->method('findRawByMovie')->willReturn([$this->makeWatch(20)]);
 
         $this->watchService->expects($this->never())->method('update');
-        $this->watchService->expects($this->never())->method('create');
+        $this->watchService->expects($this->once())
+            ->method('create')
+            ->with(1, 'testuser', self::LIBRARY_ID, $this->callback(fn($d) => $d['languageWatched'] === 'de'));
 
         $this->assertEquals(Http::STATUS_OK, $this->controller->update(1)->getStatus());
     }

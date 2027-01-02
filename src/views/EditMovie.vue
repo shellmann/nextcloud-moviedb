@@ -109,12 +109,13 @@ export default {
 		async saveMovie(movieData) {
 			this.saving = true
 			const data = { ...movieData }
-			if (!VIEWING_FIELDS.some((field) => (data[field] || null) !== (this.formData[field] || null))) {
-				// Nothing about the viewing was edited: leave it alone, whatever happened to it
-				VIEWING_FIELDS.forEach((field) => delete data[field])
-			} else if (this.conflict) {
-				// Log the entries as a new viewing instead of replacing one the form does not show
+			const unchanged = VIEWING_FIELDS.filter((field) => (data[field] || null) === (this.formData[field] || null))
+			if (this.conflict && unchanged.length < VIEWING_FIELDS.length) {
+				// Log all entries as a new viewing instead of changing one the form does not show
 				data.newViewing = true
+			} else {
+				// Only send what was edited: the rest may have changed elsewhere meanwhile
+				unchanged.forEach((field) => delete data[field])
 			}
 			const movie = await this.moviesStore.update(this.id, data, { onConflict: () => { this.conflict = true } })
 			if (movie) {

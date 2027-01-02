@@ -238,6 +238,38 @@ test('edit page: viewings changed meanwhile are never overwritten, and no entry 
 	expect((await movie()).isFavorite).toBe(!favorite)
 })
 
+test('edit page: a title edit keeps viewing and favourite changes made meanwhile', async ({ admin, library, instance }) => {
+	const { inception } = await seedBasics(admin.api, library.id)
+	const { page } = admin
+	const main = page.getByRole('main')
+	// A viewing without a language: the form must not take its default for an edit
+	sql(instance, `UPDATE oc_moviedb_movie_watches SET language_watched = NULL WHERE movie_id = ${inception.id}`)
+	const viewing = () => sql(instance, `SELECT rating, review, language_watched FROM oc_moviedb_movie_watches WHERE movie_id = ${inception.id}`)
+
+	// The list is loaded with the favourite set, then the favourite is removed elsewhere
+	await openApp(page, '/movies')
+	await expect(main.getByRole('heading', { name: 'Inception' })).toBeVisible()
+	await admin.api.put(`/movies/${inception.id}`, { libraryId: library.id, isFavorite: false })
+	await page.evaluate((id) => { window.location.hash = `#/movies/${id}/edit` }, inception.id)
+	const title = main.getByRole('textbox', { name: 'Title', exact: true })
+	await expect(title).toHaveValue('Inception')
+	await expect(main.getByRole('checkbox', { name: 'Mark as Favorite' })).not.toBeChecked()
+
+	sql(instance, `UPDATE oc_moviedb_movie_watches SET rating = 4, review = 'Changed elsewhere' WHERE movie_id = ${inception.id}`)
+	await title.fill('Inception 2')
+	await main.getByText('Mark as Favorite').click()
+	await main.getByRole('button', { name: 'Update Movie' }).click()
+	await expect(page.getByText('Movie updated')).toBeVisible()
+
+	const rows = viewing()
+	expect(rows).toHaveLength(1)
+	expect(Number(rows[0].rating)).toBe(4)
+	expect(rows[0].review).toBe('Changed elsewhere')
+	expect(rows[0].language_watched).toBeNull()
+	const saved = (await admin.api.get(`/movies/${inception.id}?libraryId=${library.id}`)).movie
+	expect([saved.title, saved.isFavorite]).toEqual(['Inception 2', true])
+})
+
 test('flow 30: language watched is shown on cards and the detail page', async ({ admin, library }) => {
 	const { inception } = await seedBasics(admin.api, library.id)
 	const { page } = admin

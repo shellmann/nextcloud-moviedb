@@ -62,4 +62,18 @@ describe('EditSeries', () => {
 		}
 		await expectNoAxeViolations(wrapper)
 	})
+
+	it("keeps another member's platform, which is not in the list, unless it is cleared", async () => {
+		series.fetchOne = vi.fn(async () => { series.currentSeries = { id: 3, title: 'Fleabag', platformId: 42 } })
+		series.update = vi.fn(async () => null)
+		const wrapper = mountView()
+		await flushPromises()
+
+		await wrapper.vm.saveSeries()
+		expect(series.update.mock.calls[0][1].platformId).toBe(42)
+
+		wrapper.vm.selectedPlatform = null
+		await wrapper.vm.saveSeries()
+		expect(series.update.mock.calls[1][1].platformId).toBeNull()
+	})
 })

@@ -579,6 +579,21 @@ describe('Series Store toggleFavorite (#136)', () => {
 		expect(store.series[0].isFavorite).toBe(false)
 	})
 
+	it.each([[true, false], [false, true]])('Edit compares with the freshly loaded title (%s), not an older list entry', async (loaded, wanted) => {
+		store.series[0].isFavorite = wanted // stale: changed on another device since
+		store.currentSeries = { id: 2, title: 'Silo', isFavorite: loaded }
+		api.updateSeries.mockResolvedValue({ data: { series: { id: 2, title: 'Silo', isFavorite: loaded } } })
+
+		await store.update('2', { title: 'Silo', isFavorite: loaded }) // not touched
+		expect(api.updateSeries).toHaveBeenCalledTimes(1)
+
+		store.series[0] = { ...store.series[0], isFavorite: wanted }
+		await store.update('2', { title: 'Silo', isFavorite: wanted })
+		expect(api.updateSeries.mock.calls.at(-1)).toEqual([2, expect.objectContaining({ isFavorite: wanted })])
+		expect(store.series[0].isFavorite).toBe(wanted)
+		expect(store.currentSeries.isFavorite).toBe(wanted)
+	})
+
 	it('a rejected edit does not touch the favourite', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {})
 		const before = store.series[0].isFavorite

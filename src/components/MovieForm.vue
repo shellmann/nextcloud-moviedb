@@ -115,6 +115,17 @@ function toFormData(movie) {
 }
 
 /**
+ * The value to submit for a select.
+ *
+ * @param {object|null|undefined} option - Chosen option, undefined when the stored value is not offered
+ * @param {number|string|null|undefined} stored - Value the movie came with
+ * @return {number|string|null} Value to save
+ */
+function chosen(option, stored) {
+	return (option === undefined ? stored : option?.id) || null
+}
+
+/**
  * MovieForm component - Form for creating or editing movie entries.
  * Handles movie metadata input including platform, language, rating, and review.
  */
@@ -214,18 +225,16 @@ export default {
 				this.isInitializing = true
 				this.isSubmitting = false
 				this.formData = toFormData(movie)
-				if (movie.platformId) {
-					// undefined when it is not in the list (another member's own platform)
-					this.selectedPlatform = this.platformOptions.find((p) => p.id === movie.platformId)
-				}
+				// undefined: a stored value the lists don't offer, such as another member's own
+				// platform. It is kept on save unless the user picks or clears something.
+				this.selectedPlatform = movie.platformId ? this.platformOptions.find((p) => p.id === movie.platformId) : null
+				this.selectedRating = movie.rating ? this.ratingOptions.find((r) => r.id === movie.rating) : null
 				if (movie.languageWatched) {
 					this.selectedLanguage = this.languageOptions.find((l) => l.id === movie.languageWatched)
 				} else {
-					// Default to English (first in list)
-					this.selectedLanguage = this.languageOptions[0]
-				}
-				if (movie.rating) {
-					this.selectedRating = this.ratingOptions.find((r) => r.id === movie.rating)
+					// English (first in list) is the default for a new movie. An existing viewing
+					// without a language must not look edited.
+					this.selectedLanguage = this.editMode ? null : this.languageOptions[0]
 				}
 				this.$nextTick(() => {
 					this.isInitializing = false
@@ -270,9 +279,9 @@ export default {
 				...this.formData,
 				originalTitle: this.formData.originalTitle || null,
 				dateWatched: this.formData.dateWatched || null,
-				platformId: this.selectedPlatform === undefined ? this.movie.platformId : (this.selectedPlatform?.id || null),
-				languageWatched: this.selectedLanguage?.id || null,
-				rating: this.selectedRating?.id || null,
+				platformId: chosen(this.selectedPlatform, this.movie.platformId),
+				languageWatched: chosen(this.selectedLanguage, this.movie.languageWatched),
+				rating: chosen(this.selectedRating, this.movie.rating),
 			})
 		},
 	},

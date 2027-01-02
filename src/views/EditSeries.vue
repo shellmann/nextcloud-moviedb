@@ -141,8 +141,9 @@ export default {
 						isFavorite: !!series.isFavorite,
 						watchedAt: series.watchedAt || '',
 					}
+					// undefined when it is not in the list (another member's own platform): kept on save
 					this.selectedPlatform = series.platformId
-						? this.platformOptions.find((p) => p.id === series.platformId) || null
+						? this.platformOptions.find((p) => p.id === series.platformId)
 						: null
 					this.selectedLanguage = series.languageWatched
 						? this.languageOptions.find((l) => l.id === series.languageWatched) || null
@@ -173,7 +174,7 @@ export default {
 			const series = await this.seriesStore.update(this.id, {
 				title: this.formData.title,
 				isFavorite: this.formData.isFavorite,
-				platformId: this.selectedPlatform?.id || null,
+				platformId: (this.selectedPlatform === undefined ? this.series.platformId : this.selectedPlatform?.id) || null,
 				languageWatched: this.selectedLanguage?.id || null,
 				rating: this.selectedRating?.id || null,
 				watchedAt: this.formData.watchedAt || null,

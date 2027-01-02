@@ -128,6 +128,16 @@ describe('MovieForm saving', () => {
 		expect(wrapper.emitted('submit')[0][0].platformId).toBe(42)
 	})
 
+	it('editing a viewing without a language does not add one; adding a movie starts with English', async () => {
+		const wrapper = mountForm({ languageWatched: null })
+		wrapper.vm.submit()
+		expect(wrapper.emitted('submit')[0][0].languageWatched).toBe('en')
+
+		await wrapper.setProps({ editMode: true, movie: { title: 'Heat', languageWatched: null } })
+		wrapper.vm.submit()
+		expect(wrapper.emitted('submit')[1][0].languageWatched).toBeNull()
+	})
+
 	it('a cleared platform is removed', () => {
 		const wrapper = mountForm({ platformId: 42 })
 		wrapper.vm.selectedPlatform = null

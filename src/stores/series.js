@@ -65,7 +65,8 @@ function withSavedFavorite(store, item, since, libraryId) {
  * @return {boolean}
  */
 function shownFavorite(store, id) {
-	const item = store.series.find((x) => x.id === id) ?? (store.currentSeries?.id === id ? store.currentSeries : null)
+	// The open item first: the edit form was filled from it, a list entry may be older.
+	const item = store.currentSeries?.id === id ? store.currentSeries : store.series.find((x) => x.id === id)
 	return Boolean(item?.isFavorite)
 }
 

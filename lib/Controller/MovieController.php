@@ -211,10 +211,6 @@ class MovieController extends AuthenticatedController {
             $target = $watches[0] ?? null; // ordered latest first
             if (filter_var($data['newViewing'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
                 $target = null;
-                // The form always sends a language: alone it is no viewing worth logging
-                if (array_filter(array_diff_key($watchData, ['languageWatched' => null])) === []) {
-                    $watchData = [];
-                }
             } elseif ($watchData !== [] && array_key_exists('latestWatchId', $data)) {
                 $shownId = $data['latestWatchId'] === null ? null : (int)$data['latestWatchId'];
                 $target = null;
