@@ -270,6 +270,37 @@ test('edit page: a title edit keeps viewing and favourite changes made meanwhile
 	expect([saved.title, saved.isFavorite]).toEqual(['Inception 2', true])
 })
 
+test("another member's platform shows on the edit page and can be cleared", async ({ admin, as, library, instance }) => {
+	const { inception } = await seedBasics(admin.api, library.id)
+	await admin.api.addMember(library.id, 'bob', true)
+	const bob = await as('bob')
+	const platform = (await bob.api.post('/platforms', { name: `Bobs Arthouse ${library.id}` })).platform
+	await bob.api.put(`/movies/${inception.id}`, { libraryId: library.id, platformId: platform.id })
+	const stored = () => sql(instance, `SELECT platform_id, rating, review FROM oc_moviedb_movie_watches WHERE movie_id = ${inception.id}`)[0]
+	const { page } = admin
+	const main = page.getByRole('main')
+
+	await openApp(page, `/movies/${inception.id}/edit`)
+	const field = await select(main, 'Select platform')
+	await expect(field).toContainText(`Bobs Arthouse ${library.id}`)
+	await clearSelect(field)
+	await main.getByRole('button', { name: 'Update Movie' }).click()
+	await expect(page.getByText('Movie updated')).toBeVisible()
+	expect(stored().platform_id).toBeNull()
+
+	// The history dialog saves only what was changed in it
+	await main.getByRole('button', { name: /^Edit viewing/ }).click()
+	const dialog = page.getByRole('dialog')
+	await expect(dialog.getByRole('textbox', { name: 'Review' })).toHaveValue('Mind-blowing')
+	await bob.api.put(`/movies/${inception.id}`, { libraryId: library.id, rating: 4, review: 'From Bob' })
+	await dialog.getByRole('textbox', { name: 'Date watched' }).fill('2025-03-21')
+	await dialog.getByRole('button', { name: 'Save' }).click()
+	await expect(dialog).toBeHidden()
+	await expect(main.locator('.watch-entry')).toContainText('4/10')
+	expect([Number(stored().rating), stored().review]).toEqual([4, 'From Bob'])
+	await bob.api.del(`/platforms/${platform.id}`)
+})
+
 test('flow 30: language watched is shown on cards and the detail page', async ({ admin, library }) => {
 	const { inception } = await seedBasics(admin.api, library.id)
 	const { page } = admin

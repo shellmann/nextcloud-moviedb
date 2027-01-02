@@ -36,16 +36,22 @@ class MovieWatchService {
      */
     public function withPlatformName(MovieWatch $watch): array {
         $data = $watch->jsonSerialize();
-        $data['platformName'] = null;
-        $platformId = $watch->getPlatformId();
-        if ($platformId !== null) {
-            try {
-                $data['platformName'] = $this->platformMapper->find($platformId)->getName();
-            } catch (DoesNotExistException $e) {
-                // Platform deleted meanwhile
-            }
-        }
+        $data['platformName'] = $this->platformName($watch->getPlatformId());
         return $data;
+    }
+
+    /**
+     * Name of a stored platform, also of another library member's own one.
+     */
+    public function platformName(?int $platformId): ?string {
+        if ($platformId === null) {
+            return null;
+        }
+        try {
+            return $this->platformMapper->find($platformId)->getName();
+        } catch (DoesNotExistException $e) {
+            return null; // deleted meanwhile
+        }
     }
 
     /**

@@ -525,6 +525,23 @@ describe('Movies Store toggleFavorite (#136)', () => {
 		expect(store.currentMovie.isFavorite).toBe(wanted)
 	})
 
+	it('Edit: two heart clicks while the form saves win, although they end on the old value', async () => {
+		const before = store.movies[0].isFavorite
+		let answer
+		api.updateMovie.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+		api.updateMovie.mockResolvedValue({ data: { movie: { id: 1 } } })
+
+		const edited = store.update('1', { title: 'Heat', isFavorite: !before })
+		await store.toggleFavorite(1)
+		await store.toggleFavorite(1)
+		answer({ data: { movie: { id: 1, title: 'Heat', isFavorite: before } } })
+		await edited
+
+		const writes = api.updateMovie.mock.calls.map((c) => c[1]).filter((b) => 'isFavorite' in b)
+		expect(writes.map((b) => b.isFavorite)).toEqual([!before, before])
+		expect(store.movies[0].isFavorite).toBe(before)
+	})
+
 	it('a rejected edit does not touch the favourite; a conflict is left to the caller', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {})
 		showError.mockClear()

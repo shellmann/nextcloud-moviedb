@@ -23,6 +23,7 @@
  * @return {{
  *   set: (id: number, wanted: boolean, current: boolean, scope: number|null) => Promise<boolean>,
  *   version: () => number,
+ *   setSince: (id: number, since: number, scope: number|null) => boolean,
  *   reconcile: (items: Array<{id: number}>, since: number, scope: number|null, field: string) => Array<object>,
  *   subscribe: (listener: (id: number, value: boolean, scope: number|null) => void) => () => void,
  * }} The saver
@@ -38,6 +39,8 @@ export function createSerialFlagSaver({ save, apply: applyOwn, onError }) {
 	const rounds = new Map()
 	/** @type {Map<string, { value: boolean, seq: number }>} Last value the user wanted or the server confirmed, with when */
 	const recent = new Map()
+	/** @type {Map<string, number>} When the user last set the item */
+	const lastSet = new Map()
 	let seq = 0
 
 	const keyOf = (scope, id) => `${scope ?? ''}:${id}`
@@ -62,6 +65,7 @@ export function createSerialFlagSaver({ save, apply: applyOwn, onError }) {
 		}
 		round.wanted = wanted
 		remember(key, wanted)
+		lastSet.set(key, seq)
 		apply(id, wanted, scope)
 		if (round.running) {
 			// The running save picks up the newest wanted value when it ends.
@@ -99,6 +103,18 @@ export function createSerialFlagSaver({ save, apply: applyOwn, onError }) {
 	 */
 	function version() {
 		return seq
+	}
+
+	/**
+	 * Whether the user set the item after a marker, even if only back to the same value.
+	 *
+	 * @param {number} id - Item ID
+	 * @param {number} since - version() taken earlier
+	 * @param {number|null} scope - Library the item belongs to
+	 * @return {boolean}
+	 */
+	function setSince(id, since, scope) {
+		return (lastSet.get(keyOf(scope, id)) ?? 0) > since
 	}
 
 	/**
@@ -140,5 +156,5 @@ export function createSerialFlagSaver({ save, apply: applyOwn, onError }) {
 		return () => listeners.delete(listener)
 	}
 
-	return { set, version, reconcile, subscribe }
+	return { set, version, setSince, reconcile, subscribe }
 }

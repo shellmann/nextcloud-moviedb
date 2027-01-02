@@ -23,8 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   decided the rating shown on the movie's tile.
 - The edit page only ever changes the viewing it showed. When that one was removed meanwhile, or the first one logged,
   nothing is saved: a note explains it, and saving again keeps your entries as a new viewing.
-- The edit page only saves the fields of a viewing you changed, and no longer adds English to one without a language.
-- Another library member's platform stays on a viewing or TV show when you edit it.
+- The edit pages only save the fields you changed, and no longer add English to a viewing without a language.
+- Another library member's platform shows on the edit pages and stays on a movie or TV show unless you clear it.
 - Unticking *Mark as Favorite* on the edit page of a movie or TV show was not saved.
 - A failed save no longer changes the favourite, and the edit page can be saved again without losing your entries.
 - Accessibility: the year below a search result has enough contrast, and the rating stars in the *Log watch* dialog

@@ -101,6 +101,9 @@ describe('EditMovie', () => {
 			for (const field of ['rating', 'review', 'dateWatched', 'platformId', 'languageWatched']) {
 				expect(sent).not.toHaveProperty(field)
 			}
+
+			await submit({ rating: 9 })
+			expect(movies.update.mock.calls[1][1]).not.toHaveProperty('title')
 		})
 	})
 })

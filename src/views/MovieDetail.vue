@@ -283,6 +283,8 @@ export default {
 			showLogDialog: false,
 			/** Viewing the log dialog edits; null logs a new one */
 			editedWatchId: null,
+			/** What the dialog showed for it at first: only changes are saved */
+			editedFrom: null,
 			logForm: {
 				watchedAt: this.settingsStore.defaultWatchDate(),
 				rating: null,
@@ -369,11 +371,20 @@ export default {
 				this.logForm = this.emptyLogForm()
 			}
 			this.editedWatchId = watch?.id ?? null
+			this.editedFrom = watch ? this.logData() : null
 			this.showLogDialog = true
 		},
 
 		emptyLogForm() {
 			return { watchedAt: this.settingsStore.defaultWatchDate(), rating: null, review: '' }
+		},
+
+		logData() {
+			return {
+				watchedAt: this.logForm.watchedAt || null,
+				rating: this.logForm.rating || null,
+				review: this.logForm.review || null,
+			}
 		},
 
 		setLogToday() {
@@ -420,14 +431,12 @@ export default {
 		},
 
 		async submitLog() {
-			const data = {
-				watchedAt: this.logForm.watchedAt || null,
-				rating: this.logForm.rating || null,
-				review: this.logForm.review || null,
-			}
+			const data = this.logData()
 			if (this.editedWatchId !== null) {
+				// Only send what was edited: the rest may have changed elsewhere meanwhile
+				const changes = Object.fromEntries(Object.entries(data).filter(([field, value]) => value !== this.editedFrom[field]))
 				// Keep the dialog and its values when saving failed
-				if (!await this.watchesStore.update(this.id, this.editedWatchId, data)) { return }
+				if (Object.keys(changes).length && !await this.watchesStore.update(this.id, this.editedWatchId, changes)) { return }
 			} else {
 				await this.watchesStore.create(this.id, data)
 			}

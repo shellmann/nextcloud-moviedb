@@ -31,6 +31,27 @@ test('edit TV show page loads directly in a non-personal library', async ({ admi
 	await expectNoAxeViolations(page)
 })
 
+test("edit TV show page: another member's platform shows; a title edit keeps details changed meanwhile", async ({ admin, as, library }) => {
+	const show = await importSeries(admin.api, library.id, SHOWS.chernobyl, { watchedAt: '2024-06-15' })
+	await admin.api.addMember(library.id, 'bob', true)
+	const bob = await as('bob')
+	const platform = (await bob.api.post('/platforms', { name: `Bobs TV box ${library.id}` })).platform
+	await bob.api.put(`/series/${show.id}`, { libraryId: library.id, platformId: platform.id })
+	const { page } = admin
+	const main = page.getByRole('main')
+
+	await openApp(page, `/tv/${show.id}/edit`)
+	await expect(await select(main, 'Select platform')).toContainText(`Bobs TV box ${library.id}`)
+	await bob.api.put(`/series/${show.id}`, { libraryId: library.id, rating: 4 })
+	await main.getByRole('textbox', { name: 'Title' }).fill('Chernobyl 2')
+	await main.getByRole('button', { name: 'Update TV Show' }).click()
+	await expect(page.getByText('Series updated')).toBeVisible()
+
+	const saved = (await admin.api.get(`/series/${show.id}?libraryId=${library.id}`)).series
+	expect([saved.title, saved.rating, saved.platformId, saved.watchedAt]).toEqual(['Chernobyl 2', 4, platform.id, '2024-06-15'])
+	await bob.api.del(`/platforms/${platform.id}`)
+})
+
 test('flow 19: add a show through the search, tick off an episode and a season', async ({ admin, library }) => {
 	const { page } = admin
 	await openApp(page, '/tv/add')

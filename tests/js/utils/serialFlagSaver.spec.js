@@ -34,6 +34,22 @@ describe('createSerialFlagSaver (#150 review: rapid favourite clicks)', () => {
 		expect(await second).toBe(true)
 	})
 
+	it('setSince tells clicks after a marker from the end of an older save', async () => {
+		const { save, calls } = controllableSave()
+		const saver = createSerialFlagSaver({ save, apply: vi.fn(), onError: vi.fn() })
+
+		const older = saver.set(1, true, false, LIB)
+		const marker = saver.version()
+		calls[0].resolve()
+		await older
+		expect(saver.setSince(1, marker, LIB)).toBe(false)
+
+		saver.set(1, false, true, LIB)
+		expect(saver.setSince(1, marker, LIB)).toBe(true)
+		expect(saver.setSince(1, marker, LIB + 1)).toBe(false)
+		expect(saver.setSince(2, marker, LIB)).toBe(false)
+	})
+
 	it('coalesces clicks: back to the confirmed value needs no extra request', async () => {
 		const { save, calls } = controllableSave()
 		const saver = createSerialFlagSaver({ save, apply: vi.fn(), onError: vi.fn() })

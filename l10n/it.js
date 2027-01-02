@@ -368,6 +368,7 @@ OC.L10N.register(
         "Type": "Tipo",
         "Unaired": "Non trasmesso",
         "Unknown date": "Data sconosciuta",
+        "Unknown platform": "Piattaforma sconosciuta",
         "Up next": "Prossimo",
         "Update Movie": "Aggiorna film",
         "Update TV Show": "Aggiorna serie TV",

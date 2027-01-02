@@ -368,6 +368,7 @@ OC.L10N.register(
         "Type": "Type",
         "Unaired": "Niet uitgezonden",
         "Unknown date": "Onbekende datum",
+        "Unknown platform": "Onbekend platform",
         "Up next": "Hierna",
         "Update Movie": "Film bijwerken",
         "Update TV Show": "Serie bijwerken",

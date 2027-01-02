@@ -109,6 +109,7 @@ class MovieController extends AuthenticatedController {
 
         try {
             $movie = $this->service->findWithLatestWatch($id, $libraryId);
+            $movie['platformName'] = $this->watchService->platformName($movie['platformId']);
             return new JSONResponse(['movie' => $movie]);
         } catch (DoesNotExistException $e) {
             return new JSONResponse(['error' => 'Movie not found'], Http::STATUS_NOT_FOUND);

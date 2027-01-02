@@ -349,11 +349,11 @@ export const useSeriesStore = defineStore('series', {
 				const payload = libraryId !== null ? { ...fields, libraryId } : fields
 				const response = await api.updateSeries(id, payload)
 				// Only after the rest was accepted: a rejected edit must change nothing.
-				// What the title shows is read again: its heart may have been clicked meanwhile.
+				// Heart clicks made meanwhile are newer and win.
 				const wanted = Boolean(isFavorite)
-				const shownNow = shownFavorite(this, itemId)
-				if (isFavorite !== undefined && wanted !== shown && wanted !== shownNow) {
-					await favoriteSaverFor(this).set(itemId, wanted, shownNow, libraryId) // shows its own error
+				const favorites = favoriteSaverFor(this)
+				if (isFavorite !== undefined && wanted !== shown && !favorites.setSince(itemId, favoritesSince, libraryId)) {
+					await favorites.set(itemId, wanted, shownFavorite(this, itemId), libraryId) // shows its own error
 				}
 				const updated = withSavedFavorite(this, response.data.series, favoritesSince, libraryId)
 				const index = this.series.findIndex((s) => s.id === updated.id)

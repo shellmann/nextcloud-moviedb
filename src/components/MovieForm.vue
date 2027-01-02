@@ -97,6 +97,7 @@ import DateField from './DateField.vue'
 import { getPosterUrl } from '../composables/usePosterUrl.js'
 import { getRatingOptions, LANGUAGE_OPTIONS } from '../constants.js'
 import api from '../services/api.js'
+import { getPlatformOptions } from '../utils/platformOptions.js'
 
 /**
  * Copies a movie into form state. NcTextField fails to render on null, and
@@ -205,7 +206,7 @@ export default {
 
 	computed: {
 		platformOptions() {
-			return this.platforms.map((p) => ({ id: p.id, label: p.name }))
+			return getPlatformOptions(this.platforms, this.movie)
 		},
 
 		posterUrl() {
@@ -225,9 +226,9 @@ export default {
 				this.isInitializing = true
 				this.isSubmitting = false
 				this.formData = toFormData(movie)
-				// undefined: a stored value the lists don't offer, such as another member's own
-				// platform. It is kept on save unless the user picks or clears something.
-				this.selectedPlatform = movie.platformId ? this.platformOptions.find((p) => p.id === movie.platformId) : null
+				this.selectedPlatform = this.platformOptions.find((p) => p.id === movie.platformId) ?? null
+				// undefined: a stored value the list doesn't offer. It is kept on save unless the
+				// user picks or clears something.
 				this.selectedRating = movie.rating ? this.ratingOptions.find((r) => r.id === movie.rating) : null
 				if (movie.languageWatched) {
 					this.selectedLanguage = this.languageOptions.find((l) => l.id === movie.languageWatched)
@@ -279,7 +280,7 @@ export default {
 				...this.formData,
 				originalTitle: this.formData.originalTitle || null,
 				dateWatched: this.formData.dateWatched || null,
-				platformId: chosen(this.selectedPlatform, this.movie.platformId),
+				platformId: this.selectedPlatform?.id || null,
 				languageWatched: chosen(this.selectedLanguage, this.movie.languageWatched),
 				rating: chosen(this.selectedRating, this.movie.rating),
 			})

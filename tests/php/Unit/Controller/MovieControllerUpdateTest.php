@@ -256,4 +256,13 @@ class MovieControllerUpdateTest extends TestCase {
 
         $this->assertEquals(Http::STATUS_OK, $this->controller->update(1)->getStatus());
     }
+
+    public function testShowNamesThePlatformOfTheLatestViewing(): void {
+        // It can be another member's own platform, which the edit form does not know
+        $this->libraryService->method('resolveReadLibraryId')->willReturn(self::LIBRARY_ID);
+        $this->movieService->method('findWithLatestWatch')->willReturn(['id' => 1, 'platformId' => 42]);
+        $this->watchService->expects($this->once())->method('platformName')->with(42)->willReturn('Arthouse');
+
+        $this->assertSame('Arthouse', $this->controller->show(1)->getData()['movie']['platformName']);
+    }
 }

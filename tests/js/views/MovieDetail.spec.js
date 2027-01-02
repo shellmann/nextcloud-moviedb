@@ -86,7 +86,7 @@ describe('MovieDetail edit viewing', () => {
 		await wrapper.find('input[type="date"]').setValue('2025-03-20')
 		await press(wrapper, 'Save')
 		await flushPromises()
-		expect(store.update).toHaveBeenCalledWith('5', 2, { watchedAt: '2025-03-20', rating: 7, review: null })
+		expect(store.update).toHaveBeenCalledWith('5', 2, { watchedAt: '2025-03-20' }) // nothing else
 		expect(wrapper.find('.dialog').exists()).toBe(false)
 	})
 
@@ -94,9 +94,21 @@ describe('MovieDetail edit viewing', () => {
 		const wrapper = await mountDetail(viewings(), undefined, {}, dialog)
 		useWatchesStore().update = vi.fn().mockResolvedValue(null)
 		await wrapper.findAll('.watch-entry')[0].find('button').trigger('click')
+		await wrapper.find('textarea').setValue('Changed')
 		await press(wrapper, 'Save')
 		await flushPromises()
 		expect(wrapper.find('.dialog').exists()).toBe(true)
+	})
+
+	it('saves nothing when nothing was changed', async () => {
+		const wrapper = await mountDetail(viewings(), undefined, {}, dialog)
+		const store = useWatchesStore()
+		store.update = vi.fn()
+		await wrapper.findAll('.watch-entry')[0].find('button').trigger('click')
+		await press(wrapper, 'Save')
+		await flushPromises()
+		expect(store.update).not.toHaveBeenCalled()
+		expect(wrapper.find('.dialog').exists()).toBe(false)
 	})
 
 	it('starts empty for a new viewing after one was edited', async () => {

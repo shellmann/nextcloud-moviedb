@@ -121,8 +121,9 @@ describe('MovieForm saving', () => {
 		expect(wrapper.emitted('submit')[1][0].review).toBe('Long text')
 	})
 
-	it("keeps another member's platform, which is not in the list", () => {
-		const wrapper = mountForm({ platformId: 42 })
+	it("shows and keeps another member's platform, which is not in the list", () => {
+		const wrapper = mountForm({ platformId: 42, platformName: 'Arthouse' })
+		expect(wrapper.vm.selectedPlatform).toEqual({ id: 42, label: 'Arthouse' })
 
 		wrapper.vm.submit()
 		expect(wrapper.emitted('submit')[0][0].platformId).toBe(42)
