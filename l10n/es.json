@@ -352,6 +352,7 @@
 		"To search for TV shows and fetch metadata, you need a free TMDB API key.": "Para buscar series y obtener metadatos, necesitas una clave de API gratuita de TMDB.",
 		"Toggle sort direction": "Cambiar dirección de orden",
 		"Today": "Hoy",
+		"Clear": "Borrar",
 		"Top Rated": "Mejor valoradas",
 		"Total Runtime": "Duración total",
 		"TV": "Serie",
@@ -637,7 +638,9 @@
 		"Search at the top of Nextcloud now finds your movies, TV shows and watchlist titles, in all your libraries.": "La búsqueda de la parte superior de Nextcloud ahora encuentra tus películas, series y títulos de la lista de seguimiento, en todas tus bibliotecas.",
 		"Other apps, such as a diary app, can now ask MovieDB what you watched on a day.": "Otras aplicaciones, como un diario, ya pueden preguntar a MovieDB qué viste en un día concreto.",
 		"“What should we watch tonight?” now leads on from its pick: play the trailer, open the title on TMDB or jump to it in your watchlist.": "«¿Qué vemos esta noche?» ahora te lleva más allá del título elegido: ver el tráiler, abrirlo en TMDB o ir a él en tu lista de seguimiento.",
-		"Includes security updates for a bundled library.": "Incluye actualizaciones de seguridad de una biblioteca de software integrada."
+		"Includes security updates for a bundled library.": "Incluye actualizaciones de seguridad de una biblioteca de software integrada.",
+		"Every date field that may stay empty now has a “Clear” button, on your phone too.": "Todos los campos de fecha que pueden quedar vacíos tienen ahora un botón «Borrar», también en el móvil.",
+		"On phones, the search results for adding a title show two covers side by side.": "En el móvil, los resultados de búsqueda al añadir un título muestran dos carátulas una al lado de la otra."
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -24,6 +24,25 @@ const tick = (page: Page, title: string, year?: string) => {
 	return cell.first().getByRole('checkbox')
 }
 
+test('the search results show two covers side by side on a phone', async ({ admin }) => {
+	const { page } = admin
+	for (const [route, label, query] of [['/movies/add', 'Movie title', 'Matrix'], ['/tv/add', 'TV show title', 'Dark']] as const) {
+		for (const width of [320, 360, 412]) {
+			await page.setViewportSize({ width, height: 800 })
+			await openApp(page, route, { reload: true })
+			await search(page, label, query)
+			const cells = page.getByRole('main').locator('.result-cell')
+			await expect(cells.nth(2)).toBeVisible()
+			const [first, second, third] = [await cells.nth(0).boundingBox(), await cells.nth(1).boundingBox(), await cells.nth(2).boundingBox()]
+			expect(second!.y, `${route} at ${width}px`).toBe(first!.y)
+			expect(second!.x).toBeGreaterThan(first!.x)
+			expect(third!.y).toBeGreaterThan(first!.y)
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+		}
+	}
+	await expectNoAxeViolations(page)
+})
+
 test('flow 39: add several movies at once, the selection survives a second search', async ({ admin, library, instance }) => {
 	const { page } = admin
 	await openApp(page, '/movies/add')

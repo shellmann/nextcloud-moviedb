@@ -18,7 +18,7 @@ vi.mock('@nextcloud/vue', () => ({
 
 const IconStub = { template: '<span />' }
 
-async function mountDetail(watches, extras = { trailer: null, watch: null }, movie = {}) {
+async function mountDetail(watches, extras = { trailer: null, watch: null }, movie = {}, stubs = {}) {
 	vi.spyOn(api, 'getTmdbExtras').mockResolvedValue({ data: extras })
 	const movies = useMoviesStore()
 	movies.fetchOne = vi.fn(async () => { movies.currentMovie = { id: 5, title: 'Amélie', tmdbId: 194, ...movie } })
@@ -27,13 +27,37 @@ async function mountDetail(watches, extras = { trailer: null, watch: null }, mov
 	const wrapper = mount(MovieDetail, {
 		props: { id: '5' },
 		global: {
-			stubs: { ArrowLeft: IconStub, Delete: IconStub, Movie: IconStub, Pencil: IconStub, Play: IconStub, Plus: IconStub, RatingStars: IconStub },
+			stubs: { ArrowLeft: IconStub, Delete: IconStub, Movie: IconStub, Pencil: IconStub, Play: IconStub, Plus: IconStub, RatingStars: IconStub, ...stubs },
 			mocks: { t: (app, text) => text, $router: { push: vi.fn() } },
 		},
 	})
 	await flushPromises()
 	return wrapper
 }
+
+describe('MovieDetail log watch dialog', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+		const libraries = useLibrariesStore()
+		libraries.libraries = [{ id: 1, name: 'Personal', isPersonal: true, role: 'owner', permissionEdit: true }]
+		libraries.activeLibraryId = 1
+		libraries.whenReady = vi.fn().mockResolvedValue()
+	})
+
+	it('empties the date with "Clear" and logs the viewing without a day', async () => {
+		const wrapper = await mountDetail([], undefined, {}, { NcDialog: { template: '<div><slot /><slot name="actions" /></div>' } })
+		const button = (name) => wrapper.findAll('.log-date-actions button').find((b) => b.text() === name)
+		const watchesStore = useWatchesStore()
+		watchesStore.create = vi.fn().mockResolvedValue({})
+
+		await button('Today').trigger('click')
+		expect(wrapper.find('input[type="date"]').element.value).not.toBe('')
+		await button('Clear').trigger('click')
+		expect(wrapper.find('input[type="date"]').element.value).toBe('')
+		await wrapper.findAll('button').find((b) => b.text() === 'Save').trigger('click')
+		expect(watchesStore.create).toHaveBeenCalledWith('5', { watchedAt: null, rating: null, review: null })
+	})
+})
 
 describe('MovieDetail watch history', () => {
 	beforeEach(() => {

@@ -296,7 +296,7 @@
 			@update:open="closeDateDialog">
 			<div class="watched-date-form">
 				<label for="moviedb-watched-date-dialog">{{ t('moviedb', 'Date Watched') }}</label>
-				<DateField id="moviedb-watched-date-dialog" v-model="dateValue" />
+				<DateField id="moviedb-watched-date-dialog" v-model="dateValue" :clearable="false" />
 				<p v-if="dateDialog && dateDialog.kind !== 'episode'" class="watched-date-hint">
 					{{ t('moviedb', 'Episodes you already marked as watched keep their date.') }}
 				</p>

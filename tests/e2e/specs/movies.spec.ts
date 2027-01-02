@@ -1,6 +1,6 @@
 // Flows 1–5, 7, 18, 30 (wiki: nextcloud-moviedb-test-flows.md).
 import { expect, expectNoAxeViolations, openApp, test } from '../helpers/fixtures'
-import { hasTmdbKey } from '../helpers/env'
+import { hasTmdbKey, sql } from '../helpers/env'
 import { choose, clearSelect, dashboardRow, pickOption, select } from '../helpers/ui'
 import { seedBasics } from '../helpers/seed'
 
@@ -119,6 +119,36 @@ test('flow 18: add a movie through the TMDB search', async ({ admin, library }) 
 	await expect(page.getByText(/added/i).first()).toBeVisible()
 	const movies = (await admin.api.get(`/movies?libraryId=${library.id}`)).movies
 	expect(movies.map((m: any) => m.tmdbId)).toContain(27205)
+})
+
+test('"Clear" empties the date: a viewing can be logged without a day', async ({ admin, library, instance }) => {
+	const { inception } = await seedBasics(admin.api, library.id)
+	const { page } = admin
+	const main = page.getByRole('main')
+	const dated = () => Number(sql(instance, `SELECT COUNT(*) AS n FROM oc_moviedb_movie_watches WHERE movie_id = ${inception.id} AND watched_at IS NOT NULL`)[0].n)
+	const before = dated()
+
+	// Log another viewing: Today, then Clear
+	await openApp(page, `/movies/${inception.id}`)
+	await main.getByRole('button', { name: 'Log again' }).click()
+	const dialog = page.getByRole('dialog')
+	const date = dialog.getByRole('textbox', { name: 'Date watched' })
+	await dialog.getByRole('button', { name: 'Today' }).click()
+	await expect(date).not.toHaveValue('')
+	await dialog.getByRole('button', { name: 'Clear', exact: true }).click()
+	await expect(date).toHaveValue('')
+	await expect(dialog.getByRole('button', { name: 'Clear', exact: true })).toBeFocused()
+	await expectNoAxeViolations(page, { include: '[role="dialog"]' })
+	// The stars fit on a small phone, also with a rating beside them
+	await page.setViewportSize({ width: 320, height: 800 })
+	await dialog.getByRole('radio', { name: '10/10' }).click()
+	const [star, box] = [await dialog.getByRole('radio', { name: '10/10' }).boundingBox(), await dialog.boundingBox()]
+	expect(star!.x + star!.width).toBeLessThanOrEqual(box!.x + box!.width)
+	await page.screenshot({ path: test.info().outputPath('log-320.png') })
+	await dialog.getByRole('button', { name: 'Save' }).click()
+	await expect(dialog).toBeHidden()
+	await expect(main.getByText('Unknown date')).toBeVisible()
+	expect(dated()).toBe(before)
 })
 
 test('flow 30: language watched is shown on cards and the detail page', async ({ admin, library }) => {

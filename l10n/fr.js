@@ -353,6 +353,7 @@ OC.L10N.register(
         "To search for TV shows and fetch metadata, you need a free TMDB API key.": "Pour rechercher des séries et récupérer les métadonnées, vous avez besoin d'une clé API TMDB gratuite.",
         "Toggle sort direction": "Changer le sens du tri",
         "Today": "Aujourd'hui",
+        "Clear": "Effacer",
         "Top Rated": "Mieux notés",
         "Total Runtime": "Durée totale",
         "TV": "Série",
@@ -638,6 +639,8 @@ OC.L10N.register(
         "Search at the top of Nextcloud now finds your movies, TV shows and watchlist titles, in all your libraries.": "La recherche en haut de Nextcloud trouve désormais vos films, séries et titres de la liste À voir, dans toutes vos bibliothèques.",
         "Other apps, such as a diary app, can now ask MovieDB what you watched on a day.": "D'autres applications, comme un journal intime, peuvent désormais demander à MovieDB ce que vous avez regardé un jour donné.",
         "“What should we watch tonight?” now leads on from its pick: play the trailer, open the title on TMDB or jump to it in your watchlist.": "« Qu'est-ce qu'on regarde ce soir ? » propose maintenant une suite pour le titre choisi : voir la bande-annonce, l'ouvrir sur TMDB ou y accéder dans votre liste À voir.",
-        "Includes security updates for a bundled library.": "Comprend des mises à jour de sécurité pour une bibliothèque logicielle intégrée."
+        "Includes security updates for a bundled library.": "Comprend des mises à jour de sécurité pour une bibliothèque logicielle intégrée.",
+        "Every date field that may stay empty now has a “Clear” button, on your phone too.": "Chaque champ de date qui peut rester vide a maintenant un bouton « Effacer », y compris sur téléphone.",
+        "On phones, the search results for adding a title show two covers side by side.": "Sur téléphone, les résultats de recherche lors de l'ajout d'un titre affichent deux affiches côte à côte."
     },
 "nplurals=2; plural=(n > 1);");
