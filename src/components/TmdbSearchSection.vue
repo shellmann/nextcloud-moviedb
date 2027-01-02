@@ -359,6 +359,14 @@ export default {
 	gap: 16px;
 }
 
+/* Two covers side by side on phones, as in the lists: the nested paddings leave less than 2 × 140px */
+@media (max-width: 600px) {
+	.results-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px;
+	}
+}
+
 .result-cell {
 	position: relative;
 }
@@ -501,7 +509,7 @@ export default {
 
 		span {
 			font-size: 12px;
-			color: var(--color-text-lighter);
+			color: var(--color-main-text); // lighter text is below 4.5:1 on the card's background
 		}
 	}
 }

@@ -47,11 +47,29 @@ describe('DateField', () => {
 		expect(wrapper.emitted('update:modelValue')).toEqual([['2026-12-20']])
 	})
 
-	it('disables the input and the Today button', async () => {
+	it('empties the field when "Clear" is clicked and stays usable on an empty field', async () => {
+		const wrapper = mountField({ modelValue: '2020-05-05' })
+		const clear = wrapper.findAll('button').find((button) => button.text() === 'Clear')
+		await clear.trigger('click')
+		expect(wrapper.emitted('update:modelValue')).toEqual([['']])
+		// Disabling or hiding it would drop the keyboard focus
+		await wrapper.setProps({ modelValue: '' })
+		expect(clear.exists()).toBe(true)
+		expect(clear.attributes('disabled')).toBeUndefined()
+	})
+
+	it('has no "Clear" button where a date is required', () => {
+		const wrapper = mountField({ modelValue: '2020-05-05', clearable: false })
+		expect(wrapper.findAll('button').map((button) => button.text())).toEqual(['Today'])
+	})
+
+	it('disables the input and both buttons', async () => {
 		const wrapper = mountField({ modelValue: '', disabled: true })
 		expect(wrapper.find('input').attributes('disabled')).toBeDefined()
-		expect(wrapper.find('button').attributes('disabled')).toBeDefined()
-		await wrapper.find('button').trigger('click')
+		for (const button of wrapper.findAll('button')) {
+			expect(button.attributes('disabled')).toBeDefined()
+			await button.trigger('click')
+		}
 		expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 	})
 

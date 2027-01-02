@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.1] - 2027-01-02
+
+### Added
+- **A "Clear" button on every date field that may stay empty**, next to "Today": add and edit movies and shows, mark a
+  watchlist entry as watched and log another viewing. Some phones have no way to empty a date in their own date
+  picker. (Discussion 151, thanks @drp4positive)
+
+### Fixed
+- **Two covers side by side on phones**: the search results for adding a movie or TV show, or adding to the watchlist,
+  showed one cover per row on many phones. (Discussion 151, thanks @drp4positive)
+- Accessibility: the year below a search result has enough contrast, and the rating stars in the *Log watch* dialog
+  are large enough to tap.
+
+### Changed
+- Updates of build and test tools (webpack, typescript-eslint, minimatch, glob, ws). They resolve the open security
+  alerts for these packages, whose affected code the app itself never runs.
+
 ## [1.17.0] - 2026-12-28
 
 ### Added

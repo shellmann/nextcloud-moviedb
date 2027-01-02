@@ -159,13 +159,20 @@
 				<label>{{ t('moviedb', 'Date watched') }}
 					<input v-model="logForm.watchedAt" type="date" class="log-input">
 				</label>
-				<NcButton
-					class="log-today"
-					variant="tertiary"
-					size="small"
-					@click="setLogToday">
-					{{ t('moviedb', 'Today') }}
-				</NcButton>
+				<div class="log-date-actions">
+					<NcButton
+						variant="tertiary"
+						size="small"
+						@click="setLogToday">
+						{{ t('moviedb', 'Today') }}
+					</NcButton>
+					<NcButton
+						variant="tertiary"
+						size="small"
+						@click="logForm.watchedAt = ''">
+						{{ t('moviedb', 'Clear') }}
+					</NcButton>
+				</div>
 				<div class="log-rating-row">
 					<label>{{ t('moviedb', 'Rating') }}</label>
 					<div class="log-rating-control">
@@ -622,6 +629,13 @@ export default {
         font-size: 14px;
     }
 
+    .log-date-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 4px;
+        margin-top: -8px;
+    }
+
     .log-rating-row {
         display: flex;
         flex-direction: column;
@@ -631,6 +645,7 @@ export default {
 
     .log-rating-control {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 8px;
     }

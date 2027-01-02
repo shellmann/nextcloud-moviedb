@@ -18,6 +18,14 @@ import { translate as t } from '@nextcloud/l10n'
 export function releaseNotes() {
 	return [
 		{
+			version: '1.17.1',
+			rateInAppStore: true,
+			items: [
+				t('moviedb', 'Every date field that may stay empty now has a “Clear” button, on your phone too.'),
+				t('moviedb', 'On phones, the search results for adding a title show two covers side by side.'),
+			],
+		},
+		{
 			version: '1.17.0',
 			rateInAppStore: true,
 			items: [

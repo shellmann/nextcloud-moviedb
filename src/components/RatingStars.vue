@@ -69,6 +69,12 @@ export default {
     }
 
     &.interactive {
+        // WCAG 2.5.8: a target of at least 24 × 24 px
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        min-height: 24px;
         cursor: pointer;
 
         &:hover {

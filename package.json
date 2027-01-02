@@ -1,6 +1,6 @@
 {
     "name": "nextcloud-moviedb",
-    "version": "1.17.0",
+    "version": "1.17.1",
     "description": "Personal movie database for Nextcloud",
     "main": "index.js",
     "engines": {
@@ -40,8 +40,8 @@
         "@nextcloud/eslint-config": "^9.1.0",
         "@nextcloud/webpack-vue-config": "^7.1.0",
         "@playwright/test": "^1.66.1",
-        "@typescript-eslint/eslint-plugin": "^8.77.0",
-        "@typescript-eslint/parser": "^8.77.0",
+        "@typescript-eslint/eslint-plugin": "^8.79.0",
+        "@typescript-eslint/parser": "^8.79.0",
         "@vitejs/plugin-vue": "^6.1.2",
         "@vitest/coverage-v8": "^5.1.2",
         "@vue/compiler-sfc": "^3.5.48",
@@ -52,15 +52,15 @@
         "jsdom": "^31.3.0",
         "terser-webpack-plugin": "^5.6.1",
         "vitest": "^5.1.2",
-        "webpack": "^5.114.4",
+        "webpack": "^5.114.5",
         "webpack-cli": "^6.0.1"
     },
     "browserslist": [
         "extends @nextcloud/browserslist-config"
     ],
     "overrides": {
-        "minimatch": "^11.0.1",
-        "glob": "^14.0.2",
-        "typescript-eslint": "^8.75.0"
+        "minimatch": "^11.0.25",
+        "glob": "^15.0.14",
+        "typescript-eslint": "^8.77.0"
     }
 }

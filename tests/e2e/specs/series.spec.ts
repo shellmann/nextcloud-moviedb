@@ -84,6 +84,9 @@ test('watched dates: mark a season for a chosen day, change one episode, keep it
 	await main.getByRole('button', { name: /^Change watched date of S01E02/ }).click()
 	const edit = page.getByRole('dialog', { name: 'Change watched date' })
 	await expect(edit.getByLabel('Date Watched')).toHaveValue('2019-05-04')
+	// A date is required here, so there is a "Today" but no "Clear" button.
+	await expect(edit.getByRole('button', { name: 'Today' })).toBeVisible()
+	await expect(edit.getByRole('button', { name: 'Clear', exact: true })).toHaveCount(0)
 	await edit.getByLabel('Date Watched').fill('2020-01-02')
 	await edit.getByRole('button', { name: 'Save' }).click()
 	await expect(edit).toBeHidden()
