@@ -169,21 +169,17 @@ export default {
 
 		async saveSeries() {
 			this.saving = true
-			const watch = {
+			const data = {
+				title: this.formData.title,
 				platformId: this.selectedPlatform?.id || null,
 				languageWatched: this.selectedLanguage?.id || null,
 				rating: this.selectedRating?.id || null,
 				watchedAt: this.formData.watchedAt || null,
 			}
-			const data = { title: this.formData.title, ...watch }
 			// Only send what was edited: the rest may have changed elsewhere meanwhile.
 			Object.keys(data)
 				.filter((field) => data[field] === (this.series[field] || null))
 				.forEach((field) => delete data[field])
-			// Without a date, the first details of a show would be saved as watched today.
-			if (!Object.keys(watch).some((field) => this.series[field])) {
-				data.watchedAt = watch.watchedAt
-			}
 			const series = await this.seriesStore.update(this.id, { ...data, isFavorite: this.formData.isFavorite })
 			if (series) {
 				this.$router.push({ name: 'series-detail', params: { id: this.id } })

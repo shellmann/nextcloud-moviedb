@@ -89,14 +89,17 @@ describe('EditSeries', () => {
 		expect(series.update).toHaveBeenCalledWith('3', { title: 'Fleabag 2', isFavorite: true })
 	})
 
-	it('sends the empty date with the first details, which the server would save as watched today', async () => {
+	it('never sends an untouched date, also not for a show without any details', async () => {
 		series.fetchOne = vi.fn(async () => { series.currentSeries = { id: 3, title: 'Fleabag', rating: null, watchedAt: null } })
 		series.update = vi.fn(async () => null)
 		const wrapper = mountView()
 		await flushPromises()
-		wrapper.vm.selectedRating = { id: 9 }
-
+		wrapper.vm.formData.title = 'Fleabag 2'
 		await wrapper.vm.saveSeries()
-		expect(series.update).toHaveBeenCalledWith('3', { rating: 9, watchedAt: null, isFavorite: false })
+		expect(series.update).toHaveBeenLastCalledWith('3', { title: 'Fleabag 2', isFavorite: false })
+
+		wrapper.vm.selectedRating = { id: 9 }
+		await wrapper.vm.saveSeries()
+		expect(series.update).toHaveBeenLastCalledWith('3', { title: 'Fleabag 2', rating: 9, isFavorite: false })
 	})
 })

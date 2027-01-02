@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are large enough to tap.
 
 ### Changed
+- API: `PUT /api/series/{id}` no longer fills in today when it saves the first details of a show without `watchedAt`.
 - Updates of build and test tools (webpack, typescript-eslint, minimatch, glob, ws). They resolve the open security
   alerts for these packages, whose affected code the app itself never runs.
 
