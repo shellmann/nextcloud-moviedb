@@ -301,6 +301,38 @@ test("another member's platform shows on the edit page and can be cleared", asyn
 	await bob.api.del(`/platforms/${platform.id}`)
 })
 
+test('history dialog: a slow save does not close another entry opened meanwhile', async ({ admin, library, instance }) => {
+	const { inception } = await seedBasics(admin.api, library.id)
+	await admin.api.post(`/movies/${inception.id}/watches`, { libraryId: library.id, watchedAt: '2025-03-20', rating: 8 })
+	const { page } = admin
+	const main = page.getByRole('main')
+	const dialog = page.getByRole('dialog')
+	const review = dialog.getByRole('textbox', { name: 'Review' })
+	const reviews = () => sql(instance, `SELECT review FROM oc_moviedb_movie_watches WHERE movie_id = ${inception.id} ORDER BY id`).map((r) => r.review)
+	await openApp(page, `/movies/${inception.id}`)
+
+	// Hold the first save back until the other entry is being edited
+	let release = () => {}
+	const held = new Promise<void>((resolve) => { release = resolve })
+	await page.route('**/watches/*', async (route) => { await held; await route.continue() }, { times: 1 })
+	await main.getByRole('button', { name: 'Edit viewing: Mar 20, 2025' }).click()
+	await review.fill('Slow')
+	await dialog.getByRole('button', { name: 'Save' }).click()
+	await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+	await dialog.getByRole('button', { name: 'Cancel' }).click()
+	await expect(dialog).toBeHidden()
+
+	await main.getByRole('button', { name: 'Edit viewing: Jun 15, 2024' }).click()
+	await review.fill('My draft')
+	release()
+	await expect(page.getByText('Watch updated successfully.')).toBeVisible()
+	expect(reviews()).toEqual(['Mind-blowing', 'Slow'])
+	await expect(review).toHaveValue('My draft')
+	await dialog.getByRole('button', { name: 'Save' }).click()
+	await expect(dialog).toBeHidden()
+	expect(reviews()).toEqual(['My draft', 'Slow'])
+})
+
 test('flow 30: language watched is shown on cards and the detail page', async ({ admin, library }) => {
 	const { inception } = await seedBasics(admin.api, library.id)
 	const { page } = admin

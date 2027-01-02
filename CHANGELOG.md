@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The edit pages only save the fields you changed, and no longer add English to a viewing without a language.
 - Another library member's platform shows on the edit pages and stays on a movie or TV show unless you clear it.
 - Unticking *Mark as Favorite* on the edit page of a movie or TV show was not saved.
+- *Log watch* keeps your entries when saving fails, and a double click no longer logs a viewing twice.
 - A failed save no longer changes the favourite, and the edit page can be saved again without losing your entries.
 - Accessibility: the year below a search result has enough contrast, and the rating stars in the *Log watch* dialog
   are large enough to tap.

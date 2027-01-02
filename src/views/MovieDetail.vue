@@ -201,7 +201,7 @@
 				<NcButton @click="showLogDialog = false">
 					{{ t('moviedb', 'Cancel') }}
 				</NcButton>
-				<NcButton variant="primary" @click="submitLog">
+				<NcButton variant="primary" :disabled="savingLog" @click="submitLog">
 					{{ t('moviedb', 'Save') }}
 				</NcButton>
 			</template>
@@ -285,6 +285,9 @@ export default {
 			editedWatchId: null,
 			/** What the dialog showed for it at first: only changes are saved */
 			editedFrom: null,
+			/** Counts the openings of the dialog: a slow save must not close a later one */
+			logOpened: 0,
+			savingLog: false,
 			logForm: {
 				watchedAt: this.settingsStore.defaultWatchDate(),
 				rating: null,
@@ -366,12 +369,14 @@ export default {
 		openLogDialog(watch = null) {
 			if (watch) {
 				this.logForm = { watchedAt: watch.watchedAt ?? '', rating: watch.rating, review: watch.review ?? '' }
-			} else if (this.editedWatchId !== null) {
-				// The form still holds the viewing edited last
+			} else if (this.editedWatchId !== null || this.savingLog) {
+				// The form still holds the viewing edited last, or the one being saved
 				this.logForm = this.emptyLogForm()
 			}
 			this.editedWatchId = watch?.id ?? null
 			this.editedFrom = watch ? this.logData() : null
+			this.logOpened++
+			this.savingLog = false
 			this.showLogDialog = true
 		},
 
@@ -431,15 +436,23 @@ export default {
 		},
 
 		async submitLog() {
+			if (this.savingLog) { return }
+			this.savingLog = true
+			const opened = this.logOpened
 			const data = this.logData()
+			let saved
 			if (this.editedWatchId !== null) {
 				// Only send what was edited: the rest may have changed elsewhere meanwhile
 				const changes = Object.fromEntries(Object.entries(data).filter(([field, value]) => value !== this.editedFrom[field]))
-				// Keep the dialog and its values when saving failed
-				if (Object.keys(changes).length && !await this.watchesStore.update(this.id, this.editedWatchId, changes)) { return }
+				saved = !Object.keys(changes).length || await this.watchesStore.update(this.id, this.editedWatchId, changes)
 			} else {
-				await this.watchesStore.create(this.id, data)
+				saved = await this.watchesStore.create(this.id, data)
 			}
+			// Opened again meanwhile: the dialog holds another entry now
+			if (opened !== this.logOpened) { return }
+			this.savingLog = false
+			// Keep the dialog and its values when saving failed
+			if (!saved) { return }
 			this.showLogDialog = false
 			this.editedWatchId = null
 			this.logForm = this.emptyLogForm()

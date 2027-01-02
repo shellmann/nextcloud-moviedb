@@ -57,7 +57,10 @@ export const useWatchesStore = defineStore('watches', {
 				const libraryId = useLibrariesStore().activeLibraryId
 				const payload = libraryId !== null ? { ...data, libraryId } : data
 				const response = await api.createWatch(movieId, payload)
-				this.watches = latestFirst([response.data.watch, ...this.watches])
+				// Another movie may be open by now: its history must not get this viewing.
+				if (String(this.movieId) === String(movieId)) {
+					this.watches = latestFirst([response.data.watch, ...this.watches])
+				}
 				showSuccess(t('moviedb', 'Watch logged successfully.'))
 				return response.data.watch
 			} catch (error) {
