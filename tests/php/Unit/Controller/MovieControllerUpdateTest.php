@@ -181,4 +181,29 @@ class MovieControllerUpdateTest extends TestCase {
 
         $this->controller->update(1);
     }
+
+    public function testUpdateChangesTheViewingTheFormShowed(): void {
+        $this->request->method('getParams')->willReturn(['rating' => 7, 'latestWatchId' => 10]);
+        $this->movieService->method('update')->willReturn($this->makeMovie());
+        // Meanwhile a later viewing was logged
+        $this->watchService->method('findRawByMovie')->willReturn([$this->makeWatch(20), $this->makeWatch(10)]);
+
+        $this->watchService->expects($this->once())
+            ->method('update')
+            ->with(10, self::LIBRARY_ID, $this->anything());
+
+        $this->assertEquals(Http::STATUS_OK, $this->controller->update(1)->getStatus());
+    }
+
+    public function testUpdateChangesNothingWhenTheShownViewingIsGone(): void {
+        $this->request->method('getParams')->willReturn(['title' => 'Inception', 'rating' => 7, 'latestWatchId' => 10]);
+        $this->watchService->method('findRawByMovie')->willReturn([$this->makeWatch(20)]);
+
+        // Saving the movie fields would turn the answer into a 400
+        $this->movieService->method('update')->willThrowException(new \LogicException('must not be saved'));
+        $this->watchService->expects($this->never())->method('update');
+        $this->watchService->expects($this->never())->method('create');
+
+        $this->assertEquals(Http::STATUS_CONFLICT, $this->controller->update(1)->getStatus());
+    }
 }

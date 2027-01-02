@@ -113,6 +113,30 @@ describe('Watches Store', () => {
 		})
 	})
 
+	// Without this, a viewing whose date was cleared kept its place until the next reload.
+	describe('order', () => {
+		const older = { id: 1, movieId: 42, watchedAt: '2024-06-15' }
+		const newer = { id: 2, movieId: 42, watchedAt: '2025-03-20' }
+
+		it('moves a viewing to the end when its date is cleared, and back when it is set again', async () => {
+			store.watches = [newer, older]
+			api.updateWatch.mockResolvedValueOnce({ data: { watch: { ...newer, watchedAt: null } } })
+			await store.update(42, 2, { watchedAt: null })
+			expect(store.watches.map((w) => w.id)).toEqual([1, 2])
+
+			api.updateWatch.mockResolvedValueOnce({ data: { watch: newer } })
+			await store.update(42, 2, { watchedAt: '2025-03-20' })
+			expect(store.watches.map((w) => w.id)).toEqual([2, 1])
+		})
+
+		it('puts a new viewing without a date last', async () => {
+			store.watches = [newer, older]
+			api.createWatch.mockResolvedValue({ data: { watch: { id: 3, movieId: 42, watchedAt: null } } })
+			await store.create(42, {})
+			expect(store.watches.map((w) => w.id)).toEqual([2, 1, 3])
+		})
+	})
+
 	describe('delete', () => {
 		it('should remove the deleted watch from the list', async () => {
 			store.watches = [

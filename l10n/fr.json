@@ -232,6 +232,8 @@
 		"Library renamed successfully.": "Bibliothèque renommée avec succès.",
 		"Log again": "Enregistrer à nouveau",
 		"Log watch": "Enregistrer un visionnage",
+		"Edit viewing": "Modifier le visionnage",
+		"Edit viewing: {date}": "Modifier le visionnage : {date}",
 		"Mark as Favorite": "Marquer comme favori",
 		"Mark as Watched": "Marquer comme vu",
 		"Mark movies as favorite from the movie detail page.": "Marquez des films comme favoris depuis la page de détail.",
@@ -640,7 +642,8 @@
 		"“What should we watch tonight?” now leads on from its pick: play the trailer, open the title on TMDB or jump to it in your watchlist.": "« Qu'est-ce qu'on regarde ce soir ? » propose maintenant une suite pour le titre choisi : voir la bande-annonce, l'ouvrir sur TMDB ou y accéder dans votre liste À voir.",
 		"Includes security updates for a bundled library.": "Comprend des mises à jour de sécurité pour une bibliothèque logicielle intégrée.",
 		"Every date field that may stay empty now has a “Clear” button, on your phone too.": "Chaque champ de date qui peut rester vide a maintenant un bouton « Effacer », y compris sur téléphone.",
-		"On phones, the search results for adding a title show two covers side by side.": "Sur téléphone, les résultats de recherche lors de l'ajout d'un titre affichent deux affiches côte à côte."
+		"On phones, the search results for adding a title show two covers side by side.": "Sur téléphone, les résultats de recherche lors de l'ajout d'un titre affichent deux affiches côte à côte.",
+		"You can now edit every entry in a movie’s watch history, not just the latest.": "Vous pouvez désormais modifier chaque visionnage de l'historique d'un film, pas seulement le dernier."
 	},
 	"pluralForm": "nplurals=2; plural=(n > 1);"
 }

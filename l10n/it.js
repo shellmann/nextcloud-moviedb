@@ -233,6 +233,8 @@ OC.L10N.register(
         "Library renamed successfully.": "Libreria rinominata con successo.",
         "Log again": "Registra di nuovo",
         "Log watch": "Registra visione",
+        "Edit viewing": "Modifica visione",
+        "Edit viewing: {date}": "Modifica visione: {date}",
         "Mark as Favorite": "Segna come preferito",
         "Mark as Watched": "Segna come visto",
         "Mark movies as favorite from the movie detail page.": "Segna i film come preferiti dalla pagina di dettaglio.",
@@ -641,6 +643,7 @@ OC.L10N.register(
         "“What should we watch tonight?” now leads on from its pick: play the trailer, open the title on TMDB or jump to it in your watchlist.": "«Cosa guardiamo stasera?» ora ti porta oltre il titolo scelto: guarda il trailer, aprilo su TMDB o vai alla sua voce nella lista da vedere.",
         "Includes security updates for a bundled library.": "Include aggiornamenti di sicurezza per una libreria software integrata.",
         "Every date field that may stay empty now has a “Clear” button, on your phone too.": "Ogni campo data che può restare vuoto ha ora un pulsante «Cancella», anche sul telefono.",
-        "On phones, the search results for adding a title show two covers side by side.": "Sul telefono, i risultati della ricerca quando aggiungi un titolo mostrano due locandine affiancate."
+        "On phones, the search results for adding a title show two covers side by side.": "Sul telefono, i risultati della ricerca quando aggiungi un titolo mostrano due locandine affiancate.",
+        "You can now edit every entry in a movie’s watch history, not just the latest.": "Ora puoi modificare ogni visione nella cronologia di un film, non solo l’ultima."
     },
 "nplurals=2; plural=(n != 1);");

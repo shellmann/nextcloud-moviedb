@@ -233,6 +233,8 @@ OC.L10N.register(
         "Library renamed successfully.": "Bibliotheek succesvol hernoemd.",
         "Log again": "Opnieuw registreren",
         "Log watch": "Kijkbeurt registreren",
+        "Edit viewing": "Kijkbeurt bewerken",
+        "Edit viewing: {date}": "Kijkbeurt bewerken: {date}",
         "Mark as Favorite": "Markeer als favoriet",
         "Mark as Watched": "Markeer als bekeken",
         "Mark movies as favorite from the movie detail page.": "Markeer films als favoriet op de filmdetailpagina.",
@@ -641,6 +643,7 @@ OC.L10N.register(
         "“What should we watch tonight?” now leads on from its pick: play the trailer, open the title on TMDB or jump to it in your watchlist.": "‘Wat kijken we vanavond?’ helpt je nu verder met de gekozen titel: speel de trailer af, open de titel op TMDB of ga ernaartoe in je kijklijst.",
         "Includes security updates for a bundled library.": "Bevat beveiligingsupdates voor een meegeleverde softwarebibliotheek.",
         "Every date field that may stay empty now has a “Clear” button, on your phone too.": "Elk datumveld dat leeg mag blijven heeft nu een knop ‘Wissen’, ook op je telefoon.",
-        "On phones, the search results for adding a title show two covers side by side.": "Op je telefoon tonen de zoekresultaten bij het toevoegen van een titel twee covers naast elkaar."
+        "On phones, the search results for adding a title show two covers side by side.": "Op je telefoon tonen de zoekresultaten bij het toevoegen van een titel twee covers naast elkaar.",
+        "You can now edit every entry in a movie’s watch history, not just the latest.": "Je kunt nu elke kijkbeurt in de geschiedenis van een film bewerken, niet alleen de laatste."
     },
 "nplurals=2; plural=(n != 1);");

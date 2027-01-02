@@ -52,7 +52,7 @@ test('flow 4: edit form pre-populates the watch data and saves changes', async (
 	const { page } = admin
 	await openApp(page, `/movies/${inception.id}`)
 	const main = page.getByRole('main')
-	await main.getByRole('button', { name: 'Edit' }).click()
+	await main.getByRole('button', { name: 'Edit', exact: true }).click()
 	const review = main.getByRole('textbox', { name: 'Write your thoughts about the movie…' })
 	await expect(review).toHaveValue('Mind-blowing')
 	await expect(main.getByText('9 - Excellent')).toBeVisible()
@@ -68,7 +68,7 @@ test('flow 4: edit form pre-populates the watch data and saves changes', async (
 	expect(saved.rating).toBe(7)
 	expect(saved.review).toBe('Third viewing')
 
-	await main.getByRole('button', { name: 'Edit' }).click()
+	await main.getByRole('button', { name: 'Edit', exact: true }).click()
 	await expect(review).toHaveValue('Third viewing')
 	await expect(main.getByText(/^7 - /)).toBeVisible()
 	await expectNoAxeViolations(page)
@@ -99,7 +99,7 @@ test('flow 5: log a rewatch', async ({ admin, library }) => {
 	await expect(history.getByRole('listitem')).toHaveCount(2)
 	await expect(history).toContainText('Mar 20, 2025')
 
-	await main.getByRole('button', { name: 'Edit' }).click()
+	await main.getByRole('button', { name: 'Edit', exact: true }).click()
 	await expect(main.locator('input[type="date"]')).toHaveValue('2025-03-20')
 	await expect(main.getByRole('textbox', { name: 'Write your thoughts about the movie…' })).toHaveValue('Second watch, still great')
 
@@ -149,6 +149,54 @@ test('"Clear" empties the date: a viewing can be logged without a day', async ({
 	await expect(dialog).toBeHidden()
 	await expect(main.getByText('Unknown date')).toBeVisible()
 	expect(dated()).toBe(before)
+})
+
+test('a viewing whose date was cleared stays editable, next to older dated ones', async ({ admin, library, instance }) => {
+	const { inception } = await seedBasics(admin.api, library.id)
+	await admin.api.post(`/movies/${inception.id}/watches`, { libraryId: library.id, watchedAt: '2025-03-20', rating: 8 })
+	const { page } = admin
+	const main = page.getByRole('main')
+	const dialog = page.getByRole('dialog')
+	const days = () => sql(instance, `SELECT watched_at FROM oc_moviedb_movie_watches WHERE movie_id = ${inception.id} ORDER BY id`).map((r) => r.watched_at && String(r.watched_at).slice(0, 10))
+	expect(days()).toEqual(['2024-06-15', '2025-03-20'])
+
+	// Clear the latest date on the edit page
+	await openApp(page, `/movies/${inception.id}/edit`)
+	await main.getByRole('button', { name: 'Clear', exact: true }).click()
+	await main.getByRole('button', { name: 'Update Movie' }).click()
+	const rows = main.locator('.watch-entry')
+	await expect(rows).toHaveCount(2)
+	expect(days()).toEqual(['2024-06-15', null])
+
+	// The same order on every database: the dated viewing first, its rating on the card
+	const listed = (await admin.api.get(`/movies?libraryId=${library.id}`)).movies.find((m: any) => m.id === inception.id)
+	expect(listed.lastRating).toBe(9)
+	await expect(rows.nth(0)).toContainText('Jun 15, 2024')
+	await expect(rows.nth(1)).toContainText('Unknown date')
+	await expectNoAxeViolations(page)
+
+	// Restore it from the history; the other viewing keeps its day
+	await rows.nth(1).getByRole('button', { name: 'Edit viewing: Unknown date' }).click()
+	await expect(dialog.getByRole('heading', { name: 'Edit viewing' })).toBeVisible()
+	await dialog.getByRole('textbox', { name: 'Date watched' }).fill('2025-03-21')
+	await dialog.getByRole('button', { name: 'Save' }).click()
+	await expect(dialog).toBeHidden()
+	await expect(rows.nth(0)).toContainText('Mar 21, 2025')
+	expect(days()).toEqual(['2024-06-15', '2025-03-21'])
+
+	// The row fits on a small phone
+	await page.setViewportSize({ width: 360, height: 800 })
+	await page.waitForTimeout(500) // the navigation slides away
+	await rows.nth(0).scrollIntoViewIfNeeded()
+	for (const row of await rows.all()) {
+		const box = (await row.boundingBox())!
+		expect(box.x + box.width).toBeLessThanOrEqual(360)
+		for (const button of await row.getByRole('button').all()) {
+			const b = (await button.boundingBox())!
+			expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width)
+		}
+	}
+	await page.screenshot({ path: test.info().outputPath('history-360.png') })
 })
 
 test('flow 30: language watched is shown on cards and the detail page', async ({ admin, library }) => {

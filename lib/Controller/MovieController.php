@@ -202,13 +202,30 @@ class MovieController extends AuthenticatedController {
         $data = $this->request->getParams();
 
         try {
-            $movie = $this->service->update($id, $libraryId, $data);
-
-            // If any watch-specific fields were submitted, update the latest watch entry
+            // If any watch-specific fields were submitted, update the watch entry the form showed
+            // (latestWatchId, as returned by show), or the latest one when the request names none.
             $watchFields = ['rating', 'review', 'dateWatched', 'platformId', 'languageWatched'];
             $watchData = array_intersect_key($data, array_flip($watchFields));
-            if (!empty($watchData)) {
-                $watches = $this->watchService->findRawByMovie($id, $libraryId);
+            $watches = $watchData !== [] ? $this->watchService->findRawByMovie($id, $libraryId) : [];
+            $target = $watches[0] ?? null; // ordered latest first
+            if ($watchData !== [] && isset($data['latestWatchId'])) {
+                $shownId = (int)$data['latestWatchId'];
+                $target = null;
+                foreach ($watches as $watch) {
+                    if ($watch->getId() === $shownId) {
+                        $target = $watch;
+                        break;
+                    }
+                }
+                if ($target === null) {
+                    // Deleted meanwhile: never write its values to another viewing
+                    return new JSONResponse(['error' => 'This viewing no longer exists. Please reload the movie.'], Http::STATUS_CONFLICT);
+                }
+            }
+
+            $movie = $this->service->update($id, $libraryId, $data);
+
+            if ($watchData !== []) {
                 // Only pass keys that were actually present in the request
                 $mappedWatch = [];
                 if (array_key_exists('rating', $watchData)) $mappedWatch['rating'] = $watchData['rating'];
@@ -216,9 +233,8 @@ class MovieController extends AuthenticatedController {
                 if (array_key_exists('dateWatched', $watchData)) $mappedWatch['watchedAt'] = $watchData['dateWatched'];
                 if (array_key_exists('platformId', $watchData)) $mappedWatch['platformId'] = $watchData['platformId'];
                 if (array_key_exists('languageWatched', $watchData)) $mappedWatch['languageWatched'] = $watchData['languageWatched'];
-                if (!empty($watches)) {
-                    // watches are ordered DESC by watched_at — first is the latest
-                    $this->watchService->update($watches[0]->getId(), $libraryId, $mappedWatch);
+                if ($target !== null) {
+                    $this->watchService->update($target->getId(), $libraryId, $mappedWatch);
                 } else {
                     // No watch row yet (movie created without watch fields, or pre-migration NULL row)
                     $this->watchService->create($id, $this->userId, $libraryId, $mappedWatch);

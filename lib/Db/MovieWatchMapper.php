@@ -67,6 +67,10 @@ class MovieWatchMapper extends QBMapper {
     }
 
     /**
+     * The viewings of a movie, latest first and those without a date last. Databases
+     * disagree on where NULL sorts (PostgreSQL first, the others last in DESC order),
+     * so it is spelled out; MovieMapper::findAll uses the same order.
+     *
      * @return MovieWatch[]
      */
     public function findByMovie(int $movieId, int $libraryId): array {
@@ -76,7 +80,8 @@ class MovieWatchMapper extends QBMapper {
             ->from($this->getTableName())
             ->where($qb->expr()->eq('movie_id', $qb->createNamedParameter($movieId, IQueryBuilder::PARAM_INT)))
             ->andWhere($qb->expr()->eq('library_id', $qb->createNamedParameter($libraryId, IQueryBuilder::PARAM_INT)))
-            ->orderBy('watched_at', 'DESC')
+            ->orderBy($qb->createFunction('CASE WHEN watched_at IS NULL THEN 1 ELSE 0 END'), 'ASC')
+            ->addOrderBy('watched_at', 'DESC')
             ->addOrderBy('id', 'DESC');
 
         return $this->findEntities($qb);

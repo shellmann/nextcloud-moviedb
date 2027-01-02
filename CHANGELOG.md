@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.17.1] - 2027-01-02
 
 ### Added
+- **Edit any viewing**: every entry in a movie's watch history has an edit button for its date, rating and review.
+  Until now only the latest one could be changed, on the edit page.
 - **A "Clear" button on every date field that may stay empty**, next to "Today": add and edit movies and shows, mark a
   watchlist entry as watched and log another viewing. Some phones have no way to empty a date in their own date
   picker. (Discussion 151, thanks @drp4positive)
@@ -17,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Two covers side by side on phones**: the search results for adding a movie or TV show, or adding to the watchlist,
   showed one cover per row on many phones. (Discussion 151, thanks @drp4positive)
+- Viewings without a date come last in the watch history on every database; on PostgreSQL they came first and
+  decided the rating shown on the movie's tile.
+- The edit page changes the viewing it showed, also when another one was logged or removed meanwhile.
 - Accessibility: the year below a search result has enough contrast, and the rating stars in the *Log watch* dialog
   are large enough to tap.
 
