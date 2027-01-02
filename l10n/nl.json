@@ -234,6 +234,7 @@
 		"Log watch": "Kijkbeurt registreren",
 		"Edit viewing": "Kijkbeurt bewerken",
 		"Edit viewing: {date}": "Kijkbeurt bewerken: {date}",
+		"The viewings of this movie changed while you were editing, so nothing has been saved yet. Update again to save your rating, date and notes as a new viewing.": "De kijkbeurten van deze film zijn gewijzigd terwijl je hem bewerkte; er is nog niets opgeslagen. Werk nogmaals bij om je beoordeling, datum en notities als nieuwe kijkbeurt op te slaan.",
 		"Mark as Favorite": "Markeer als favoriet",
 		"Mark as Watched": "Markeer als bekeken",
 		"Mark movies as favorite from the movie detail page.": "Markeer films als favoriet op de filmdetailpagina.",

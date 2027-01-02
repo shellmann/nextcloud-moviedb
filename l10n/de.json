@@ -234,6 +234,7 @@
 		"Log watch": "Schauen eintragen",
 		"Edit viewing": "Eintrag bearbeiten",
 		"Edit viewing: {date}": "Eintrag bearbeiten: {date}",
+		"The viewings of this movie changed while you were editing, so nothing has been saved yet. Update again to save your rating, date and notes as a new viewing.": "Die Einträge dieses Films haben sich geändert, während du ihn bearbeitet hast. Es wurde noch nichts gespeichert. Aktualisiere noch einmal, um Bewertung, Datum und Notizen als neuen Eintrag zu speichern.",
 		"Mark as Favorite": "Als Favorit markieren",
 		"Mark as Watched": "Als gesehen markieren",
 		"Mark movies as favorite from the movie detail page.": "Markiere Filme als Favorit auf der Filmdetailseite.",

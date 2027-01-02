@@ -21,7 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   showed one cover per row on many phones. (Discussion 151, thanks @drp4positive)
 - Viewings without a date come last in the watch history on every database; on PostgreSQL they came first and
   decided the rating shown on the movie's tile.
-- The edit page changes the viewing it showed, also when another one was logged or removed meanwhile.
+- The edit page only ever changes the viewing it showed. When that one was removed meanwhile, or the first one logged,
+  nothing is saved: a note explains it, and saving again keeps your entries as a new viewing.
+- Another library member's platform stays on a viewing when you edit it.
+- Unticking *Mark as Favorite* on the edit page of a movie or TV show was not saved.
+- A failed save no longer changes the favourite, and the edit page can be saved again without losing your entries.
 - Accessibility: the year below a search result has enough contrast, and the rating stars in the *Log watch* dialog
   are large enough to tap.
 

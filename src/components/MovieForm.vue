@@ -76,6 +76,9 @@
 			</div>
 		</div>
 
+		<!-- @slot Notes shown right above the buttons -->
+		<slot name="note" />
+
 		<div class="form-actions">
 			<NcButton @click="$emit('cancel')">
 				{{ t('moviedb', 'Cancel') }}
@@ -200,6 +203,11 @@ export default {
 	},
 
 	watch: {
+		// Saving ended and the form is still open: it failed, so allow another try.
+		saving(saving) {
+			if (!saving) { this.isSubmitting = false }
+		},
+
 		movie: {
 			immediate: true,
 			handler(movie) {
@@ -207,6 +215,7 @@ export default {
 				this.isSubmitting = false
 				this.formData = toFormData(movie)
 				if (movie.platformId) {
+					// undefined when it is not in the list (another member's own platform)
 					this.selectedPlatform = this.platformOptions.find((p) => p.id === movie.platformId)
 				}
 				if (movie.languageWatched) {
@@ -261,7 +270,7 @@ export default {
 				...this.formData,
 				originalTitle: this.formData.originalTitle || null,
 				dateWatched: this.formData.dateWatched || null,
-				platformId: this.selectedPlatform?.id || null,
+				platformId: this.selectedPlatform === undefined ? this.movie.platformId : (this.selectedPlatform?.id || null),
 				languageWatched: this.selectedLanguage?.id || null,
 				rating: this.selectedRating?.id || null,
 			})

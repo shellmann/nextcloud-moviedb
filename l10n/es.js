@@ -235,6 +235,7 @@ OC.L10N.register(
         "Log watch": "Registrar visionado",
         "Edit viewing": "Editar visionado",
         "Edit viewing: {date}": "Editar visionado: {date}",
+        "The viewings of this movie changed while you were editing, so nothing has been saved yet. Update again to save your rating, date and notes as a new viewing.": "Los visionados de esta película han cambiado mientras la editabas, así que todavía no se ha guardado nada. Actualiza de nuevo para guardar tu valoración, la fecha y las notas como un nuevo visionado.",
         "Mark as Favorite": "Marcar como favorito",
         "Mark as Watched": "Marcar como vista",
         "Mark movies as favorite from the movie detail page.": "Marca películas como favoritas desde la página de detalle.",

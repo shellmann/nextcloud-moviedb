@@ -199,6 +199,45 @@ test('a viewing whose date was cleared stays editable, next to older dated ones'
 	await page.screenshot({ path: test.info().outputPath('history-360.png') })
 })
 
+test('edit page: viewings changed meanwhile are never overwritten, and no entry is lost', async ({ admin, library, instance }) => {
+	const { inception } = await seedBasics(admin.api, library.id)
+	const { page } = admin
+	const main = page.getByRole('main')
+	const review = main.getByRole('textbox', { name: 'Write your thoughts about the movie…' })
+	const save = main.getByRole('button', { name: 'Update Movie' })
+	const viewings = () => sql(instance, `SELECT id, rating, review FROM oc_moviedb_movie_watches WHERE movie_id = ${inception.id} ORDER BY id`)
+	const movie = async () => (await admin.api.get(`/movies/${inception.id}?libraryId=${library.id}`)).movie
+	const [shown] = viewings()
+	const favorite = (await movie()).isFavorite
+
+	// The form shows a viewing; meanwhile another is logged and the shown one deleted
+	await openApp(page, `/movies/${inception.id}/edit`)
+	await expect(review).toHaveValue('Mind-blowing')
+	await admin.api.post(`/movies/${inception.id}/watches`, { libraryId: library.id, watchedAt: '2025-03-20', rating: 3, review: 'Other' })
+	sql(instance, `DELETE FROM oc_moviedb_movie_watches WHERE id = ${shown.id}`)
+
+	await review.fill('My long text')
+	await main.getByText('Mark as Favorite').click()
+	await save.click()
+	const note = main.getByRole('alert').filter({ hasText: 'changed while you were editing' })
+	await expect(note).toBeVisible()
+	await expect(review).toHaveValue('My long text')
+	await expect(save).toBeEnabled()
+	expect(viewings().map((v) => v.review)).toEqual(['Other'])
+	expect((await movie()).isFavorite).toBe(favorite)
+	await expectNoAxeViolations(page)
+	await page.setViewportSize({ width: 360, height: 800 })
+	await page.waitForTimeout(500) // the navigation slides away
+	await note.scrollIntoViewIfNeeded()
+	await page.screenshot({ path: test.info().outputPath('conflict-360.png') })
+
+	// Saving again adds a viewing and only now changes the favourite
+	await save.click()
+	await expect(main.locator('.watch-entry')).toHaveCount(2)
+	expect(viewings().map((v) => [v.rating && Number(v.rating), v.review])).toEqual([[3, 'Other'], [9, 'My long text']])
+	expect((await movie()).isFavorite).toBe(!favorite)
+})
+
 test('flow 30: language watched is shown on cards and the detail page', async ({ admin, library }) => {
 	const { inception } = await seedBasics(admin.api, library.id)
 	const { page } = admin

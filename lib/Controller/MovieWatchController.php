@@ -92,7 +92,7 @@ class MovieWatchController extends AuthenticatedController {
 
         try {
             $watch = $this->watchService->create($movieId, $this->userId, $libraryId, $data);
-            return new JSONResponse(['watch' => $watch], Http::STATUS_CREATED);
+            return new JSONResponse(['watch' => $this->watchService->withPlatformName($watch)], Http::STATUS_CREATED);
         } catch (\InvalidArgumentException $e) {
             return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
         } catch (\Exception $e) {
@@ -131,7 +131,7 @@ class MovieWatchController extends AuthenticatedController {
 
         try {
             $watch = $this->watchService->update($watchId, $libraryId, $data);
-            return new JSONResponse(['watch' => $watch]);
+            return new JSONResponse(['watch' => $this->watchService->withPlatformName($watch)]);
         } catch (DoesNotExistException $e) {
             return new JSONResponse(['error' => 'Watch entry not found'], Http::STATUS_NOT_FOUND);
         } catch (\InvalidArgumentException $e) {

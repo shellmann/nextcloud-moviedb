@@ -203,13 +203,20 @@ class MovieController extends AuthenticatedController {
 
         try {
             // If any watch-specific fields were submitted, update the watch entry the form showed
-            // (latestWatchId, as returned by show), or the latest one when the request names none.
+            // (latestWatchId as returned by show, null for none), or the latest one when the
+            // request leaves it out. newViewing logs a new one instead: the form's way out of a 409.
             $watchFields = ['rating', 'review', 'dateWatched', 'platformId', 'languageWatched'];
             $watchData = array_intersect_key($data, array_flip($watchFields));
             $watches = $watchData !== [] ? $this->watchService->findRawByMovie($id, $libraryId) : [];
             $target = $watches[0] ?? null; // ordered latest first
-            if ($watchData !== [] && isset($data['latestWatchId'])) {
-                $shownId = (int)$data['latestWatchId'];
+            if (filter_var($data['newViewing'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                $target = null;
+                // The form always sends a language: alone it is no viewing worth logging
+                if (array_filter(array_diff_key($watchData, ['languageWatched' => null])) === []) {
+                    $watchData = [];
+                }
+            } elseif ($watchData !== [] && array_key_exists('latestWatchId', $data)) {
+                $shownId = $data['latestWatchId'] === null ? null : (int)$data['latestWatchId'];
                 $target = null;
                 foreach ($watches as $watch) {
                     if ($watch->getId() === $shownId) {
@@ -217,9 +224,9 @@ class MovieController extends AuthenticatedController {
                         break;
                     }
                 }
-                if ($target === null) {
-                    // Deleted meanwhile: never write its values to another viewing
-                    return new JSONResponse(['error' => 'This viewing no longer exists. Please reload the movie.'], Http::STATUS_CONFLICT);
+                if ($target === null && ($shownId !== null || $watches !== [])) {
+                    // Deleted, or the first one logged, meanwhile: never write to another viewing
+                    return new JSONResponse(['error' => 'The viewings of this movie have changed. Nothing was saved.'], Http::STATUS_CONFLICT);
                 }
             }
 
@@ -236,7 +243,7 @@ class MovieController extends AuthenticatedController {
                 if ($target !== null) {
                     $this->watchService->update($target->getId(), $libraryId, $mappedWatch);
                 } else {
-                    // No watch row yet (movie created without watch fields, or pre-migration NULL row)
+                    // A new viewing was asked for, or there is no watch row yet
                     $this->watchService->create($id, $this->userId, $libraryId, $mappedWatch);
                 }
             }

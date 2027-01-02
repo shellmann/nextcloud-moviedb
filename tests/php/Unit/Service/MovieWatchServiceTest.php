@@ -6,6 +6,7 @@ namespace OCA\MovieDB\Tests\Unit\Service;
 
 use OCA\MovieDB\Db\MovieWatch;
 use OCA\MovieDB\Db\MovieWatchMapper;
+use OCA\MovieDB\Db\Platform;
 use OCA\MovieDB\Db\PlatformMapper;
 use OCA\MovieDB\Service\MovieWatchService;
 use OCA\MovieDB\Tests\Unit\TestCase;
@@ -54,6 +55,19 @@ class MovieWatchServiceTest extends TestCase {
         $this->assertCount(2, $result);
         $this->assertIsArray($result[0]);
         $this->assertArrayHasKey('platformName', $result[0]);
+    }
+
+    public function testWithPlatformNameNamesAnotherMembersPlatform(): void {
+        $platform = new Platform();
+        $platform->setName('Arthouse');
+        $this->platformMapper->method('find')->willReturn($platform); // looked up by id, not per user
+        $watch = $this->createWatch(1, 7);
+        $watch->setPlatformId(42);
+
+        $row = $this->service()->withPlatformName($watch);
+
+        $this->assertSame('Arthouse', $row['platformName']);
+        $this->assertSame(42, $row['platformId']);
     }
 
     public function testCreatePopulatesWatch(): void {

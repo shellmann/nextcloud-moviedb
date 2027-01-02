@@ -15,22 +15,34 @@
 				:saving="saving"
 				editMode
 				@submit="saveMovie"
-				@cancel="$router.back()" />
+				@cancel="$router.back()">
+				<template #note>
+					<div role="alert">
+						<NcNoteCard v-if="conflict" type="warning">
+							{{ t('moviedb', 'The viewings of this movie changed while you were editing, so nothing has been saved yet. Update again to save your rating, date and notes as a new viewing.') }}
+						</NcNoteCard>
+					</div>
+				</template>
+			</MovieForm>
 		</div>
 	</div>
 </template>
 
 <script>
-import { NcLoadingIcon } from '@nextcloud/vue'
+import { NcLoadingIcon, NcNoteCard } from '@nextcloud/vue'
 import MovieForm from '../components/MovieForm.vue'
 import { useLibrariesStore } from '../stores/libraries.js'
 import { useMoviesStore } from '../stores/movies.js'
 import { usePlatformsStore } from '../stores/platforms.js'
 
+/** Form fields that belong to a viewing, not to the movie */
+const VIEWING_FIELDS = ['rating', 'review', 'dateWatched', 'platformId', 'languageWatched']
+
 export default {
 	name: 'EditMovie',
 	components: {
 		NcLoadingIcon,
+		NcNoteCard,
 		MovieForm,
 	},
 
@@ -52,6 +64,8 @@ export default {
 		return {
 			formData: null,
 			saving: false,
+			/** The server refused to overwrite a viewing this form does not show */
+			conflict: false,
 		}
 	},
 
@@ -94,7 +108,15 @@ export default {
 
 		async saveMovie(movieData) {
 			this.saving = true
-			const movie = await this.moviesStore.update(this.id, movieData)
+			const data = { ...movieData }
+			if (!VIEWING_FIELDS.some((field) => (data[field] || null) !== (this.formData[field] || null))) {
+				// Nothing about the viewing was edited: leave it alone, whatever happened to it
+				VIEWING_FIELDS.forEach((field) => delete data[field])
+			} else if (this.conflict) {
+				// Log the entries as a new viewing instead of replacing one the form does not show
+				data.newViewing = true
+			}
+			const movie = await this.moviesStore.update(this.id, data, { onConflict: () => { this.conflict = true } })
 			if (movie) {
 				this.$router.push({ name: 'movie-detail', params: { id: this.id } })
 			}

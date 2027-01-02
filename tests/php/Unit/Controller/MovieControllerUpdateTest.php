@@ -206,4 +206,52 @@ class MovieControllerUpdateTest extends TestCase {
 
         $this->assertEquals(Http::STATUS_CONFLICT, $this->controller->update(1)->getStatus());
     }
+
+    public function testUpdateChangesNothingWhenTheFirstViewingWasLoggedMeanwhile(): void {
+        $this->request->method('getParams')->willReturn(['title' => 'Inception', 'rating' => 7, 'latestWatchId' => null]);
+        $this->watchService->method('findRawByMovie')->willReturn([$this->makeWatch(20)]);
+
+        $this->movieService->method('update')->willThrowException(new \LogicException('must not be saved'));
+        $this->watchService->expects($this->never())->method('update');
+        $this->watchService->expects($this->never())->method('create');
+
+        $this->assertEquals(Http::STATUS_CONFLICT, $this->controller->update(1)->getStatus());
+    }
+
+    public function testUpdateCreatesTheFirstViewingWhenTheFormShowedNone(): void {
+        $this->request->method('getParams')->willReturn(['rating' => 7, 'latestWatchId' => null]);
+        $this->movieService->method('update')->willReturn($this->makeMovie());
+        $this->watchService->method('findRawByMovie')->willReturn([]);
+
+        $this->watchService->expects($this->once())->method('create');
+
+        $this->assertEquals(Http::STATUS_OK, $this->controller->update(1)->getStatus());
+    }
+
+    public function testNewViewingIsAddedNextToTheOthers(): void {
+        $this->request->method('getParams')->willReturn(['rating' => 7, 'latestWatchId' => 10, 'newViewing' => true]);
+        $this->movieService->method('update')->willReturn($this->makeMovie());
+        $this->watchService->method('findRawByMovie')->willReturn([$this->makeWatch(20)]);
+
+        $this->watchService->expects($this->never())->method('update');
+        $this->watchService->expects($this->once())
+            ->method('create')
+            ->with(1, 'testuser', self::LIBRARY_ID, ['rating' => 7]);
+
+        $this->assertEquals(Http::STATUS_OK, $this->controller->update(1)->getStatus());
+    }
+
+    public function testNewViewingWithNothingFilledInIsNotLogged(): void {
+        $this->request->method('getParams')->willReturn([
+            'title' => 'Inception', 'rating' => null, 'review' => '', 'dateWatched' => null,
+            'platformId' => null, 'languageWatched' => 'en', 'latestWatchId' => null, 'newViewing' => true,
+        ]);
+        $this->movieService->method('update')->willReturn($this->makeMovie());
+        $this->watchService->method('findRawByMovie')->willReturn([$this->makeWatch(20)]);
+
+        $this->watchService->expects($this->never())->method('update');
+        $this->watchService->expects($this->never())->method('create');
+
+        $this->assertEquals(Http::STATUS_OK, $this->controller->update(1)->getStatus());
+    }
 }

@@ -1,3 +1,4 @@
+import { showError } from '@nextcloud/dialogs'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLibrariesStore } from '@/stores/libraries.js'
@@ -472,7 +473,6 @@ describe('Movies Store toggleFavorite (#136)', () => {
 
 		store.toggleFavorite(1) // heart: true, still saving
 		const edited = store.update(1, { title: 'Heat', isFavorite: false }) // the form unticked it
-		expect(store.movies[0].isFavorite).toBe(false)
 
 		// Resolve every request in the order it was sent until nothing is pending.
 		for (let i = 0; i < pending.length; i++) {
@@ -483,6 +483,49 @@ describe('Movies Store toggleFavorite (#136)', () => {
 
 		const favouriteWrites = pending.map((p) => p.body).filter((b) => 'isFavorite' in b)
 		expect(favouriteWrites.map((b) => b.isFavorite)).toEqual([true, false]) // in order, last = false
+		expect(store.movies[0].isFavorite).toBe(false)
+	})
+
+	it('Edit: a heart click while the form saves is not sent twice', async () => {
+		let answer
+		api.updateMovie.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+		api.updateMovie.mockResolvedValue({ data: { movie: { id: 1 } } })
+
+		const edited = store.update(1, { title: 'Heat', isFavorite: true })
+		await store.toggleFavorite(1) // true as well
+		answer({ data: { movie: { id: 1, title: 'Heat', isFavorite: false } } })
+		await edited
+
+		expect(api.updateMovie.mock.calls.filter((c) => 'isFavorite' in c[1])).toHaveLength(1)
+		expect(store.movies[0].isFavorite).toBe(true)
+	})
+
+	it('Edit removes a favourite with the id from the route, a string', async () => {
+		store.movies[0].isFavorite = true
+		api.updateMovie.mockResolvedValue({ data: { movie: { id: 1, title: 'Heat', isFavorite: true } } })
+
+		await store.update('1', { title: 'Heat', isFavorite: false })
+
+		expect(api.updateMovie.mock.calls[1]).toEqual([1, expect.objectContaining({ isFavorite: false })])
+		expect(store.movies[0].isFavorite).toBe(false)
+	})
+
+	it('a rejected edit does not touch the favourite; a conflict is left to the caller', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {})
+		showError.mockClear()
+		const onConflict = vi.fn()
+		api.updateMovie.mockRejectedValue({ response: { status: 409 } })
+
+		expect(await store.update(1, { title: 'Heat', isFavorite: true }, { onConflict })).toBeNull()
+		expect(onConflict).toHaveBeenCalledTimes(1)
+		expect(showError).not.toHaveBeenCalled()
+
+		api.updateMovie.mockRejectedValue(new Error('nope'))
+		expect(await store.update(1, { title: 'Heat', isFavorite: true }, { onConflict })).toBeNull()
+		expect(onConflict).toHaveBeenCalledTimes(1)
+		expect(showError).toHaveBeenCalledTimes(1)
+
+		expect(api.updateMovie.mock.calls.some((c) => 'isFavorite' in c[1])).toBe(false)
 		expect(store.movies[0].isFavorite).toBe(false)
 	})
 
